@@ -255,7 +255,8 @@
 })();
 </script>
 <title>金型製作原価管理システム | 橋本工業</title>
-<!-- 金型原価 v2026.11.18-1 : <b>材料見積の品目リストで 6F に▽の仕上記号が出なかった</b>のを直した（2026-11-18 社長指摘。出るのは2Fと4Fだけだった）。材料表Excelの「F」の列（どの面を仕上げるか）だけを見て▽を出していたが、<b>6Fの行はF列が空で「仕上」の列に 6F とだけ書いてある</b>ため、1つも立たなかった。→ <code>finishFaces()</code> を作り、<b>1面も立っていないときは仕上記号から決める</b>ようにした（6F→X・Y・Z／4F→X・Z／2F→Z。手入力の既定と同じ並び）。取り込むときにも、F列の数が仕上記号と合わなければ仕上記号を正として入れ直す。<b>すでに取り込んである品目も、画面を開き直せば▽が出る</b>（保存し直し不要）。依頼品目リスト・比較決定の一覧・材料依頼書の印刷・材料費への確定の4か所に同じ判定を通した。 -->
+<!-- 金型原価 v2026.12.03-1 : <b>依頼品目リストの行を編集すると、材料管理NO.が変わってしまった</b>のを直した（2026-12-02 報告・動画あり。下2行の備考を足そうとしたら 71-T509 が 71-T517 になった）。「編集」は行をいったんリストから抜いてフォームに戻すしくみで、追加のときに<b>リストに残っている同じ金型の件数から番号を組み立て直していた</b>ため、抜いたぶんズレた番号が付いていた。→ <b>編集で読み込んだ番号は振り直さない</b>（画面で番号そのものを書き換えたときだけ変える）。あわせて<b>2回目の編集で金型NO.まで変わる</b>のも直した。品目の <code>moldNo</code> には金型NO.ではなく材料管理NO.が入っているのに、編集のときその値を金型NO.の欄へ戻していたため。<code>quoteItemMoldNo()</code> で本当の金型NO.（登録済みの金型と前方一致／無ければ 71-T501→71-T）を取り出して戻し、<b>工程番号も戻す</b>ようにした。これから追加する品目には <code>baseMoldNo</code>・<code>processNo</code> を控える。★すでに作ってある品目の番号は直らないので、ずれているものは手で直すこと。 -->
+<!-- 金型原価 v2026.11.18-1 :<b>材料見積の品目リストで 6F に▽の仕上記号が出なかった</b>のを直した（2026-11-18 社長指摘。出るのは2Fと4Fだけだった）。材料表Excelの「F」の列（どの面を仕上げるか）だけを見て▽を出していたが、<b>6Fの行はF列が空で「仕上」の列に 6F とだけ書いてある</b>ため、1つも立たなかった。→ <code>finishFaces()</code> を作り、<b>1面も立っていないときは仕上記号から決める</b>ようにした（6F→X・Y・Z／4F→X・Z／2F→Z。手入力の既定と同じ並び）。取り込むときにも、F列の数が仕上記号と合わなければ仕上記号を正として入れ直す。<b>すでに取り込んである品目も、画面を開き直せば▽が出る</b>（保存し直し不要）。依頼品目リスト・比較決定の一覧・材料依頼書の印刷・材料費への確定の4か所に同じ判定を通した。 -->
 <!-- 金型原価 v2026.11.03-1 : <b>金型NO.の候補が 71-S までしか出なかった</b>のを直した（社長指摘）。材料費・外注費・購入品費・見積依頼の「選択または入力」は、管理NO.の小さい順に並べたあと<b>先頭20件で打ち切っていた</b>ため、あとから登録した新しい金型（71-T 以降）が一覧に出てこなかった。<b>上限を300件に上げ</b>、それでも超えるときだけ末尾に「ほか○件 — 文字を打つと絞り込めます」と出す。一覧は枠の中でスクロールする。★打ち込んで絞り込めば、今までも出ていた（データは入っている）。 -->
 <!-- 金型原価 v2026.11.02-1 : ★<b>PINを入れても「PINが違います」になる件を直した</b>（社長報告）。入口の関所が<b>iframeを作らせない</b>ようにしていたが、<b>reCAPTCHAはiframeの中で動く</b>ため App Check の証明書が取れず、会社のPIN（Firebase settings/adminPinHash）が<b>401で読めなかった</b>。そのため控えのあるPCだけ通り、<b>控えの無いPCでは会社のPINが弾かれ、初期の番号で開いてしまう</b>状態だった。iframeは作らせ、代わりに<b>Firebaseのデータベースだけ</b>を鍵が開くまで使わせないようにした。あわせて、会社のPINを確認できないまま控えで照合するときは画面にその旨を出す。 -->
 <!-- 金型原価 v2026.10.31-2 : ★<b>管理者PINを入口に置いた</b>（社長指示）。この画面は見積金額・加工費・チャージ・作業者名を扱うが、メニューに載せていないだけで、<b>ファイル名を知っていれば誰でも開けていた</b>。段取りナビと同じ<b>会社で1つの管理者PIN</b>（Firebase settings/adminPinHash・SHA-256）を入口に置く。PINそのものはどこにも持たない。<b>開くまではFirebaseと中継への通信を止める</b>ので、見た目を隠すだけでなく中身を取りに行かない。解錠すると読み直し、そのタブを閉じるまでは聞かれない。★settings/adminPinHash を消せば以前の方式に戻るので締め出されることはない。 -->
@@ -923,7 +924,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
     <div class="logo-mark">H</div>
     <div>
       <div class="logo-text">金型製作原価管理</div>
-      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.11.18-1</span></div>
+      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.03-1</span></div>
     </div>
   </div>
   <div class="header-right">
@@ -5487,22 +5488,40 @@ function addQuoteRequestItem() {
   const _base  = matNo || baseMoldNo;
   const _bfor  = (_base && _base.length >= 5 && !isNaN(_base.slice(-2))) ? _base.slice(0,-2) : _base;
   const _start = (_base && !isNaN(_base.slice(-2)) && _base.length >= 5) ? (parseInt(_base.slice(-2)) || 1) : 1;
-  const _done  = quoteItems.filter(it => (it.itemMatNo||'').startsWith(_bfor)).length;
-  // 既にリストに同じ番号がある場合のみ連番を進める
-  const _proposed = _bfor ? _bfor + String(_start + _done).padStart(2,'0') : _base;
+  // ★番号がぶつかるときだけ1つずつ進める（2026-12-03）。
+  //   これまでは「同じ金型の品目が何件あるか」をそのまま足していたので、
+  //   手で品目を足すと2件目から番号が飛んでいた（71-T510 のはずが 71-T519）。
+  let _proposed = _base;
+  if (_bfor) {
+    const _tsukatteru = new Set(quoteItems.map(it => it.itemMatNo || ''));
+    let _n = _start;
+    while (_tsukatteru.has(_bfor + String(_n).padStart(2,'0')) && _n < _start + 500) _n++;
+    _proposed = _bfor + String(_n).padStart(2,'0');
+  }
   // qf_partNoが手入力（自動生成と異なる）場合はそのまま使用
   const _autoMatNo = baseMoldNo && processNo ? baseMoldNo + processNo + nextMatSeq(baseMoldNo, processNo) : '';
-  const itemMatNo = matNo && matNo !== _autoMatNo ? matNo : _proposed;
+  // ★編集で読み込んだ行は、材料管理NO.を振り直さない（2026-12-03 社長報告）。
+  //   編集のとき editQuoteItem がいったんリストから抜くので、そのぶん
+  //   _done が1つ減り、_proposed が別の番号（71-T509 → 71-T517）になっていた。
+  //   画面で番号を書き換えていないかぎり、読み込んだ番号をそのまま使う。
+  const _henshuu = _editingQuoteItemIndex >= 0 && matNo
+                   && matNo === _editingQuoteItemMatNo;
+  const itemMatNo = _henshuu ? matNo
+                  : (matNo && matNo !== _autoMatNo ? matNo : _proposed);
 
   // 重量は自動計算（手入力がある場合のみ）
   const weightVal = document.getElementById('qf_weight')?.value.trim() || '';
   const _newItem = { moldNo, partNo, dwgNo, name, qty, material, itemMatNo, weight: weightVal,
     size, sizeX, sizeY, sizeZ, fX, fY, fZ, finish, note,
-    katakiri, tsuri, noteExtra };
+    katakiri, tsuri, noteExtra,
+    // ★あとで編集するときに金型NO.と工程番号をそのまま戻せるように控える
+    //   （2026-12-03。moldNo の中身は材料管理NO.なので、これの代わりにはならない）
+    baseMoldNo, processNo };
   if (_editingQuoteItemIndex >= 0) {
     // 編集モード：元の位置に挿入（末尾追加しない）
     quoteItems.splice(_editingQuoteItemIndex, 0, _newItem);
     _editingQuoteItemIndex = -1;
+    _editingQuoteItemMatNo = '';
   } else {
     quoteItems.push(_newItem);
   }
@@ -5545,6 +5564,9 @@ function removeQuoteItem(i) {
 function clearQuoteItems() {
   if (quoteItems.length && !confirm('品目リストをクリアしますか？')) return;
   quoteItems = [];
+  // 編集の途中でクリアしたら、編集の印も消す（消えた位置へ挿し戻さないため）
+  _editingQuoteItemIndex = -1;
+  _editingQuoteItemMatNo = '';
   // Excelファイル入力をリセット（再取込できるように）
   const excelInput = document.getElementById('matExcelFile');
   if (excelInput) excelInput.value = '';
@@ -5857,6 +5879,7 @@ function generateQuotePrint() {
 // ── 見積待ちとして保存 ──
 let _editingQuoteKey = '';        // 再編集中の見積キー
 let _editingQuoteItemIndex = -1; // ①品目リスト内の編集位置（splice後に同位置に挿入するため）
+let _editingQuoteItemMatNo = ''; // ★編集で読み込んだときの材料管理NO.（勝手に振り直さないため）
 let _originalItemIndices   = []; // reopenQuote時の元インデックス対応（quotes再マップ用）
 
 async function saveQuoteRequest() {
@@ -8873,6 +8896,33 @@ function editPurchase(key) {
 
 
 // 品目リストの編集
+// ★品目から「本当の金型NO.」を取り出す（2026-12-03）。
+//   品目の moldNo には材料管理NO.（71-T509）が入っているので、そのままでは使えない。
+function quoteItemMoldNo(r) {
+  if (r && r.baseMoldNo) return String(r.baseMoldNo);
+  const cand = String((r && (r.itemMatNo || r.moldNo)) || '').trim();
+  if (!cand) return '';
+  // 登録済みの金型NO.で前方一致するもの（いちばん長いもの）を選ぶ
+  let best = '';
+  Object.values(DB.molds || {}).forEach(m => {
+    const no = String((m && m.no) || '');
+    if (no && cand.startsWith(no) && no.length > best.length) best = no;
+  });
+  if (best) return best;
+  // 登録が無いときは「数字-英字」までを金型NO.とみなす（71-T501 → 71-T）
+  const mm = cand.match(/^(\d+-[A-Za-z]+?)(?=\d)/);
+  return mm ? mm[1] : cand.replace(/\d+$/, '');
+}
+
+// 材料管理NO. ＝ 金型NO. ＋ 工程番号 ＋ 連番2桁。まん中の工程番号を取り出す。
+function quoteItemProcessNo(r, base) {
+  if (r && r.processNo) return String(r.processNo);
+  const cand = String((r && r.itemMatNo) || '').trim();
+  if (!cand || !base || !cand.startsWith(base)) return '';
+  const nokori = cand.slice(base.length);
+  return nokori.length > 2 ? nokori.slice(0, -2) : '';
+}
+
 function editQuoteItem(i) {
   const r = quoteItems[i];
   if (!r) return;
@@ -8883,9 +8933,19 @@ function editQuoteItem(i) {
   if (partNoEl) partNoEl.value = r.itemMatNo || '';
   const prevEl = document.getElementById('qf_matNoPreview');
   if (prevEl) prevEl.textContent = r.itemMatNo || '';
-  // 金型NOも復元
+  // ★金型NO.は「本当の金型NO.」を戻す（2026-12-03 社長報告）。
+  //   これまで r.moldNo（中身は材料管理NO.）を入れていたので、
+  //   2回目の編集で金型NO.の欄が 71-T509 のように変わってしまっていた。
+  const _base = quoteItemMoldNo(r);
   const moldNoEl = document.getElementById('qf_moldNo');
-  if (moldNoEl) { moldNoEl.value = r.moldNo || ''; moldNoEl.classList.add('filled'); }
+  if (moldNoEl) {
+    moldNoEl.value = _base;
+    if (_base) moldNoEl.classList.add('filled'); else moldNoEl.classList.remove('filled');
+  }
+  // 工程番号も戻す（戻さないと、前に打った番号のまま追加されてしまう）
+  const procEl = document.getElementById('qf_processNo');
+  const _proc = quoteItemProcessNo(r, _base);
+  if (procEl && _proc) procEl.value = _proc;
   set('qf_name',      r.name);
   set('qf_qty',       r.qty||1);
   set('qf_material',  r.material);
@@ -8901,7 +8961,9 @@ function editQuoteItem(i) {
   const cbK = document.getElementById('qf_katakiri'); if(cbK) cbK.checked = r.katakiri||false;
   const cbT = document.getElementById('qf_tsuri');    if(cbT) cbT.checked = r.tsuri||false;
   // 元の位置を記憶してから削除（addQuoteRequestItem で同位置に挿入）
+  // ★材料管理NO.も控える。振り直さずに同じ番号で戻すため（2026-12-03）
   _editingQuoteItemIndex = i;
+  _editingQuoteItemMatNo = r.itemMatNo || '';
   quoteItems.splice(i, 1);
   renderQuoteItemTable();
   toast('フォームに読み込みました。修正後「品目リストへ追加」を押してください', 'success');
