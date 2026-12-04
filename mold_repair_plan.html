@@ -220,7 +220,8 @@
   else pull();
 })();
 </script>
-<title>金型管理システム</title>
+<title>金型ナビ</title>
+<!-- 金型ナビ v2026.12.05-2 : 社長指示6件。★<b>「🏗️ 新規日程表」と「📅 技術の予定」をつないだ</b>（入れる場所が2か所あると辻褄が合わなくなるため）。<b>日・担当・工程・期限は新規日程表が親</b>（あちらで塗る）、<b>その日の時間と✓済みは技術の予定だけで入れる</b>。水色のカードがそれ。塗りを消せばカードも消える。日程表の担当者名（大石・松本・松永）は名前で結びつける（結びつかないときは「担当なし」の箱に出す）。★タイトルを<b>金型ナビ</b>に（頭の記号なし）。★タブは<b>新規日程表</b>。★<b>⚡自動配置のボタンを外した</b>（使っていないため。しくみは残してある）。★暑さ指数のボタンは文字を増やさず<b>薄さ</b>で出し入れを表す（ヘッダからはみ出したため）。★やることの候補に<b>品名</b>を足した。 -->
 <!-- 金型管理 v2026.12.05-1 : 社長指示5件。★<b>最終期限を変えたら分かるようにした</b>（変えるときに確認が出て、カードに「⚠ 当初の期限 ○/○ から変更（2回目）」が赤茶色で残る。同じ仕事の予定ぜんぶに付く）。★<b>やることの候補</b>は、新規製作の金型を「<b>管理ナンバー　品番</b>」の1行にまとめた（これまで管理ナンバーと品番が別々の行に出て選びにくかった）。選ぶと部品番号も自動で入る。★<b>暑さ指数バーを隠せるようにした</b>（ヘッダの「🌡 暑さ指数」。会社で1つ・Firebase /moldRepairPlan/wbgtShow。暑い時期に同じボタンで戻す）。★「👥 担当者」に<b>〈予定に出す〉の列</b>を足した。〈いつも表示〉＝改修計画表、〈予定に出す〉＝技術の予定で<b>別々</b>（片方を外しても、もう片方の見え方は変わらない）。並びは共通。 -->
 <!-- 金型管理 v2026.12.04-1 : ★<b>4つめのタブ「📅 技術の予定」を足した</b>（社長指示）。改修の人以外も<b>その日やる予定を入れられる</b>ようにした。上は<b>10営業日の負荷ボード</b>（行＝人・列＝日・数字＝その日の予定時間、目安8h以内は緑／＋2hまで橙／それ以上は赤）で、<b>空いている人がひと目で分かる＝仕事を頼みやすくなる</b>のがねらい。下は選んだ日の予定カード。<b>1日で終わらないもの</b>は「全体の見込み」と「最終期限」を入れると残り時間と期限までの営業日が出て、入りきらないときは赤。<b>「続きを翌日へ」</b>で残りが翌営業日に入る。終わったら<b>✓済み</b>。<b>改修計画表（松永・松本利）の予定は読むだけで取り込む</b>ので二重に入れなくてよい。保存先は会社で1つ（Firebase /moldRepairPlan/dayPlans）。★<b>kintone（App61）への書き込みはまだ</b>。いまの中継は読むだけなので、✓済みは「kintoneへ入れる分」に溜めて手で入れてもらう。 -->
 <!-- 金型管理 v2026.11.02-2 : ★<b>担当者の表示と並びを決められるようにした</b>（社長指示）。松本利は普段プレス現場にいるので<b>いつもは出さない。作業が入った日だけ出る</b>。並びも上下で入れ替えられる（松永の下へ）。<b>人の追加</b>もできる（色は予備の5色から自動）。ツールバーの<b>👥担当者</b>から（管理者PIN）。設定は<b>会社で1つ</b>（Firebase /moldRepairPlan/workers）なのでどのPCでも同じ並びになる。★<b>自動配置も「いつも表示の人」だけで分ける</b>ようにした（今までは普段いない松本利にも半分配っていた）。いつも表示を外した人への最初の割付は、カードの「ほか…」または「⚡時刻指定で割付」から。 -->
@@ -339,15 +340,22 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .working-block{animation:working-pulse 1.8s ease-in-out infinite}
 /* HEADER */
 header{background:var(--panel);border-bottom:1px solid var(--border);padding:0 16px;height:50px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 1px 6px rgba(0,0,0,.06)}
-.logo{font-size:14px;font-weight:700;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.logo{font-size:14px;font-weight:700;display:flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0}
 .logo span{color:var(--accent)}
-.date-nav{display:flex;align-items:center;gap:3px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:3px;flex-shrink:0}
+.date-nav{display:flex;align-items:center;gap:3px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:3px;flex-shrink:1;min-width:0;overflow-x:auto}
 .date-btn{padding:4px 8px;border-radius:5px;border:none;background:transparent;cursor:pointer;font-size:11px;color:var(--text2);transition:all .15s;white-space:nowrap;font-family:var(--font)}
 .date-btn:hover{background:var(--panel);color:var(--text)}
 .date-btn.today{background:var(--accent);color:#fff;font-weight:700}
 .nav-arrow{font-size:14px;color:var(--text2);cursor:pointer;padding:3px 6px;border-radius:4px;border:none;background:transparent}
 .nav-arrow:hover{background:var(--panel)}
-.hdr-right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.hdr-right{margin-left:auto;display:flex;gap:6px;align-items:center;flex-shrink:0}
+/* ★画面が狭いとき、ヘッダ右端のボタンが切れないようにする（2026-12-05）
+   1600px以下＝ボタンを少し小さく／1400px以下＝2段に折り返す */
+@media (max-width:1600px){ .hdr-right{gap:4px} .hdr-right .btn{padding:4px 7px;font-size:10px} }
+@media (max-width:1400px){
+  header{height:auto;min-height:50px;flex-wrap:wrap;padding:5px 12px}
+  .layout{height:auto;min-height:calc(100vh - 96px)}
+}
 .btn{font-family:var(--font);font-size:12px;font-weight:500;padding:6px 12px;border-radius:6px;border:none;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:4px;white-space:nowrap}
 .btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 4px rgba(59,110,248,.3)}
 .btn-primary:hover{background:#2f5ee0}
@@ -585,7 +593,7 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:0 1
 }
 
 /* ====== メインタブ ====== */
-.main-tab-bar{display:flex;gap:2px;align-items:flex-end}
+.main-tab-bar{display:flex;gap:2px;align-items:flex-end;flex-shrink:0}
 .main-tab-btn{font-family:var(--font);font-size:12px;font-weight:600;padding:5px 14px;
   border-radius:6px 6px 0 0;border:1px solid transparent;cursor:pointer;
   transition:all .15s;white-space:nowrap;line-height:1.4}
@@ -847,6 +855,10 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 .pl-meta{color:var(--text2);line-height:1.65}
 .pl-dl{color:#b91c1c;font-weight:700}
 .pl-dlch{color:#b45309;font-weight:700}
+.pl-card.nm{border-left:4px solid #0ea5e9;background:#f0f9ff}
+.pl-card.nm.done{background:#dcfce7;border-left-color:#22c55e}
+.pl-nohr{color:#0369a1;font-weight:700}
+.pl-lost{color:#b91c1c;font-weight:700}
 .pl-acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
 .pl-acts button{font-size:11px;padding:2px 8px;border-radius:4px;border:1px solid var(--border);
   background:var(--panel2);cursor:pointer;font-family:inherit}
@@ -863,10 +875,10 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo">⚙ <span>金型</span>管理システム<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-1</span></div>
+  <div class="logo"><span>金型</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-2</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
-    <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規製作 日程表</button>
+    <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
     <button class="main-tab-btn" id="mainTabAct" onclick="switchMainTab('actual')">📋 実績入力チェック</button>
     <button class="main-tab-btn" id="mainTabPlan" onclick="switchMainTab('plan')">📅 技術の予定</button>
   </div>
@@ -876,7 +888,6 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
   </div>
   <div class="hdr-right">
     <button class="btn btn-secondary btn-sm" onclick="loadKintone()">🔄 kintone同期</button>
-    <button class="btn btn-secondary btn-sm" onclick="autoAll()">⚡ 自動配置</button>
     <button class="btn btn-danger btn-sm" onclick="resetDayTasks()" title="当日の配置を全て削除">🗑 配置リセット</button>
     <button class="btn btn-secondary btn-sm" onclick="hhubRequirePin(openWorkerCfg)" title="出す人・並び・人の追加（改修計画表／技術の予定）">👥 担当者</button>
     <button class="btn btn-secondary btn-sm" id="btnTmMaster" onclick="hhubRequirePin(openTmMaster)">⚙ 工数マスタ</button>
@@ -1264,7 +1275,9 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
       <b>未割付</b>（まだどの日にも入れていない分）、期限までの営業日が自動で出ます。期限までに入りきらないときは赤で出ます。
       <b>「続きを翌日へ」</b>を押すと、未割付の分が翌営業日に入ります。<br>
     ※ 終わったら <b>✓済み</b> を押してください。実績時間が確定し、「kintoneへ入れる分」に溜まります。<br>
-    ※ <b>灰色のカードは改修計画表から来たもの</b>です（松永・松本利）。この画面では直せません。改修計画表で直してください。<br>
+    ※ <b>灰色のカードは改修計画表から来たもの</b>です（松永）。この画面では直せません。改修計画表で直してください。<br>
+    ※ <b>水色のカードは「🏗️ 新規日程表」から来たもの</b>です。日・担当・工程・期限は日程表のとおりで、
+      <b>この画面では時間だけを入れます</b>（入れる場所を1か所にするため）。日程表で塗り直せば、この画面も変わります。<br>
     ※ 保存先は会社で1つ（Firebase）です。どのPC・スマホで入れても全員の画面に出ます。休みは土日だけで数えています。
   </div>
 </div>
@@ -6627,7 +6640,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){nmCloseNote();nmClo
 //   ねらいは「お互いの負荷が見えて、仕事を頼みやすくなる」こと。
 //   ・上＝10営業日の負荷ボード（行＝人、列＝日、数字＝その日の予定時間）
 //   ・下＝選んだ日の予定カード（やること・今日の時間・全体の見込み・最終期限・✓済み）
-//   ・改修計画表（松永・松本利）の予定は読むだけで取り込む＝二重に入れなくてよい
+//   ・改修計画表（松永）の予定は読むだけで取り込む＝二重に入れなくてよい
+//   ・新規日程表（🏗️）で塗った日も読むだけで取り込む。時間だけこの画面で入れる（2026-12-05）
 //   ・保存先は Firebase /moldRepairPlan/dayPlans ＝ 会社で1つ
 //   ★kintoneの実績入力（App61）への書き込みはまだ入れていない。
 //     いまの中継（GAS）は読むだけで、書き込みの口が無いため。
@@ -6654,7 +6668,7 @@ function plBizCount(from,to){  // from〜to（両端を含む）の営業日数�
   while(d<=e&&g++<500){if(plIsBiz(d))n++;d=addDays(d,1);}return n;}
 
 // ===== データ =====
-function plList(ds){return (dayPlans[ds]||[]).slice();}
+function plList(ds){return (dayPlans[ds]||[]).filter(p=>!p.nk);}
 function plFind(id){let r=null;
   Object.keys(dayPlans).forEach(ds=>{(dayPlans[ds]||[]).forEach(p=>{if(p.id===id)r={p:p,ds:ds};});});
   return r;}
@@ -6665,7 +6679,77 @@ function plKaishuu(ds){
     what:x.name||'改修',proc:x.kubun||'改修',hours:(+x.hours||0),
     done:!!(x.actual&&(x.actual.status==='done'||x.actual.status==='carried'))}));
 }
-function plRows(ds){return plList(ds).concat(plKaishuu(ds));}
+// ───── 新規日程表（🏗️）との連動（2026-12-05 社長指示）─────────────────
+// 入れる場所が2か所あると辻褄が合わなくなるので、こう分けた。
+//   日・担当・工程・期限 → 新規日程表が親（あちらで塗る）
+//   その日の時間・✓済み  → この画面だけで入れる（dayPlans に nk 付きで持つ）
+// nk ＝ '金型id__工程id'。日程表の塗りが消えれば、この画面からも消える。
+function plNmCells(ds){
+  const out=[];
+  try{
+    if(typeof nmMolds==='undefined'||typeof nmGantt==='undefined')return out;
+    nmMolds.forEach(m=>{(m.tasks||[]).forEach(t=>{
+      if(!nmGantt[m.id+'__'+t.id+'__'+ds])return;
+      out.push({nk:m.id+'__'+t.id,m:m,t:t});});});
+  }catch(e){}
+  return out;
+}
+// 日程表の担当者名（例 松本）→ 担当者キー。見つからなければ空
+function plWhoKey(nm){
+  const s=String(nm==null?'':nm).trim(); if(!s)return '';
+  const all=wAll(); let k='';
+  all.forEach(x=>{if(!k&&wcfg(x).name===s)k=x;});                     // 同じ名前
+  if(!k)all.forEach(x=>{if(!k&&wcfg(x).name.indexOf(s)===0)k=x;});    // 松本 → 松本利
+  if(!k)all.forEach(x=>{if(!k&&s.indexOf(wcfg(x).name)===0)k=x;});    // 松本利さん → 松本利
+  return k;
+}
+function plNmRec(ds,nk,make){
+  let p=(dayPlans[ds]||[]).find(x=>x.nk===nk);
+  if(!p&&make){p={id:'n_'+nk,nk:nk,gid:'g_'+nk,hours:0,done:false};
+               (dayPlans[ds]=dayPlans[ds]||[]).push(p);}
+  return p;
+}
+function plNm(ds){
+  const out=[], keep={};
+  (dayPlans[ds]||[]).forEach(p=>{if(p.nk)keep[p.nk]=p;});
+  plNmCells(ds).forEach(c=>{
+    const p=keep[c.nk]; delete keep[c.nk];
+    const m=c.m, t=c.t;
+    const hd=[m.moldNo,m.partName||m.partNo].filter(Boolean).join('　');
+    out.push({id:(p&&p.id)||('n_'+c.nk), nk:c.nk, src:'nm', ds:ds, saved:!!p,
+      gid:'g_'+c.nk, who:plWhoKey(t.charge),
+      what:(hd?hd+'　':'')+(t.process||'工程'), proc:t.process||'',
+      partNo:m.partNo||'', deadline:t.deadline||'', totalH:0,
+      hours:(p&&+p.hours)||0, done:!!(p&&p.done), doneH:p&&p.doneH,
+      ktSent:!!(p&&p.ktSent), note:(p&&p.note)||''});
+  });
+  // 日程表の塗りが消えたのに、時間だけ残っているもの
+  Object.keys(keep).forEach(k=>{out.push(Object.assign({},keep[k],{src:'nm',lost:true,saved:true}));});
+  return out;
+}
+function plRows(ds){return plList(ds).concat(plNm(ds)).concat(plKaishuu(ds));}
+// 日程表から来る分（nk付き）は plNm が面倒を見るので、ここでは外す
+function plNmHours(ds,nk){
+  const cur=plNmRec(ds,nk,false);
+  const v=prompt('この日にやる時間（h）を入れてください',plH((cur&&+cur.hours)||plStd()));
+  if(v===null)return;
+  const n=parseFloat(v); if(!(n>0)){alert('時間を数字で入れてください');return;}
+  plNmRec(ds,nk,true).hours=n; plSave();
+}
+function plNmDone(ds,nk){
+  const cur=plNmRec(ds,nk,false);
+  const v=prompt('実際にかかった時間（h）を入れてください',plH((cur&&+cur.hours)||plStd()));
+  if(v===null)return;
+  const n=parseFloat(v); if(!(n>0)){alert('時間を数字で入れてください');return;}
+  const p=plNmRec(ds,nk,true);
+  if(!(+p.hours>0))p.hours=n;
+  p.done=true; p.doneH=n; p.ktSent=false; plSave();
+}
+function plNmUndone(ds,nk){const p=plNmRec(ds,nk,false);if(!p)return;p.done=false;delete p.doneH;plSave();}
+function plNmClear(ds,nk){
+  if(!confirm('この日に入れた時間を消します。よろしいですか？\n（新規日程表の塗りはそのままです）'))return;
+  dayPlans[ds]=(dayPlans[ds]||[]).filter(p=>p.nk!==nk); plSave();
+}
 function plSum(ds,who){return plRows(ds).filter(r=>r.who===who)
   .reduce((s,r)=>s+(+r.hours||0),0);}
 // 同じ仕事（gid）の積み上げ。done＝済んだ時間、plan＝まだ済んでいない予定の時間
@@ -6735,11 +6819,12 @@ function plRender(){
   days.forEach(ds=>{h+='<th class="'+(ds===kyou?'pl-th-today':'')+(ds===plSel?' pl-th-sel':'')+'">'
     +fmtDisp(new Date(ds+'T00:00:00'))+'</th>';});
   h+='</tr>';
-  plWho().forEach(k=>{
-    const c=wcfg(k);
-    h+='<tr><td class="pl-name" style="color:'+c.fg+'">'+plEsc(c.name)+'</td>';
+  const all={}; days.forEach(ds=>{all[ds]=plRows(ds);});
+  const keys=plWho(); if(days.some(ds=>all[ds].some(r=>!r.who)))keys.push('');
+  keys.forEach(k=>{
+    h+='<tr><td class="pl-name" style="color:'+plFg(k)+'">'+plEsc(plName(k))+'</td>';
     days.forEach(ds=>{
-      const rs=plRows(ds).filter(r=>r.who===k);
+      const rs=all[ds].filter(r=>(r.who||'')===k);
       const sum=rs.reduce((s,r)=>s+(+r.hours||0),0);
       const cls=sum<=0?'pl-c0':(sum<=std?'pl-ok':(sum<=std+2?'pl-mid':'pl-over'));
       h+='<td><button class="pl-cell '+cls+(ds===plSel?' pl-sel':'')+'" onclick="plPick(\''+ds+'\')">'
@@ -6759,16 +6844,18 @@ function plRenderDay(){
     +'<b style="font-size:14px">'+fmtDisp(new Date(ds+'T00:00:00'))+' の予定</b>'
     +'<button class="btn btn-primary btn-sm" onclick="plOpenEdit(null)">＋ この日に入れる</button></div>';
   plWho(rows).forEach(k=>{
-    const c=wcfg(k),rs=rows.filter(r=>r.who===k);
+    const rs=rows.filter(r=>(r.who||'')===k);
     const sum=rs.reduce((s,r)=>s+(+r.hours||0),0);
     let st,sc;
-    if(sum<=0){st='予定なし';sc='background:#f1f5f9;color:#64748b';}
+    if(sum<=0&&rs.length){st='時間が未入力 '+rs.length+'件';sc='background:#e0f2fe;color:#0369a1';}
+    else if(sum<=0){st='予定なし';sc='background:#f1f5f9;color:#64748b';}
     else if(sum<=std){st=plH(sum)+'h　空き '+plH(std-sum)+'h';sc='background:#dcfce7;color:#166534';}
     else if(sum<=std+2){st=plH(sum)+'h　少し多い';sc='background:#fef3c7;color:#92400e';}
     else{st=plH(sum)+'h　入りすぎ';sc='background:#fee2e2;color:#991b1b';}
-    h+='<div class="pl-person"><div class="pl-phead"><span style="color:'+c.fg+'">'+plEsc(c.name)+'</span>'
+    h+='<div class="pl-person"><div class="pl-phead"><span style="color:'+plFg(k)+'">'+plEsc(plName(k))+'</span>'
       +'<span class="pl-sum" style="'+sc+'">'+st+'</span></div>';
-    if(!rs.length)h+='<div class="pl-empty">まだ入っていません</div>';
+    if(!rs.length)h+='<div class="pl-empty">'+(k?'まだ入っていません'
+      :'新規日程表の担当者が、技術の人と結びつきませんでした')+'</div>';
     else{h+='<div class="pl-cards">'+rs.map(r=>plCard(r,ds,std)).join('')+'</div>';}
     h+='</div>';
   });
@@ -6776,6 +6863,37 @@ function plRenderDay(){
 }
 
 function plCard(r,ds,std){
+  if(r.src==='nm'){
+    let m='';
+    if(r.lost){
+      m+='<span class="pl-lost">⚠ 新規日程表の塗りが消えています</span><br>'
+        +plH(r.hours)+'h　この日に入れた時間だけが残っています';
+    }else{
+      m+=(r.proc?plEsc(r.proc)+'　':'')
+        +(r.hours>0?'今日 '+plH(r.hours)+'h':'<span class="pl-nohr">時間が未入力</span>');
+      if(r.partNo)m+='<br>'+plEsc(r.partNo);
+      if(r.deadline){
+        const biz=plBizCount(ds,r.deadline);
+        m+='<br><span class="'+(biz===0?'pl-dl':'')+'">最終期限 '
+          +fmtDisp(new Date(r.deadline+'T00:00:00'))
+          +(biz>0?'　期限まで '+biz+'営業日':'　期限を過ぎています')+'</span>';
+      }
+      m+='<br><span style="color:#0369a1">新規日程表から</span>';
+    }
+    if(r.done)m+='<br><b style="color:#166534">✓ 済み '+plH(r.doneH||r.hours)+'h</b>'
+      +(r.ktSent?'　kintone 入力済み':'　<span style="color:#b45309">kintone 未入力</span>');
+    let a='<div class="pl-acts">';
+    const q='\''+ds+'\',\''+r.nk+'\'';
+    if(!r.lost){
+      a+='<button onclick="plNmHours('+q+')">'+(r.hours>0?'時間を直す':'時間を入れる')+'</button>';
+      if(!r.done)a+='<button onclick="plNmDone('+q+')">✓ 済み</button>';
+      else a+='<button onclick="plNmUndone('+q+')">済みを戻す</button>';
+    }
+    if(r.saved||r.lost)a+='<button onclick="plNmClear('+q+')">時間を消す</button>';
+    a+='</div>';
+    return '<div class="pl-card nm'+(r.done?' done':'')+'"><div class="pl-what">'+plEsc(r.what)+'</div>'
+      +'<div class="pl-meta">'+m+'</div>'+a+'</div>';
+  }
   if(r.ro){
     return '<div class="pl-card ro"><div class="pl-what">'+plEsc(r.what)+'</div>'
       +'<div class="pl-meta">'+plH(r.hours)+'h　'+plEsc(r.proc)
@@ -6870,7 +6988,7 @@ function plOpenEdit(id){
     // 新規製作の金型は「管理ナンバー　品番」を1行にまとめる（別々に出ると選びにくいため）
     (typeof nmMolds!=='undefined'?nmMolds:[]).forEach(m=>{
       if(!m)return;
-      const t=[m.moldNo,m.partNo].filter(Boolean).join('　');
+      const t=[m.moldNo,m.partNo,m.partName].filter(Boolean).join('　');
       if(!t)return;
       set[t]=1; plDlPart[t]=m.partNo||'';});
     dl=Object.keys(set).slice(0,400).map(x=>'<option value="'+plEsc(x)+'">').join('');
@@ -6946,7 +7064,8 @@ function plDlLog(p,old,nw){
 // ===== kintoneへ入れる分 =====
 function plKtWaiting(){
   const out=[];
-  Object.keys(dayPlans).sort().forEach(ds=>{(dayPlans[ds]||[]).forEach(p=>{
+  Object.keys(dayPlans).sort().forEach(ds=>{plRows(ds).forEach(p=>{
+    if(p.ro)return;                                   // 改修計画表の分は対象外
     if(p.done&&!p.ktSent)out.push({ds:ds,p:p});});});
   return out;}
 function plKtCount(){const el=document.getElementById('plKtCnt');if(el)el.textContent=plKtWaiting().length;}
@@ -6959,7 +7078,7 @@ function plOpenKt(){
   o.style.display='flex';
   let rows=list.map(x=>'<tr style="border-bottom:1px solid #eee">'
     +'<td style="padding:4px 6px;white-space:nowrap">'+x.ds+'</td>'
-    +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(wcfg(x.p.who).name)+'</td>'
+    +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(plName(x.p.who))+'</td>'
     +'<td style="padding:4px 6px">'+plEsc(x.p.partNo||'')+'</td>'
     +'<td style="padding:4px 6px">'+plEsc(x.p.proc||'')+'</td>'
     +'<td style="padding:4px 6px">'+plEsc(x.p.what)+'</td>'
@@ -6991,9 +7110,15 @@ function plKtDone(id){const f=plFind(id);if(!f)return;f.p.ktSent=true;plSave();p
 // ただし、その日に予定が入っている人は外していても出す（消えたように見えないように）
 function plWho(rows){
   const out=(typeof wPlan==='function')?wPlan():wAll();
-  if(rows)rows.forEach(r=>{ if(r.who&&out.indexOf(r.who)<0)out.push(r.who); });
+  if(rows){
+    rows.forEach(r=>{ if(r.who&&out.indexOf(r.who)<0)out.push(r.who); });
+    // 新規日程表の担当が技術の人と結びつかないとき＝「担当なし」の箱に入れる
+    if(rows.some(r=>!r.who))out.push('');
+  }
   return out;
 }
+function plName(k){return k?wcfg(k).name:'担当なし';}
+function plFg(k){return k?wcfg(k).fg:'#64748b';}
 
 // 候補から選んだとき、部品番号が空なら入れてあげる
 let plDlPart={};
@@ -7012,8 +7137,9 @@ let wbShowBar=(function(){try{const v=localStorage.getItem('repair_wbgt_show');
 function wbApplyShow(){
   const bar=document.getElementById('wbgtBar'); if(bar)bar.style.display=wbShowBar?'':'none';
   const b=document.getElementById('btnWbgt');
-  if(b){ b.textContent=wbShowBar?'🌡 暑さ指数を隠す':'🌡 暑さ指数を出す';
-         b.title=wbShowBar?'寒い時期は隠しておけます':'暑い時期になったら、ここで出します'; }
+  // ★文字は増やさない（ヘッダからはみ出すため）。隠しているときは薄く出す
+  if(b){ b.style.opacity=wbShowBar?'':'.45';
+         b.title=wbShowBar?'押すと暑さ指数のバーを隠します（寒い時期）':'暑さ指数のバーは隠してあります。押すと出ます'; }
 }
 function wbToggleShow(){
   wbShowBar=!wbShowBar;
