@@ -221,6 +221,7 @@
 })();
 </script>
 <title>金型管理システム</title>
+<!-- 金型管理 v2026.12.05-1 : 社長指示5件。★<b>最終期限を変えたら分かるようにした</b>（変えるときに確認が出て、カードに「⚠ 当初の期限 ○/○ から変更（2回目）」が赤茶色で残る。同じ仕事の予定ぜんぶに付く）。★<b>やることの候補</b>は、新規製作の金型を「<b>管理ナンバー　品番</b>」の1行にまとめた（これまで管理ナンバーと品番が別々の行に出て選びにくかった）。選ぶと部品番号も自動で入る。★<b>暑さ指数バーを隠せるようにした</b>（ヘッダの「🌡 暑さ指数」。会社で1つ・Firebase /moldRepairPlan/wbgtShow。暑い時期に同じボタンで戻す）。★「👥 担当者」に<b>〈予定に出す〉の列</b>を足した。〈いつも表示〉＝改修計画表、〈予定に出す〉＝技術の予定で<b>別々</b>（片方を外しても、もう片方の見え方は変わらない）。並びは共通。 -->
 <!-- 金型管理 v2026.12.04-1 : ★<b>4つめのタブ「📅 技術の予定」を足した</b>（社長指示）。改修の人以外も<b>その日やる予定を入れられる</b>ようにした。上は<b>10営業日の負荷ボード</b>（行＝人・列＝日・数字＝その日の予定時間、目安8h以内は緑／＋2hまで橙／それ以上は赤）で、<b>空いている人がひと目で分かる＝仕事を頼みやすくなる</b>のがねらい。下は選んだ日の予定カード。<b>1日で終わらないもの</b>は「全体の見込み」と「最終期限」を入れると残り時間と期限までの営業日が出て、入りきらないときは赤。<b>「続きを翌日へ」</b>で残りが翌営業日に入る。終わったら<b>✓済み</b>。<b>改修計画表（松永・松本利）の予定は読むだけで取り込む</b>ので二重に入れなくてよい。保存先は会社で1つ（Firebase /moldRepairPlan/dayPlans）。★<b>kintone（App61）への書き込みはまだ</b>。いまの中継は読むだけなので、✓済みは「kintoneへ入れる分」に溜めて手で入れてもらう。 -->
 <!-- 金型管理 v2026.11.02-2 : ★<b>担当者の表示と並びを決められるようにした</b>（社長指示）。松本利は普段プレス現場にいるので<b>いつもは出さない。作業が入った日だけ出る</b>。並びも上下で入れ替えられる（松永の下へ）。<b>人の追加</b>もできる（色は予備の5色から自動）。ツールバーの<b>👥担当者</b>から（管理者PIN）。設定は<b>会社で1つ</b>（Firebase /moldRepairPlan/workers）なのでどのPCでも同じ並びになる。★<b>自動配置も「いつも表示の人」だけで分ける</b>ようにした（今までは普段いない松本利にも半分配っていた）。いつも表示を外した人への最初の割付は、カードの「ほか…」または「⚡時刻指定で割付」から。 -->
 <!-- 金型管理 v2026.11.02-1 : ★<b>管理者PINを入口から外し、設定・マスタだけに掛け直した</b>（社長指示）。10/31に入口へ置いたが、<b>この画面は現場も毎日使う</b>（割付・完了・温度の記録）ので、入口で止めると<b>全員にPINを教えることになり錠の意味が無くなる</b>。段取りナビと同じ形にして、<b>工数マスタ・Import・接続設定の3つだけ</b>をPINで守る。それ以外は今までどおり誰でもすぐ使える。PINは会社で1つ（Firebase settings/adminPinHash・SHA-256）で段取りナビと共通。一度入れればそのタブを閉じるまでは聞かれない。★つながらなかっただけのときは控えを消さない（消すと1234に緩む）。 -->
@@ -845,6 +846,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 .pl-what{font-weight:700;margin-bottom:3px;line-height:1.4}
 .pl-meta{color:var(--text2);line-height:1.65}
 .pl-dl{color:#b91c1c;font-weight:700}
+.pl-dlch{color:#b45309;font-weight:700}
 .pl-acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
 .pl-acts button{font-size:11px;padding:2px 8px;border-radius:4px;border:1px solid var(--border);
   background:var(--panel2);cursor:pointer;font-family:inherit}
@@ -861,7 +863,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo">⚙ <span>金型</span>管理システム<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.04-1</span></div>
+  <div class="logo">⚙ <span>金型</span>管理システム<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-1</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規製作 日程表</button>
@@ -876,12 +878,13 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
     <button class="btn btn-secondary btn-sm" onclick="loadKintone()">🔄 kintone同期</button>
     <button class="btn btn-secondary btn-sm" onclick="autoAll()">⚡ 自動配置</button>
     <button class="btn btn-danger btn-sm" onclick="resetDayTasks()" title="当日の配置を全て削除">🗑 配置リセット</button>
-    <button class="btn btn-secondary btn-sm" onclick="hhubRequirePin(openWorkerCfg)" title="改修計画表に出す人・並び・人の追加">👥 担当者</button>
+    <button class="btn btn-secondary btn-sm" onclick="hhubRequirePin(openWorkerCfg)" title="出す人・並び・人の追加（改修計画表／技術の予定）">👥 担当者</button>
     <button class="btn btn-secondary btn-sm" id="btnTmMaster" onclick="hhubRequirePin(openTmMaster)">⚙ 工数マスタ</button>
     <button class="btn btn-secondary btn-sm" onclick="resetKtEdits()" title="kintone改修依頼の工数編集をすべてリセット（kintone元値に戻す）">↩ 編集リセット</button>
     <button class="btn btn-secondary btn-sm" onclick="exportLocalStorage()" title="設定データをエクスポート">📤 Export</button>
     <button class="btn btn-secondary btn-sm" onclick="hhubRequirePin(importLocalStorage)" title="設定データをインポート">📥 Import</button>
     <button class="btn btn-secondary btn-sm" onclick="openAttendanceModal()" title="欠席・遅刻・早退を登録">🗓 勤怠登録</button>
+    <button class="btn btn-secondary btn-sm" id="btnWbgt" onclick="wbToggleShow()">🌡 暑さ指数</button>
     <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 印刷</button>
   </div>
 </header>
@@ -1880,6 +1883,7 @@ function initFirebase(){
     console.log('Firebase接続OK');
     initAttendanceFb();
     plInitFb();
+    initWbgtShowFb();
     initWorkersFb();   // 担当者の表示と並び（会社で1つ）
   } catch(e) {
     console.log('Firebase初期化失敗:', e);
@@ -2118,7 +2122,7 @@ function wNorm(v){
   const known=Object.keys(WORKER_CONFIG).filter(k=>k!=='matsumoto').concat(Object.keys(extra));
   const order=((v&&v.order)||[]).filter(k=>known.indexOf(k)>=0);
   known.forEach(k=>{ if(order.indexOf(k)<0) order.push(k); });
-  return {order:order, always:always, extra:extra};
+  return {order:order, always:always, extra:extra, plHide:(v&&v.plHide)||{}};
 }
 let workerCfg=(function(){
   try{ const v=JSON.parse(localStorage.getItem(W_LS)||'null'); if(v&&v.order) return wNorm(v); }catch(e){}
@@ -2126,6 +2130,8 @@ let workerCfg=(function(){
 })();
 
 function wAll(){ return workerCfg.order.slice(); }                       // 全員（並び順）
+// 「📅 技術の予定」に出す人。外しても改修計画表の表示は変わらない（2026-12-05 社長指示）
+function wPlan(){ const h=workerCfg.plHide||{}; return wAll().filter(k=>!h[k]); }
 function wAlways(){ return wAll().filter(k=>!!workerCfg.always[k]); }    // いつも出す人
 function wNameMap(){ const m={matsumoto:'松本'}; wAll().forEach(k=>m[k]=wcfg(k).name); return m; }
 // その日に出る人＝いつも出す人 ＋ その日に作業がある人
@@ -2152,6 +2158,7 @@ function initWorkersFb(){
       workerCfg=wNorm(v); wSaveLocal();
       wFillSelects();
       renderGantt(); renderRequestList&&renderRequestList(); renderManualList&&renderManualList();
+      if(typeof plRender==='function'&&plStart)plRender();
     });
   }catch(e){ console.log('担当者設定の受信に失敗:',e); }
 }
@@ -2194,20 +2201,26 @@ function wDrawCfg(){
       <td style="padding:4px 8px;font-weight:700;color:${c.fg}">${c.name}</td>
       <td style="padding:4px 6px;text-align:center">
         <input type="checkbox" ${_wTmp.always[k]?'checked':''} onchange="wToggle('${k}',this.checked)" style="width:17px;height:17px;cursor:pointer"></td>
+      <td style="padding:4px 6px;text-align:center">
+        <input type="checkbox" ${(_wTmp.plHide||{})[k]?'':'checked'} onchange="wTogglePl('${k}',this.checked)" style="width:17px;height:17px;cursor:pointer"></td>
       <td style="padding:4px 6px;text-align:center">${ex?`<button onclick="wDel('${k}')" style="font-size:11px;padding:2px 6px;border:1px solid #fca5a5;background:#fee2e2;color:#dc2626;border-radius:4px;cursor:pointer">削除</button>`:'<span style="color:#ccc;font-size:11px">—</span>'}</td>
     </tr>`;
   }).join('');
   o.innerHTML=`<div style="background:#fff;border-radius:10px;padding:18px 20px;width:min(560px,94vw);max-height:88vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:inherit">
     <h3 style="margin:0 0 4px;font-size:16px">👥 担当者（表示と並び）</h3>
     <div style="font-size:12px;color:#666;line-height:1.7;margin-bottom:12px">
-      <b>いつも表示</b>を外した人は、<b>その日に作業が入ったときだけ</b>行が出ます。<br>
+<b>いつも表示</b>（🔧 改修計画表）を外した人は、<b>その日に作業が入ったときだけ</b>行が出ます。
       外した人へ最初の1件を割り付けるときは、作業カードの「<b>⚡ 時刻指定で割付</b>」から選んでください。<br>
-      この設定は<b>会社で1つ</b>です（どのPCでも同じ並びになります）。
+      <b>予定に出す</b>（📅 技術の予定）を外した人は、予定の画面に<b>出なくなります</b>。
+      この2つは<b>別々</b>です。片方を外しても、もう片方の見え方は変わりません。<br>
+      <b>並び</b>は2つの画面で共通です。この設定は<b>会社で1つ</b>です（どのPCでも同じ並びになります）。
     </div>
     <table style="width:100%;border-collapse:collapse;font-size:13px">
       <tr style="background:#f6f7f9;font-size:11px;color:#555">
         <th style="padding:5px 6px">並び</th><th>色</th><th style="text-align:left;padding-left:8px">名前</th>
-        <th style="padding:5px 6px">いつも表示</th><th style="padding:5px 6px">　</th></tr>
+        <th style="padding:5px 6px">いつも表示<br><span style="font-weight:400">改修計画表</span></th>
+        <th style="padding:5px 6px">予定に出す<br><span style="font-weight:400">技術の予定</span></th>
+        <th style="padding:5px 6px">　</th></tr>
       ${rows}
     </table>
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid #eee">
@@ -2235,9 +2248,10 @@ function wMove(i,d){
   const a=_wTmp.order; const t=a[i]; a[i]=a[j]; a[j]=t; wDrawCfg();
 }
 function wToggle(k,on){ if(on) _wTmp.always[k]=true; else delete _wTmp.always[k]; }
+function wTogglePl(k,on){ if(!_wTmp.plHide)_wTmp.plHide={}; if(on) delete _wTmp.plHide[k]; else _wTmp.plHide[k]=true; }
 function wDel(k){
   if(!confirm(wcfgOf(k,_wTmp).name+' を消します。よろしいですか？\n（この人に割り付けてある作業はそのまま残ります）')) return;
-  delete _wTmp.extra[k]; delete _wTmp.always[k];
+  delete _wTmp.extra[k]; delete _wTmp.always[k]; if(_wTmp.plHide)delete _wTmp.plHide[k];
   _wTmp.order=_wTmp.order.filter(x=>x!==k);
   wDrawCfg();
 }
@@ -2249,7 +2263,7 @@ function wAdd(){
   if(ci<0){ alert('追加できるのは5人までです。使っていない人を消してから足してください'); return; }
   const key='x'+Date.now().toString(36);
   _wTmp.extra[key]={name:nm,ci:ci};
-  _wTmp.order.push(key); _wTmp.always[key]=true;
+  _wTmp.order.push(key); _wTmp.always[key]=true; if(_wTmp.plHide)delete _wTmp.plHide[key];
   el.value=''; wDrawCfg();
 }
 function wSaveCfg(){
@@ -2258,6 +2272,7 @@ function wSaveCfg(){
   closeWorkerCfg();
   wFillSelects();
   renderGantt(); renderRequestList&&renderRequestList(); renderManualList&&renderManualList();
+  if(typeof plRender==='function'&&plStart)plRender();
 }
 
 const WORK_STD_END=17*60; // 標準終業 17:00
@@ -6720,7 +6735,7 @@ function plRender(){
   days.forEach(ds=>{h+='<th class="'+(ds===kyou?'pl-th-today':'')+(ds===plSel?' pl-th-sel':'')+'">'
     +fmtDisp(new Date(ds+'T00:00:00'))+'</th>';});
   h+='</tr>';
-  wAll().forEach(k=>{
+  plWho().forEach(k=>{
     const c=wcfg(k);
     h+='<tr><td class="pl-name" style="color:'+c.fg+'">'+plEsc(c.name)+'</td>';
     days.forEach(ds=>{
@@ -6743,7 +6758,7 @@ function plRenderDay(){
   let h='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">'
     +'<b style="font-size:14px">'+fmtDisp(new Date(ds+'T00:00:00'))+' の予定</b>'
     +'<button class="btn btn-primary btn-sm" onclick="plOpenEdit(null)">＋ この日に入れる</button></div>';
-  wAll().forEach(k=>{
+  plWho(rows).forEach(k=>{
     const c=wcfg(k),rs=rows.filter(r=>r.who===k);
     const sum=rs.reduce((s,r)=>s+(+r.hours||0),0);
     let st,sc;
@@ -6773,6 +6788,11 @@ function plCard(r,ds,std){
   if(nk){m+='　全体 '+plH(r.totalH)+'h　残り '+plH(Math.max(0,nk.nokori))+'h';
          if(nk.mihari>0)m+='　未割付 '+plH(nk.mihari)+'h';}
   if(r.partNo)m+='<br>'+plEsc(r.partNo);
+  if(r.dl0&&r.deadline&&r.dl0!==r.deadline){
+    m+='<br><span class="pl-dlch">⚠ 当初の期限 '+fmtDisp(new Date(r.dl0+'T00:00:00'))+' から変更'
+      +((+r.dlN||1)>1?'（'+(+r.dlN)+'回目）':'')
+      +(r.dlAt?'　'+fmtDisp(new Date(r.dlAt+'T00:00:00'))+'に変更':'')+'</span>';
+  }
   if(r.deadline){
     const biz=plBizCount(ds,r.deadline);
     const need=(nok!==null&&nok>0)?Math.ceil(nok/std):1;
@@ -6822,7 +6842,8 @@ function plCarry(id){
   (dayPlans[nd]=dayPlans[nd]||[]).push({
     id:'p'+Date.now()+Math.floor(Math.random()*1000),gid:p.gid,who:p.who,
     what:p.what,proc:p.proc||'',partNo:p.partNo||'',hours:n,
-    totalH:p.totalH||0,deadline:p.deadline||'',note:p.note||'',done:false});
+    totalH:p.totalH||0,deadline:p.deadline||'',note:p.note||'',done:false,
+    dl0:p.dl0||'',dlN:(+p.dlN||0),dlAt:p.dlAt||''});
   plSel=nd; plSave();
 }
 
@@ -6835,16 +6856,23 @@ function plOpenEdit(id){
     o.setAttribute('style','position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center');
     document.body.appendChild(o);}
   o.style.display='flex';
-  const who=p?p.who:(wAll()[0]||'');
-  const opts=wAll().map(k=>'<option value="'+k+'"'+(k===who?' selected':'')+'>'+plEsc(wcfg(k).name)+'</option>').join('');
+  const who=p?p.who:(plWho()[0]||'');
+  const ws=plWho(); if(who&&ws.indexOf(who)<0)ws.push(who);
+  const opts=ws.map(k=>'<option value="'+k+'"'+(k===who?' selected':'')+'>'+plEsc(wcfg(k).name)+'</option>').join('');
   const procs='<option value=""></option>'+PL_PROCS.map(x=>
     '<option'+(p&&p.proc===x?' selected':'')+'>'+x+'</option>').join('');
   let dl='';
+  plDlPart={};
   try{
     const set={};
+    // 改修依頼（🔧 改修計画表）
     (requests||[]).forEach(r=>{if(r&&r.name)set[r.name]=1;});
+    // 新規製作の金型は「管理ナンバー　品番」を1行にまとめる（別々に出ると選びにくいため）
     (typeof nmMolds!=='undefined'?nmMolds:[]).forEach(m=>{
-      if(m&&m.partNo)set[m.partNo]=1; if(m&&m.moldNo)set[m.moldNo]=1;});
+      if(!m)return;
+      const t=[m.moldNo,m.partNo].filter(Boolean).join('　');
+      if(!t)return;
+      set[t]=1; plDlPart[t]=m.partNo||'';});
     dl=Object.keys(set).slice(0,400).map(x=>'<option value="'+plEsc(x)+'">').join('');
   }catch(e){}
   o.innerHTML='<div style="background:#fff;border-radius:10px;padding:18px 20px;width:min(520px,94vw);'
@@ -6854,7 +6882,7 @@ function plOpenEdit(id){
       +'<input type="date" id="plfDate" value="'+ds+'"></div>'
       +'<div><label>誰が</label><select id="plfWho">'+opts+'</select></div></div>'
     +'<label>やること（金型の品番・社内番号も選べます）</label>'
-      +'<input id="plfWhat" list="plfList" value="'+plEsc(p?p.what:'')+'" placeholder="例：62331-81U00 上型 加工">'
+      +'<input id="plfWhat" list="plfList" onchange="plWhatPick()" value="'+plEsc(p?p.what:'')+'" placeholder="例：62331-81U00 上型 加工">'
       +'<datalist id="plfList">'+dl+'</datalist>'
     +'<div class="pl-row2"><div><label>工程</label><select id="plfProc">'+procs+'</select></div>'
       +'<div><label>部品番号（あれば）</label><input id="plfPart" value="'+plEsc(p?p.partNo:'')+'"></div></div>'
@@ -6882,8 +6910,14 @@ function plSaveEdit(id){
              hours:hours,totalH:total,deadline:g('plfDl').value||'',note:g('plfNote').value.trim()};
   if(id){
     const f=plFind(id); if(!f){alert('元の予定が見つかりません');return;}
+    const dlOld=f.p.deadline||'';
+    if(dlOld&&rec.deadline&&rec.deadline!==dlOld
+       &&!confirm('最終期限を変えます。\n\n　'+fmtDisp(new Date(dlOld+'T00:00:00'))
+         +'　→　'+fmtDisp(new Date(rec.deadline+'T00:00:00'))
+         +'\n\nよろしいですか？（変えたことは予定に残ります）'))return;
     Object.keys(rec).forEach(k=>f.p[k]=rec[k]);
     if(!f.p.gid)f.p.gid=f.p.id;
+    plDlLog(f.p,dlOld,rec.deadline);
     if(f.ds!==ds){ dayPlans[f.ds]=(dayPlans[f.ds]||[]).filter(p=>p.id!==id);
                    (dayPlans[ds]=dayPlans[ds]||[]).push(f.p); }
   }else{
@@ -6892,6 +6926,21 @@ function plSaveEdit(id){
     (dayPlans[ds]=dayPlans[ds]||[]).push(rec);
   }
   plSel=ds; plCloseEdit(); plSave();
+}
+
+// ===== 最終期限を変えたら、当初の期限と変えた回数を残す（2026-12-05 社長指示）=====
+// 同じ仕事（gid）の予定ぜんぶに同じ値を付ける（どの日のカードを見ても分かるように）
+function plGroupSet(gid,kv){
+  if(!gid)return;
+  Object.keys(dayPlans).forEach(ds=>{(dayPlans[ds]||[]).forEach(q=>{
+    if(q.gid===gid)Object.keys(kv).forEach(k=>q[k]=kv[k]);});});
+}
+function plDlLog(p,old,nw){
+  const gid=p.gid||p.id;
+  if(!nw){ return; }                                   // 期限を消したときは何もしない
+  if(!old){ plGroupSet(gid,{deadline:nw,dl0:p.dl0||nw}); return; }  // はじめて入れた＝当初
+  if(old===nw){ plGroupSet(gid,{deadline:nw}); return; }
+  plGroupSet(gid,{deadline:nw,dl0:p.dl0||old,dlN:(+p.dlN||0)+1,dlAt:todayStr()});
 }
 
 // ===== kintoneへ入れる分 =====
@@ -6937,8 +6986,56 @@ function plOpenKt(){
 function plCloseKt(){const o=document.getElementById('plKtModal');if(o)o.style.display='none';}
 function plKtDone(id){const f=plFind(id);if(!f)return;f.p.ktSent=true;plSave();plOpenKt();}
 
+// ===== 予定の画面に出す人 =====
+// 「👥 担当者」の〈予定に出す〉で外した人は出さない。
+// ただし、その日に予定が入っている人は外していても出す（消えたように見えないように）
+function plWho(rows){
+  const out=(typeof wPlan==='function')?wPlan():wAll();
+  if(rows)rows.forEach(r=>{ if(r.who&&out.indexOf(r.who)<0)out.push(r.who); });
+  return out;
+}
+
+// 候補から選んだとき、部品番号が空なら入れてあげる
+let plDlPart={};
+function plWhatPick(){
+  const w=document.getElementById('plfWhat'), p=document.getElementById('plfPart');
+  if(!w||!p||p.value.trim())return;
+  const v=plDlPart[(w.value||'').trim()];
+  if(v)p.value=v;
+}
+
+// ===== 暑さ指数バーの表示・非表示（暑い時期だけ使う・2026-12-05 社長指示）=====
+// ※暑さ指数そのもののしくみ（H-Hubと共通のブロック）は触っていない。出すか出さないかだけ。
+const WB_SHOW_FB='/moldRepairPlan/wbgtShow';
+let wbShowBar=(function(){try{const v=localStorage.getItem('repair_wbgt_show');
+  return v===null?true:v==='1';}catch(e){return true;}})();
+function wbApplyShow(){
+  const bar=document.getElementById('wbgtBar'); if(bar)bar.style.display=wbShowBar?'':'none';
+  const b=document.getElementById('btnWbgt');
+  if(b){ b.textContent=wbShowBar?'🌡 暑さ指数を隠す':'🌡 暑さ指数を出す';
+         b.title=wbShowBar?'寒い時期は隠しておけます':'暑い時期になったら、ここで出します'; }
+}
+function wbToggleShow(){
+  wbShowBar=!wbShowBar;
+  try{localStorage.setItem('repair_wbgt_show',wbShowBar?'1':'0');}catch(e){}
+  try{if(fbDb)fbDb.ref(WB_SHOW_FB).set(wbShowBar);}catch(e){}
+  wbApplyShow();
+}
+function initWbgtShowFb(){
+  try{
+    if(!fbDb)return;
+    fbDb.ref(WB_SHOW_FB).on('value',snap=>{
+      const v=snap.val(); if(v===null||v===undefined)return;
+      wbShowBar=!!v;
+      try{localStorage.setItem('repair_wbgt_show',wbShowBar?'1':'0');}catch(e){}
+      wbApplyShow();
+    });
+  }catch(e){}
+}
+
 // 初期化実行
 nmInit();
+wbApplyShow();
 </script>
 </body>
 </html>
