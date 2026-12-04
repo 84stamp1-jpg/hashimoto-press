@@ -221,6 +221,7 @@
 })();
 </script>
 <title>金型管理システム</title>
+<!-- 金型管理 v2026.12.04-1 : ★<b>4つめのタブ「📅 技術の予定」を足した</b>（社長指示）。改修の人以外も<b>その日やる予定を入れられる</b>ようにした。上は<b>10営業日の負荷ボード</b>（行＝人・列＝日・数字＝その日の予定時間、目安8h以内は緑／＋2hまで橙／それ以上は赤）で、<b>空いている人がひと目で分かる＝仕事を頼みやすくなる</b>のがねらい。下は選んだ日の予定カード。<b>1日で終わらないもの</b>は「全体の見込み」と「最終期限」を入れると残り時間と期限までの営業日が出て、入りきらないときは赤。<b>「続きを翌日へ」</b>で残りが翌営業日に入る。終わったら<b>✓済み</b>。<b>改修計画表（松永・松本利）の予定は読むだけで取り込む</b>ので二重に入れなくてよい。保存先は会社で1つ（Firebase /moldRepairPlan/dayPlans）。★<b>kintone（App61）への書き込みはまだ</b>。いまの中継は読むだけなので、✓済みは「kintoneへ入れる分」に溜めて手で入れてもらう。 -->
 <!-- 金型管理 v2026.11.02-2 : ★<b>担当者の表示と並びを決められるようにした</b>（社長指示）。松本利は普段プレス現場にいるので<b>いつもは出さない。作業が入った日だけ出る</b>。並びも上下で入れ替えられる（松永の下へ）。<b>人の追加</b>もできる（色は予備の5色から自動）。ツールバーの<b>👥担当者</b>から（管理者PIN）。設定は<b>会社で1つ</b>（Firebase /moldRepairPlan/workers）なのでどのPCでも同じ並びになる。★<b>自動配置も「いつも表示の人」だけで分ける</b>ようにした（今までは普段いない松本利にも半分配っていた）。いつも表示を外した人への最初の割付は、カードの「ほか…」または「⚡時刻指定で割付」から。 -->
 <!-- 金型管理 v2026.11.02-1 : ★<b>管理者PINを入口から外し、設定・マスタだけに掛け直した</b>（社長指示）。10/31に入口へ置いたが、<b>この画面は現場も毎日使う</b>（割付・完了・温度の記録）ので、入口で止めると<b>全員にPINを教えることになり錠の意味が無くなる</b>。段取りナビと同じ形にして、<b>工数マスタ・Import・接続設定の3つだけ</b>をPINで守る。それ以外は今までどおり誰でもすぐ使える。PINは会社で1つ（Firebase settings/adminPinHash・SHA-256）で段取りナビと共通。一度入れればそのタブを閉じるまでは聞かれない。★つながらなかっただけのときは控えを消さない（消すと1234に緩む）。 -->
 <!-- 金型管理 v2026.10.31-2 : ★<b>管理者PINを入口に置いた</b>（社長指示）。この画面は見積金額・加工費・チャージ・作業者名を扱うが、メニューに載せていないだけで、<b>ファイル名を知っていれば誰でも開けていた</b>。段取りナビと同じ<b>会社で1つの管理者PIN</b>（Firebase settings/adminPinHash・SHA-256）を入口に置く。PINそのものはどこにも持たない。<b>開くまではFirebaseと中継への通信を止める</b>ので、見た目を隠すだけでなく中身を取りに行かない。解錠すると読み直し、そのタブを閉じるまでは聞かれない。★settings/adminPinHash を消せば以前の方式に戻るので締め出されることはない。 -->
@@ -811,16 +812,61 @@ tr.act-worker td.act-holiday{background:#f5f6f8}
 .act-legend i{display:inline-block;width:13px;height:13px;border-radius:2px;margin-right:4px;
   vertical-align:-2px;border:1px solid rgba(0,0,0,.12)}
 .act-legend span{font-weight:600}
+
+/* ===== 技術の予定（2026-12-04 社長指示）===== */
+.pl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:var(--panel)}
+table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
+.pl-board th,.pl-board td{border:1px solid var(--border);padding:0}
+.pl-board th{background:var(--panel2);font-weight:700;font-size:11px;padding:5px 6px;white-space:nowrap;text-align:center}
+.pl-board th.pl-name,.pl-board td.pl-name{text-align:left;min-width:96px;position:sticky;left:0;z-index:2}
+.pl-board th.pl-name{background:var(--panel2)}
+.pl-board td.pl-name{padding:5px 9px;font-weight:700;white-space:nowrap;background:var(--panel);z-index:1}
+.pl-cell{display:block;width:100%;min-width:66px;padding:7px 4px;text-align:center;cursor:pointer;
+  font-weight:700;font-size:12px;border:0;background:transparent;font-family:inherit;line-height:1.25}
+.pl-cell:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.pl-c0{color:#9aa3b2}
+.pl-ok{background:#dcfce7;color:#166534}
+.pl-mid{background:#fef3c7;color:#92400e}
+.pl-over{background:#fee2e2;color:#991b1b}
+.pl-sel{box-shadow:inset 0 -3px 0 var(--accent)}
+.pl-board th.pl-th-sel{box-shadow:inset 0 -3px 0 var(--accent)}
+.pl-board th.pl-th-today{background:#dbeafe;color:#1e40af}
+.pl-cnt{display:block;font-weight:400;font-size:10px;opacity:.8}
+.pl-day{margin-top:14px}
+.pl-person{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--panel)}
+.pl-phead{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;margin-bottom:6px}
+.pl-sum{font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px}
+.pl-cards{display:flex;gap:8px;flex-wrap:wrap}
+.pl-card{flex:1 1 236px;max-width:360px;border:1px solid var(--border);border-left:4px solid #93c5fd;
+  border-radius:0 6px 6px 0;padding:7px 9px;background:#fff;font-size:12px}
+.pl-card.done{background:#f0fdf4;border-left-color:#22c55e}
+.pl-card.ro{background:#f8fafc;border-left-color:#cbd5e1}
+.pl-what{font-weight:700;margin-bottom:3px;line-height:1.4}
+.pl-meta{color:var(--text2);line-height:1.65}
+.pl-dl{color:#b91c1c;font-weight:700}
+.pl-acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.pl-acts button{font-size:11px;padding:2px 8px;border-radius:4px;border:1px solid var(--border);
+  background:var(--panel2);cursor:pointer;font-family:inherit}
+.pl-acts button:hover{background:var(--bg)}
+.pl-empty{color:#9aa3b2;font-size:12px;padding:3px 2px}
+.pl-note{font-size:11px;color:var(--text2);line-height:1.9;margin-top:14px}
+.pl-form label{display:block;font-size:11px;font-weight:700;color:var(--text2);margin:9px 0 3px}
+.pl-form input,.pl-form select,.pl-form textarea{width:100%;padding:5px 7px;font-size:13px;font-family:inherit;
+  border:1px solid var(--border);border-radius:5px;box-sizing:border-box}
+.pl-row2{display:flex;gap:10px}
+.pl-row2>div{flex:1}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">⚙ <span>金型</span>管理システム<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.11.02-2</span></div>
+  <div class="logo">⚙ <span>金型</span>管理システム<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.04-1</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規製作 日程表</button>
     <button class="main-tab-btn" id="mainTabAct" onclick="switchMainTab('actual')">📋 実績入力チェック</button>
+    <button class="main-tab-btn" id="mainTabPlan" onclick="switchMainTab('plan')">📅 技術の予定</button>
   </div>
   <div class="date-nav" id="dateNav">
     <button class="nav-arrow" onclick="shiftWeek(-1)">‹</button>
@@ -1182,6 +1228,41 @@ tr.act-worker td.act-holiday{background:#f5f6f8}
     ※ <b>改修（計画表）の実績は直近14日分しか保存されません。</b>それより古い週は改修の欄が空になります。<br>
     ※ <b>kintoneの実績入力は新規製作の部品だけ</b>です。改修の時間は改修計画表タブの実績（開始〜終了）から拾っています。<br>
     ※ 週次チェック・減点記録シート【技術】の「前日の金型実績記録（コスト・工数）が入力済みか（3日以内に入力完了）」の確認に使えます。
+  </div>
+</div>
+
+
+<!-- ===== TAB: 技術の予定 ===== -->
+<div id="tab-plan" class="tab-pane">
+  <div class="pl-bar">
+    <button class="nav-arrow" onclick="plShift(-5)">‹</button>
+    <span class="act-week" id="plRangeLabel">—</span>
+    <button class="nav-arrow" onclick="plShift(5)">›</button>
+    <button class="btn btn-secondary btn-sm" onclick="plShift(0)">今日から</button>
+    <button class="btn btn-primary btn-sm" onclick="plOpenEdit(null)">＋ 予定を入れる</button>
+    <label style="display:flex;align-items:center;gap:4px;font-size:12px">
+      1日の目安 <input type="number" id="plStd" value="8" min="1" step="0.5"
+        style="width:54px;padding:2px 4px;border:1px solid var(--border);border-radius:4px;text-align:right"
+        onchange="plRender()"> 時間
+    </label>
+    <button class="btn btn-secondary btn-sm" onclick="plOpenKt()">🧾 kintoneへ入れる分 <b id="plKtCnt">0</b>件</button>
+    <span class="act-legend">
+      <span><i style="background:#dcfce7"></i>目安まで</span>
+      <span><i style="background:#fef3c7"></i>目安＋2hまで</span>
+      <span><i style="background:#fee2e2"></i>入りすぎ</span>
+    </span>
+  </div>
+  <div class="pl-wrap"><table class="pl-board" id="plBoard"></table></div>
+  <div class="pl-day" id="plDay"></div>
+  <div class="pl-note">
+    ※ 上の表の数字は<b>その日の予定時間</b>です。<b>空いている人がひと目で分かる</b>ので、仕事を頼むときの目安にしてください。<br>
+    ※ セルを押すと、下にその日の予定が出ます。<b>誰の予定でも入れられます</b>（代わりに入れてあげられます）。<br>
+    ※ <b>1日で終わらないもの</b>は「全体の見込み」と「最終期限」を入れてください。<b>残り</b>（全体−済んだ分）と
+      <b>未割付</b>（まだどの日にも入れていない分）、期限までの営業日が自動で出ます。期限までに入りきらないときは赤で出ます。
+      <b>「続きを翌日へ」</b>を押すと、未割付の分が翌営業日に入ります。<br>
+    ※ 終わったら <b>✓済み</b> を押してください。実績時間が確定し、「kintoneへ入れる分」に溜まります。<br>
+    ※ <b>灰色のカードは改修計画表から来たもの</b>です（松永・松本利）。この画面では直せません。改修計画表で直してください。<br>
+    ※ 保存先は会社で1つ（Firebase）です。どのPC・スマホで入れても全員の画面に出ます。休みは土日だけで数えています。
   </div>
 </div>
 
@@ -1798,6 +1879,7 @@ function initFirebase(){
     });
     console.log('Firebase接続OK');
     initAttendanceFb();
+    plInitFb();
     initWorkersFb();   // 担当者の表示と並び（会社で1つ）
   } catch(e) {
     console.log('Firebase初期化失敗:', e);
@@ -5005,10 +5087,13 @@ function switchMainTab(tab){
   document.getElementById('tab-repair').classList.toggle('active', tab==='repair');
   document.getElementById('tab-newmold').classList.toggle('active', tab==='newmold');
   document.getElementById('tab-actual').classList.toggle('active', tab==='actual');
+  document.getElementById('tab-plan').classList.toggle('active', tab==='plan');
   document.getElementById('mainTabRepair').classList.toggle('active', tab==='repair');
   document.getElementById('mainTabNew').classList.toggle('active', tab==='newmold');
   document.getElementById('mainTabAct').classList.toggle('active', tab==='actual');
+  document.getElementById('mainTabPlan').classList.toggle('active', tab==='plan');
   if(tab==='actual'){ actInit(); }
+  if(tab==='plan'){ plInit(); }
   const repairOnly=tab==='repair';
   document.getElementById('dateNav').style.display=repairOnly?'':'none';
   document.querySelector('.hdr-right').style.display=repairOnly?'':'none';
@@ -6519,6 +6604,338 @@ function nmSaveNote(){
 }
 function nmClearNote(){document.getElementById('nmNoteText').value='';nmSaveNote();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){nmCloseNote();nmCloseHist();}});
+
+
+// ══════════════════════════════════════════════
+// 技術の予定（2026-12-04 社長指示）
+//   改修の人以外も、その日やる予定を入れられるようにした。1週間先まで入れられる。
+//   ねらいは「お互いの負荷が見えて、仕事を頼みやすくなる」こと。
+//   ・上＝10営業日の負荷ボード（行＝人、列＝日、数字＝その日の予定時間）
+//   ・下＝選んだ日の予定カード（やること・今日の時間・全体の見込み・最終期限・✓済み）
+//   ・改修計画表（松永・松本利）の予定は読むだけで取り込む＝二重に入れなくてよい
+//   ・保存先は Firebase /moldRepairPlan/dayPlans ＝ 会社で1つ
+//   ★kintoneの実績入力（App61）への書き込みはまだ入れていない。
+//     いまの中継（GAS）は読むだけで、書き込みの口が無いため。
+//     ✓済みにしたものは「kintoneへ入れる分」に溜まるので、そこを見て手で入れてもらう。
+// ══════════════════════════════════════════════
+const PL_FB_PATH='/moldRepairPlan/dayPlans';
+const PL_LS='repair_dayplans_v1';
+const PL_PROCS=['設計','プログラム','加工','組付','玉成','トライ','図面','検査','段取り応援','打合せ','その他'];
+let dayPlans={};              // { 'YYYY-MM-DD': [予定, …] }
+let plStart=null, plSel=null, plFbOn=false;
+
+function plEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function plH(n){const v=Math.round((+n||0)*10)/10;return (v%1===0)?String(v):v.toFixed(1);}
+function plStd(){const el=document.getElementById('plStd');return Math.max(1,+(el&&el.value)||8);}
+function plIsBiz(d){const w=d.getDay();return w!==0&&w!==6;}   // 休みは土日だけ（祝日も出勤）
+function plBizList(from,n){const out=[];let d=new Date(from+'T00:00:00'),g=0;
+  while(out.length<n&&g++<400){if(plIsBiz(d))out.push(fmt(d));d=addDays(d,1);}return out;}
+function plNextBiz(ds){let d=addDays(new Date(ds+'T00:00:00'),1),g=0;
+  while(!plIsBiz(d)&&g++<20)d=addDays(d,1);return fmt(d);}
+function plBizCount(from,to){  // from〜to（両端を含む）の営業日数。to が前なら 0
+  if(!from||!to)return null;
+  let n=0,d=new Date(from+'T00:00:00'),e=new Date(to+'T00:00:00'),g=0;
+  while(d<=e&&g++<500){if(plIsBiz(d))n++;d=addDays(d,1);}return n;}
+
+// ===== データ =====
+function plList(ds){return (dayPlans[ds]||[]).slice();}
+function plFind(id){let r=null;
+  Object.keys(dayPlans).forEach(ds=>{(dayPlans[ds]||[]).forEach(p=>{if(p.id===id)r={p:p,ds:ds};});});
+  return r;}
+// 改修計画表の予定を読むだけで取り込む（二重入力を避ける）
+function plKaishuu(ds){
+  const t=(typeof getDate==='function')?getDate(ds):[];
+  return t.map(x=>({id:'k_'+x.id,ro:true,who:normA(x.assignee),
+    what:x.name||'改修',proc:x.kubun||'改修',hours:(+x.hours||0),
+    done:!!(x.actual&&(x.actual.status==='done'||x.actual.status==='carried'))}));
+}
+function plRows(ds){return plList(ds).concat(plKaishuu(ds));}
+function plSum(ds,who){return plRows(ds).filter(r=>r.who===who)
+  .reduce((s,r)=>s+(+r.hours||0),0);}
+// 同じ仕事（gid）の積み上げ。done＝済んだ時間、plan＝まだ済んでいない予定の時間
+function plGroupStats(gid){
+  let dn=0,pl=0;
+  if(gid)Object.keys(dayPlans).forEach(ds=>{(dayPlans[ds]||[]).forEach(p=>{
+    if(p.gid!==gid)return;
+    if(p.done)dn+=(+p.doneH||+p.hours||0); else pl+=(+p.hours||0);});});
+  return {done:Math.round(dn*10)/10,plan:Math.round(pl*10)/10};}
+// 残り＝全体−済み（まだやっていない分）／未割付＝残り−予定（まだどの日にも入れていない分）
+function plNokori(p){
+  const tot=+p.totalH||0; if(tot<=0)return null;
+  const g=plGroupStats(p.gid);
+  return {nokori:Math.round((tot-g.done)*10)/10,
+          mihari:Math.round((tot-g.done-g.plan)*10)/10,
+          done:g.done};}
+
+// ===== 保存 =====
+function plTrim(){const cut=fmt(addDays(new Date(),-90)),o={};
+  Object.keys(dayPlans).forEach(ds=>{if(ds>=cut&&(dayPlans[ds]||[]).length)o[ds]=dayPlans[ds];});
+  return o;}
+function plSave(){
+  try{localStorage.setItem(PL_LS,JSON.stringify(dayPlans));}catch(e){}
+  try{if(fbDb)fbDb.ref(PL_FB_PATH).set(plTrim()).catch(e=>console.log('予定の保存に失敗:',e));}catch(e){}
+  plRender();}
+function plInitFb(){
+  if(plFbOn)return;
+  try{
+    if(!fbDb)return;
+    plFbOn=true;
+    fbDb.ref(PL_FB_PATH).on('value',snap=>{
+      const v=snap.val()||{};
+      if(JSON.stringify(v)===JSON.stringify(dayPlans))return;
+      dayPlans=v;
+      try{localStorage.setItem(PL_LS,JSON.stringify(v));}catch(e){}
+      const pane=document.getElementById('tab-plan');
+      if(pane&&pane.classList.contains('active'))plRender(); else plKtCount();
+    });
+  }catch(e){console.log('予定の受信に失敗:',e);}
+}
+function plInit(){
+  if(!plStart){
+    try{const v=JSON.parse(localStorage.getItem(PL_LS)||'null');if(v)dayPlans=v;}catch(e){}
+    plStart=todayStr(); plSel=todayStr();
+  }
+  plInitFb(); plRender();
+}
+
+// ===== 描画 =====
+function plShift(n){
+  if(n===0){plStart=todayStr();plSel=todayStr();}
+  else{const ds=plBizList(plStart,1)[0];
+       let d=new Date(ds+'T00:00:00'),step=n>0?1:-1,left=Math.abs(n),g=0;
+       while(left>0&&g++<400){d=addDays(d,step);if(plIsBiz(d))left--;}
+       plStart=fmt(d);}
+  plRender();}
+function plPick(ds){plSel=ds;plRender();}
+
+function plRender(){
+  if(!plStart)plStart=todayStr();
+  if(!plSel)plSel=todayStr();
+  const days=plBizList(plStart,10),std=plStd(),kyou=todayStr();
+  const lab=document.getElementById('plRangeLabel');
+  if(lab)lab.textContent=fmtDisp(new Date(days[0]+'T00:00:00'))+' 〜 '
+    +fmtDisp(new Date(days[days.length-1]+'T00:00:00'));
+  let h='<tr><th class="pl-name">担当</th>';
+  days.forEach(ds=>{h+='<th class="'+(ds===kyou?'pl-th-today':'')+(ds===plSel?' pl-th-sel':'')+'">'
+    +fmtDisp(new Date(ds+'T00:00:00'))+'</th>';});
+  h+='</tr>';
+  wAll().forEach(k=>{
+    const c=wcfg(k);
+    h+='<tr><td class="pl-name" style="color:'+c.fg+'">'+plEsc(c.name)+'</td>';
+    days.forEach(ds=>{
+      const rs=plRows(ds).filter(r=>r.who===k);
+      const sum=rs.reduce((s,r)=>s+(+r.hours||0),0);
+      const cls=sum<=0?'pl-c0':(sum<=std?'pl-ok':(sum<=std+2?'pl-mid':'pl-over'));
+      h+='<td><button class="pl-cell '+cls+(ds===plSel?' pl-sel':'')+'" onclick="plPick(\''+ds+'\')">'
+        +(sum>0?plH(sum)+'h':'—')
+        +'<span class="pl-cnt">'+(rs.length?rs.length+'件':'&nbsp;')+'</span></button></td>';
+    });
+    h+='</tr>';
+  });
+  const b=document.getElementById('plBoard'); if(b)b.innerHTML=h;
+  plRenderDay(); plKtCount();
+}
+
+function plRenderDay(){
+  const box=document.getElementById('plDay'); if(!box)return;
+  const ds=plSel,std=plStd(),rows=plRows(ds);
+  let h='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">'
+    +'<b style="font-size:14px">'+fmtDisp(new Date(ds+'T00:00:00'))+' の予定</b>'
+    +'<button class="btn btn-primary btn-sm" onclick="plOpenEdit(null)">＋ この日に入れる</button></div>';
+  wAll().forEach(k=>{
+    const c=wcfg(k),rs=rows.filter(r=>r.who===k);
+    const sum=rs.reduce((s,r)=>s+(+r.hours||0),0);
+    let st,sc;
+    if(sum<=0){st='予定なし';sc='background:#f1f5f9;color:#64748b';}
+    else if(sum<=std){st=plH(sum)+'h　空き '+plH(std-sum)+'h';sc='background:#dcfce7;color:#166534';}
+    else if(sum<=std+2){st=plH(sum)+'h　少し多い';sc='background:#fef3c7;color:#92400e';}
+    else{st=plH(sum)+'h　入りすぎ';sc='background:#fee2e2;color:#991b1b';}
+    h+='<div class="pl-person"><div class="pl-phead"><span style="color:'+c.fg+'">'+plEsc(c.name)+'</span>'
+      +'<span class="pl-sum" style="'+sc+'">'+st+'</span></div>';
+    if(!rs.length)h+='<div class="pl-empty">まだ入っていません</div>';
+    else{h+='<div class="pl-cards">'+rs.map(r=>plCard(r,ds,std)).join('')+'</div>';}
+    h+='</div>';
+  });
+  box.innerHTML=h;
+}
+
+function plCard(r,ds,std){
+  if(r.ro){
+    return '<div class="pl-card ro"><div class="pl-what">'+plEsc(r.what)+'</div>'
+      +'<div class="pl-meta">'+plH(r.hours)+'h　'+plEsc(r.proc)
+      +'<br>改修計画表から'+(r.done?'　✓ 済み':'')+'</div></div>';
+  }
+  let m='';
+  if(r.proc)m+=plEsc(r.proc)+'　';
+  m+='今日 '+plH(r.hours)+'h';
+  const nk=plNokori(r), nok=nk?nk.nokori:null;
+  if(nk){m+='　全体 '+plH(r.totalH)+'h　残り '+plH(Math.max(0,nk.nokori))+'h';
+         if(nk.mihari>0)m+='　未割付 '+plH(nk.mihari)+'h';}
+  if(r.partNo)m+='<br>'+plEsc(r.partNo);
+  if(r.deadline){
+    const biz=plBizCount(ds,r.deadline);
+    const need=(nok!==null&&nok>0)?Math.ceil(nok/std):1;
+    const warn=(biz===0)||(need>biz);
+    m+='<br><span class="'+(warn?'pl-dl':'')+'">最終期限 '
+      +fmtDisp(new Date(r.deadline+'T00:00:00'))
+      +(biz>0?'　期限まで '+biz+'営業日':'　期限を過ぎています')
+      +(warn?'　入りきりません':'')+'</span>';
+  }
+  if(r.note)m+='<br>'+plEsc(r.note);
+  if(r.done)m+='<br><b style="color:#166534">✓ 済み '+plH(r.doneH||r.hours)+'h</b>'
+    +(r.ktSent?'　kintone 入力済み':'　<span style="color:#b45309">kintone 未入力</span>');
+  let a='<div class="pl-acts">';
+  if(!r.done)a+='<button onclick="plDone(\''+r.id+'\')">✓ 済み</button>';
+  else a+='<button onclick="plUndone(\''+r.id+'\')">済みを戻す</button>';
+  if(nk&&nk.mihari>0)a+='<button onclick="plCarry(\''+r.id+'\')">続きを翌日へ</button>';
+  a+='<button onclick="plOpenEdit(\''+r.id+'\')">直す</button>'
+    +'<button onclick="plDel(\''+r.id+'\')">消す</button></div>';
+  return '<div class="pl-card'+(r.done?' done':'')+'"><div class="pl-what">'+plEsc(r.what)+'</div>'
+    +'<div class="pl-meta">'+m+'</div>'+a+'</div>';
+}
+
+// ===== 操作 =====
+function plDone(id){
+  const f=plFind(id); if(!f)return;
+  const v=prompt('実際にかかった時間（h）を入れてください',plH(f.p.hours));
+  if(v===null)return;
+  const n=parseFloat(v); if(!(n>0)){alert('時間を数字で入れてください');return;}
+  f.p.done=true; f.p.doneH=n; f.p.ktSent=false; plSave();
+}
+function plUndone(id){const f=plFind(id);if(!f)return;f.p.done=false;delete f.p.doneH;plSave();}
+function plDel(id){
+  const f=plFind(id); if(!f)return;
+  if(!confirm('「'+f.p.what+'」を消します。よろしいですか？'))return;
+  dayPlans[f.ds]=(dayPlans[f.ds]||[]).filter(p=>p.id!==id); plSave();
+}
+function plCarry(id){
+  const f=plFind(id); if(!f)return;
+  const nk=plNokori(f.p);
+  if(!nk||!(nk.mihari>0)){alert('まだ予定に入れていない分がありません');return;}
+  const nd=plNextBiz(f.ds);
+  const v=prompt(fmtDisp(new Date(nd+'T00:00:00'))+' に何時間やりますか？（未割付 '+plH(nk.mihari)+'h）',
+                 plH(Math.min(nk.mihari,plStd())));
+  if(v===null)return;
+  const n=parseFloat(v); if(!(n>0)){alert('時間を数字で入れてください');return;}
+  const p=f.p;
+  (dayPlans[nd]=dayPlans[nd]||[]).push({
+    id:'p'+Date.now()+Math.floor(Math.random()*1000),gid:p.gid,who:p.who,
+    what:p.what,proc:p.proc||'',partNo:p.partNo||'',hours:n,
+    totalH:p.totalH||0,deadline:p.deadline||'',note:p.note||'',done:false});
+  plSel=nd; plSave();
+}
+
+// ===== 入力画面 =====
+function plOpenEdit(id){
+  const f=id?plFind(id):null;
+  const p=f?f.p:null, ds=f?f.ds:plSel;
+  let o=document.getElementById('plEditModal');
+  if(!o){o=document.createElement('div');o.id='plEditModal';
+    o.setAttribute('style','position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center');
+    document.body.appendChild(o);}
+  o.style.display='flex';
+  const who=p?p.who:(wAll()[0]||'');
+  const opts=wAll().map(k=>'<option value="'+k+'"'+(k===who?' selected':'')+'>'+plEsc(wcfg(k).name)+'</option>').join('');
+  const procs='<option value=""></option>'+PL_PROCS.map(x=>
+    '<option'+(p&&p.proc===x?' selected':'')+'>'+x+'</option>').join('');
+  let dl='';
+  try{
+    const set={};
+    (requests||[]).forEach(r=>{if(r&&r.name)set[r.name]=1;});
+    (typeof nmMolds!=='undefined'?nmMolds:[]).forEach(m=>{
+      if(m&&m.partNo)set[m.partNo]=1; if(m&&m.moldNo)set[m.moldNo]=1;});
+    dl=Object.keys(set).slice(0,400).map(x=>'<option value="'+plEsc(x)+'">').join('');
+  }catch(e){}
+  o.innerHTML='<div style="background:#fff;border-radius:10px;padding:18px 20px;width:min(520px,94vw);'
+    +'max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:inherit" class="pl-form">'
+    +'<h3 style="margin:0 0 10px;font-size:16px">'+(p?'予定を直す':'予定を入れる')+'</h3>'
+    +'<div class="pl-row2"><div><label>日付</label>'
+      +'<input type="date" id="plfDate" value="'+ds+'"></div>'
+      +'<div><label>誰が</label><select id="plfWho">'+opts+'</select></div></div>'
+    +'<label>やること（金型の品番・社内番号も選べます）</label>'
+      +'<input id="plfWhat" list="plfList" value="'+plEsc(p?p.what:'')+'" placeholder="例：62331-81U00 上型 加工">'
+      +'<datalist id="plfList">'+dl+'</datalist>'
+    +'<div class="pl-row2"><div><label>工程</label><select id="plfProc">'+procs+'</select></div>'
+      +'<div><label>部品番号（あれば）</label><input id="plfPart" value="'+plEsc(p?p.partNo:'')+'"></div></div>'
+    +'<div class="pl-row2"><div><label>今日やる時間（h）</label>'
+      +'<input type="number" id="plfHours" min="0.5" step="0.5" value="'+(p?plH(p.hours):'')+'"></div>'
+      +'<div><label>全体の見込み（h・1日で終わらないとき）</label>'
+      +'<input type="number" id="plfTotal" min="0" step="0.5" value="'+(p&&p.totalH?plH(p.totalH):'')+'"></div></div>'
+    +'<label>最終期限（1日で終わらないとき）</label>'
+      +'<input type="date" id="plfDl" value="'+plEsc(p?p.deadline||'':'')+'">'
+    +'<label>メモ</label><textarea id="plfNote" rows="2">'+plEsc(p?p.note||'':'')+'</textarea>'
+    +'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">'
+      +'<button class="btn btn-secondary btn-sm" onclick="plCloseEdit()">やめる</button>'
+      +'<button class="btn btn-primary btn-sm" onclick="plSaveEdit('+(p?'\''+p.id+'\'':'null')+')">保存</button>'
+    +'</div></div>';
+}
+function plCloseEdit(){const o=document.getElementById('plEditModal');if(o)o.style.display='none';}
+function plSaveEdit(id){
+  const g=i=>document.getElementById(i);
+  const ds=g('plfDate').value, who=g('plfWho').value, what=g('plfWhat').value.trim();
+  const hours=parseFloat(g('plfHours').value), total=parseFloat(g('plfTotal').value)||0;
+  if(!ds){alert('日付を入れてください');return;}
+  if(!what){alert('やることを入れてください');return;}
+  if(!(hours>0)){alert('今日やる時間を入れてください');return;}
+  const rec={who:who,what:what,proc:g('plfProc').value,partNo:g('plfPart').value.trim(),
+             hours:hours,totalH:total,deadline:g('plfDl').value||'',note:g('plfNote').value.trim()};
+  if(id){
+    const f=plFind(id); if(!f){alert('元の予定が見つかりません');return;}
+    Object.keys(rec).forEach(k=>f.p[k]=rec[k]);
+    if(!f.p.gid)f.p.gid=f.p.id;
+    if(f.ds!==ds){ dayPlans[f.ds]=(dayPlans[f.ds]||[]).filter(p=>p.id!==id);
+                   (dayPlans[ds]=dayPlans[ds]||[]).push(f.p); }
+  }else{
+    const nid='p'+Date.now()+Math.floor(Math.random()*1000);
+    rec.id=nid; rec.gid=nid; rec.done=false;
+    (dayPlans[ds]=dayPlans[ds]||[]).push(rec);
+  }
+  plSel=ds; plCloseEdit(); plSave();
+}
+
+// ===== kintoneへ入れる分 =====
+function plKtWaiting(){
+  const out=[];
+  Object.keys(dayPlans).sort().forEach(ds=>{(dayPlans[ds]||[]).forEach(p=>{
+    if(p.done&&!p.ktSent)out.push({ds:ds,p:p});});});
+  return out;}
+function plKtCount(){const el=document.getElementById('plKtCnt');if(el)el.textContent=plKtWaiting().length;}
+function plOpenKt(){
+  const list=plKtWaiting();
+  let o=document.getElementById('plKtModal');
+  if(!o){o=document.createElement('div');o.id='plKtModal';
+    o.setAttribute('style','position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center');
+    document.body.appendChild(o);}
+  o.style.display='flex';
+  let rows=list.map(x=>'<tr style="border-bottom:1px solid #eee">'
+    +'<td style="padding:4px 6px;white-space:nowrap">'+x.ds+'</td>'
+    +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(wcfg(x.p.who).name)+'</td>'
+    +'<td style="padding:4px 6px">'+plEsc(x.p.partNo||'')+'</td>'
+    +'<td style="padding:4px 6px">'+plEsc(x.p.proc||'')+'</td>'
+    +'<td style="padding:4px 6px">'+plEsc(x.p.what)+'</td>'
+    +'<td style="padding:4px 6px;text-align:right">'+plH(x.p.doneH||x.p.hours)+'</td>'
+    +'<td style="padding:4px 6px"><button style="font-size:11px;padding:2px 8px;cursor:pointer" '
+      +'onclick="plKtDone(\''+x.p.id+'\')">入れた</button></td></tr>').join('');
+  if(!rows)rows='<tr><td colspan="7" style="padding:12px;color:#888">入れる分はありません</td></tr>';
+  o.innerHTML='<div style="background:#fff;border-radius:10px;padding:18px 20px;width:min(760px,95vw);'
+    +'max-height:88vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:inherit">'
+    +'<h3 style="margin:0 0 4px;font-size:16px">🧾 kintoneへ入れる分</h3>'
+    +'<div style="font-size:12px;color:#666;line-height:1.8;margin-bottom:10px">'
+    +'✓済みにしたもののうち、まだkintoneに入れていないものです。'
+    +'kintone <b>★新規物件(工程別作業実績)</b> の該当する金型を開き、「作業明細」に '
+    +'<b>日付・作業員・作業内容・時間</b> を1行足してください。入れたら「入れた」を押すとこの一覧から消えます。<br>'
+    +'※ 自動で書き込む仕組みはまだ入れていません（中継が読むだけのため）。</div>'
+    +'<table style="width:100%;border-collapse:collapse;font-size:12px">'
+    +'<tr style="background:#f8fafc;font-weight:700"><td style="padding:5px 6px">日付</td>'
+    +'<td style="padding:5px 6px">作業員</td><td style="padding:5px 6px">部品番号</td>'
+    +'<td style="padding:5px 6px">工程</td><td style="padding:5px 6px">やったこと</td>'
+    +'<td style="padding:5px 6px;text-align:right">時間</td><td></td></tr>'+rows+'</table>'
+    +'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">'
+    +'<button class="btn btn-secondary btn-sm" onclick="plCloseKt()">閉じる</button></div></div>';
+}
+function plCloseKt(){const o=document.getElementById('plKtModal');if(o)o.style.display='none';}
+function plKtDone(id){const f=plFind(id);if(!f)return;f.p.ktSent=true;plSave();plOpenKt();}
 
 // 初期化実行
 nmInit();
