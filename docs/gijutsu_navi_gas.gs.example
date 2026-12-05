@@ -203,7 +203,24 @@ function add_(p) {
   var body = { app: APP_ID, id: id, record: {} };
   body.record[SUB_CODE] = { value: keep.concat(add) };
   var u = call_('put', 'record.json', body);
-  if (!u.ok) return u;
+
+  // いまの行を「idだけ」で送るやり方が通らなかったときは、中身も付けて送り直す（1回だけ）。
+  // ※そのとき作業員・作業内容のルックアップが引き直される。社員マスタで部署が変わった人の
+  //   行があると、ここで弾かれることがある。そのときはエラーの文面にその人の名前が出る。
+  if (!u.ok) {
+    var full = (rec[SUB_CODE].value || []).map(function (row) {
+      var v = row.value || {}, o = {};
+      [F_DATE, F_WHO, F_WORK, F_HOURS].forEach(function (f) {
+        if (v[f]) o[f] = { value: v[f].value };
+      });
+      return { id: row.id, value: o };
+    });
+    var body2 = { app: APP_ID, id: id, record: {} };
+    body2.record[SUB_CODE] = { value: full.concat(add) };
+    var u2 = call_('put', 'record.json', body2);
+    if (!u2.ok) return { ok: false, err: u.err + ' ／ 送り直しも失敗：' + u2.err };
+    u = u2;
+  }
   return { ok: true, id: id, added: add.length, skipped: skip,
            before: before, after: before + add.length,
            revision: (u.body && u.body.revision) || null };
@@ -212,6 +229,10 @@ function add_(p) {
 
 /**
  * ■ よくあるエラーと直し方
+ *
+ *  ★松本　利明さんは App61 の作業員に入りません（2026-12-05 決定）
+ *      社員マスタ(25)の部署が「プレス」で、App61 の作業員は 部署 in ("技術") で絞られているため。
+ *      技術ナビの画面がその旨を出して止めます。入れたいときは kintone で手入力してください。
  *
  *  合言葉が違います
  *      Firebase の settings/gasKey と、この GAS のスクリプトプロパティ HHUB_KEY が

@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.05-9 : ★<b>松本　利明さんは App61 の作業員に入らない</b>と決まった（2026-12-05。社員マスタ(25)の部署はプレスのまま、App61の作業員は 部署 in ("技術") で絞っている）。黙って弾かれると分からないので、一覧と送るときの両方に<b>理由を出して止める</b>。その分は kintone で手入力。 -->
 <!-- 技術ナビ v2026.12.05-8 : 工程の選択肢から <b>図面・検査・段取り応援・打合せ・その他を外した</b>（社長指示）。これらは 2026-12-04 に技術の予定タブを作ったときの仮の言葉で、キントーンのどこにも無かった。残るのは「kintoneの実績になる」7つと、「kintoneには入らない（予定だけ）」の玉成・物取りだけ。前に入れた予定の工程は消えない（その語を選択肢に足す）。 -->
 <!-- 技術ナビ v2026.12.05-7 : ★<b>M/C (自動)・W/C (自動)を、工程の選択肢と凡例から外した</b>（社長指示）。機械が動いている時間で人が張り付くわけではないため、予定に入れると人の空きが読めなくなる。その分はこれまでどおりkintoneに手で入れる（すでに塗ってあるセルがあるときは凡例を残す）。★工程の選択肢を<b>「kintoneの実績になる」と「kintoneには入らない（予定だけ）」の2つに分けて</b>出すようにした。後ろの6つ（玉成・物取り・図面・検査・段取り応援・打合せ・その他）は<b>2026-12-04に技術の予定タブを作ったときの仮の言葉</b>で、kintoneのどこにも無い。 -->
 <!-- 技術ナビ v2026.12.05-6 : ★第2段。<b>✓済みを kintone ★新規物件(工程別作業実績)（App61）の作業明細へ自動で入れる</b>ようにした。「🧾 kintoneへ入れる分」を<b>金型ごとのまとまり</b>に作り直し、金型ごとに<b>kintoneのプロジェクトNoを1回だけ結びつける</b>（同じ部品番号で何件も出るため選んでもらう。結びつけは会社で1つ＝Firebase /moldRepairPlan/ktLink）。送る前に<b>中身を全部出して確かめる</b>。トークンはこのHTMLにも各PCにも置かず、<b>新しく作る書き込み用GASのスクリプトプロパティ</b>に入れる（合言葉つき）。手順書は docs/gijutsu_navi_gas_setup.md、GASは docs/gijutsu_navi_gas.gs.example。★松本利明さんは社員マスタの部署がプレスのため、いまのままでは作業員に入らない。 -->
@@ -885,7 +886,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-8</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-9</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -7212,8 +7213,13 @@ let   ktLinkOn    = false;
 const KT_WORKS = ['データ','M/C (段取)','M/C (自動)','W/C (段取)','W/C (自動)','レーザー',
                   'ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤','組付','TRY・調整・溶接'];
 // 技術ナビの担当者 → kintone 社員マスタ(25)の氏名。姓と名の間は全角スペース
-const KT_WORKER_NAME = {matsunaga:'松永　浩', matsumoto_t:'松本　利明', matsumura:'村松　雅子',
+const KT_WORKER_NAME = {matsunaga:'松永　浩', matsumura:'村松　雅子',
   matsumoto_m:'松本　みなみ', endo:'遠藤　正基', oishi:'大石　辰祥', nema:'根間　慎也'};
+// ★App61 の「作業員」は社員マスタ(25)を 部署 in ("技術") で絞っている。
+//  松本　利明さんは部署がプレスなので入らない（2026-12-05 社長確認）。
+//  黙って弾かれると分からないので、理由を画面に出す。
+const KT_NO_WORKER = {matsumoto_t:'松本利明さんは部署がプレスのため、App61の作業員には入りません（kintoneで手入力）'};
+function ktNg(k){ return KT_NO_WORKER[normA(k)]||''; }
 function ktName(k){
   const m=(typeof workerCfg!=='undefined'&&workerCfg.ktName)||{};
   return (m[normA(k)]||KT_WORKER_NAME[normA(k)]||'').trim();
@@ -7320,7 +7326,9 @@ function plOpenKt(){
       +'</span></div>';
     const rows=g.rows.map(x=>{
       const nm=ktName(x.p.who), wk=(x.p.proc||'').trim();
-      const ng=!x.p.who?'担当がいません':(!nm?'kintoneの氏名が未設定':(KT_WORKS.indexOf(wk)<0?'この作業項目はkintoneにありません':''));
+      const ng=!x.p.who?'担当がいません'
+        :(ktNg(x.p.who)||(!nm?'kintoneの氏名が未設定'
+          :(KT_WORKS.indexOf(wk)<0?'この作業項目はkintoneにありません':'')));
       return '<tr style="border-bottom:1px solid #eee">'
         +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(x.ds)+'</td>'
         +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(nm||plName(x.p.who))+'</td>'
@@ -7402,6 +7410,8 @@ async function plKtSend(key){
   const rows=[], ng=[];
   g.rows.forEach(x=>{
     const nm=ktName(x.p.who), wk=(x.p.proc||'').trim(), h=+(x.p.doneH||x.p.hours)||0;
+    const no=ktNg(x.p.who);
+    if(no){ng.push(x.ds+'　'+plName(x.p.who)+'：'+no);return;}
     if(!nm){ng.push(x.ds+'　'+plName(x.p.who)+'：kintoneの氏名が決まっていません');return;}
     if(KT_WORKS.indexOf(wk)<0){ng.push(x.ds+'　'+nm+'：作業項目「'+(wk||'空')+'」はkintoneにありません');return;}
     if(!(h>0)){ng.push(x.ds+'　'+nm+'：時間が0です');return;}
