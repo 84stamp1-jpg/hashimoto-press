@@ -221,6 +221,7 @@
 })();
 </script>
 <title>金型ナビ</title>
+<!-- 金型ナビ v2026.12.05-4 : 技術の予定の水色カードを直した。★見出しを<b>管理ナンバー　品番　品名</b>の太字1行に（品番が下の行に小さく出ていた／候補のドロップダウンと同じ並び）。★<b>作業項目（ガントで塗った凡例）</b>を出すようにし、工程と二重に出ていたのをやめた。★<b>内容</b>（タスクの内容）と<b>工程</b>も出す。★<b>最終期限をこの画面から直せる</b>ようにした（直すと新規日程表にも入る。変えると確認が出て「⚠ 当初の期限 ○/○ から変更」が残る。日程表側で直したときも残る）。 -->
 <!-- 金型ナビ v2026.12.05-3 : ★<b>ガントに塗った予定が「📅 技術の予定」に出てこない</b>のを直した。原因は3つ。①<b>土曜・日曜に開くと、選ばれる日が休みの日になっていた</b>（今日が休みなら次の営業日を選ぶようにした）。②<b>10日分の始まりが「今日」だった</b>ので、週の前半に塗った分が見えなかった（新規日程表と同じ<b>その週の月曜</b>から並べるようにした）。③担当の行を、いつも出す人だけで作っていたので、<b>日程表にだけ居る人の行が出なかった</b>（10日分に出てくる人ぜんぶから作る）。あわせて、<b>時間が未入力の日のマスを水色の「未」</b>にした（これまで「—」で予定なしと同じ見た目だった）。新規日程表を塗ったら予定の画面もすぐ描き直す。 -->
 <!-- 金型ナビ v2026.12.05-2 : 社長指示6件。★<b>「🏗️ 新規日程表」と「📅 技術の予定」をつないだ</b>（入れる場所が2か所あると辻褄が合わなくなるため）。<b>日・担当・工程・期限は新規日程表が親</b>（あちらで塗る）、<b>その日の時間と✓済みは技術の予定だけで入れる</b>。水色のカードがそれ。塗りを消せばカードも消える。日程表の担当者名（大石・松本・松永）は名前で結びつける（結びつかないときは「担当なし」の箱に出す）。★タイトルを<b>金型ナビ</b>に（頭の記号なし）。★タブは<b>新規日程表</b>。★<b>⚡自動配置のボタンを外した</b>（使っていないため。しくみは残してある）。★暑さ指数のボタンは文字を増やさず<b>薄さ</b>で出し入れを表す（ヘッダからはみ出したため）。★やることの候補に<b>品名</b>を足した。 -->
 <!-- 金型管理 v2026.12.05-1 : 社長指示5件。★<b>最終期限を変えたら分かるようにした</b>（変えるときに確認が出て、カードに「⚠ 当初の期限 ○/○ から変更（2回目）」が赤茶色で残る。同じ仕事の予定ぜんぶに付く）。★<b>やることの候補</b>は、新規製作の金型を「<b>管理ナンバー　品番</b>」の1行にまとめた（これまで管理ナンバーと品番が別々の行に出て選びにくかった）。選ぶと部品番号も自動で入る。★<b>暑さ指数バーを隠せるようにした</b>（ヘッダの「🌡 暑さ指数」。会社で1つ・Firebase /moldRepairPlan/wbgtShow。暑い時期に同じボタンで戻す）。★「👥 担当者」に<b>〈予定に出す〉の列</b>を足した。〈いつも表示〉＝改修計画表、〈予定に出す〉＝技術の予定で<b>別々</b>（片方を外しても、もう片方の見え方は変わらない）。並びは共通。 -->
@@ -837,6 +838,9 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 .pl-cell:hover{outline:2px solid var(--accent);outline-offset:-2px}
 .pl-c0{color:#9aa3b2}
 .pl-cnohr{background:#e0f2fe;color:#0369a1;font-weight:700}  /* 予定はあるが時間が未入力 */
+.pl-sagyo{color:#0369a1}                                       /* 作業項目（ガントの凡例） */
+.pl-dlin{font-family:var(--font);font-size:11px;padding:1px 3px;border:1px solid var(--border);
+         border-radius:4px;background:var(--panel);color:var(--text)}
 .pl-ok{background:#dcfce7;color:#166534}
 .pl-mid{background:#fef3c7;color:#92400e}
 .pl-over{background:#fee2e2;color:#991b1b}
@@ -877,7 +881,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>金型</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-3</span></div>
+  <div class="logo"><span>金型</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-4</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -6295,6 +6299,13 @@ function nmDeadlineClass(deadline){
 function nmSetDeadline(moldId,taskId,val,inputEl){
   const m=nmMolds.find(m=>m.id===moldId);if(!m)return;
   const t=m.tasks.find(t=>t.id===taskId);if(!t)return;
+  // ★最終期限を変えたことを残す（2026-12-05）。技術の予定のカードに「当初の期限から変更」と出る
+  const dlOld=t.deadline||'';
+  if(val){
+    if(!dlOld){ if(!t.dl0)t.dl0=val; }
+    else if(dlOld!==val){ if(!t.dl0)t.dl0=dlOld; t.dlN=(+t.dlN||0)+1; t.dlAt=todayStr();
+                          if(typeof nmPushHistory==='function')nmPushHistory(t,'締切',dlOld,val); }
+  }
   t.deadline=val;nmSave();
   // 行の警告クラスを即時更新
   const tr=document.querySelector(`tr[data-moldid="${moldId}"][data-taskid="${taskId}"]`);
@@ -6700,8 +6711,9 @@ function plNmCells(ds){
   try{
     if(typeof nmMolds==='undefined'||typeof nmGantt==='undefined')return out;
     nmMolds.forEach(m=>{(m.tasks||[]).forEach(t=>{
-      if(!nmGantt[m.id+'__'+t.id+'__'+ds])return;
-      out.push({nk:m.id+'__'+t.id,m:m,t:t});});});
+      const g=nmGantt[m.id+'__'+t.id+'__'+ds];
+      if(!g)return;
+      out.push({nk:m.id+'__'+t.id,m:m,t:t,g:g});});});
   }catch(e){}
   return out;
 }
@@ -6726,10 +6738,16 @@ function plNm(ds){
   plNmCells(ds).forEach(c=>{
     const p=keep[c.nk]; delete keep[c.nk];
     const m=c.m, t=c.t;
-    const hd=[m.moldNo,m.partName||m.partNo].filter(Boolean).join('　');
+    // 見出しは「管理ナンバー　品番　品名」。候補のドロップダウンと同じ並びにした
+    const hd=[m.moldNo,m.partNo,m.partName].filter(Boolean).join('　')||'（名前なし）';
+    // 作業項目＝その日に塗った凡例（工程とは別もの）
+    const lg=(c.g&&c.g.lid&&typeof nmGetLegend==='function')?nmGetLegend(c.g.lid):null;
     out.push({id:(p&&p.id)||('n_'+c.nk), nk:c.nk, src:'nm', ds:ds, saved:!!p,
       gid:'g_'+c.nk, who:plWhoKey(t.charge),
-      what:(hd?hd+'　':'')+(t.process||'工程'), proc:t.process||'',
+      what:hd, proc:(lg&&lg.name)||(c.g&&c.g.label)||'',
+      naiyo:t.content||'', kotei:t.process||'',
+      moldId:m.id, taskId:t.id,
+      dl0:t.dl0||'', dlN:(+t.dlN||0), dlAt:t.dlAt||'',
       partNo:m.partNo||'', deadline:t.deadline||'', totalH:0,
       hours:(p&&+p.hours)||0, done:!!(p&&p.done), doneH:p&&p.doneH,
       ktSent:!!(p&&p.ktSent), note:(p&&p.note)||''});
@@ -6755,6 +6773,20 @@ function plNmDone(ds,nk){
   const p=plNmRec(ds,nk,true);
   if(!(+p.hours>0))p.hours=n;
   p.done=true; p.doneH=n; p.ktSent=false; plSave();
+}
+// 最終期限を直す。親（新規日程表）のタスクへ書き戻すので、入れる場所は1か所のまま
+function plNmDeadline(moldId,taskId,val){
+  const mm=(typeof nmMolds!=='undefined')?nmMolds.find(x=>x.id===moldId):null;
+  const t=mm&&(mm.tasks||[]).find(x=>x.id===taskId);
+  if(!t){alert('新規日程表に、この仕事が見つかりませんでした');plRender();return;}
+  const old=t.deadline||'';
+  if(old&&val&&old!==val
+     &&!confirm('最終期限を変えます。\n\n　'+fmtDisp(new Date(old+'T00:00:00'))
+       +'　→　'+fmtDisp(new Date(val+'T00:00:00'))
+       +'\n\nよろしいですか？\n（新規日程表にも入り、変えたことが残ります）')){plRender();return;}
+  nmSetDeadline(moldId,taskId,val);
+  try{if(typeof nmBuildTbody==='function')nmBuildTbody();}catch(e){}
+  plRender();
 }
 function plNmUndone(ds,nk){const p=plNmRec(ds,nk,false);if(!p)return;p.done=false;delete p.doneH;plSave();}
 function plNmClear(ds,nk){
@@ -6884,14 +6916,22 @@ function plCard(r,ds,std){
       m+='<span class="pl-lost">⚠ 新規日程表の塗りが消えています</span><br>'
         +plH(r.hours)+'h　この日に入れた時間だけが残っています';
     }else{
-      m+=(r.proc?plEsc(r.proc)+'　':'')
+      m+=(r.proc?'<b class="pl-sagyo">'+plEsc(r.proc)+'</b>　':'')
         +(r.hours>0?'この日 '+plH(r.hours)+'h':'<span class="pl-nohr">時間が未入力</span>');
-      if(r.partNo)m+='<br>'+plEsc(r.partNo);
+      if(r.naiyo)m+='<br>内容　'+plEsc(r.naiyo);
+      if(r.kotei&&r.kotei!==r.proc)m+='<br>工程　'+plEsc(r.kotei);
+      // 最終期限はここでも直せる（直すと新規日程表にも入る）
+      m+='<br>最終期限 <input type="date" class="pl-dlin" value="'+plEsc(r.deadline)+'"'
+        +' onchange="plNmDeadline(\''+r.moldId+'\',\''+r.taskId+'\',this.value)">';
       if(r.deadline){
         const biz=plBizCount(ds,r.deadline);
-        m+='<br><span class="'+(biz===0?'pl-dl':'')+'">最終期限 '
-          +fmtDisp(new Date(r.deadline+'T00:00:00'))
-          +(biz>0?'　期限まで '+biz+'営業日':'　期限を過ぎています')+'</span>';
+        m+=' <span class="'+(biz===0?'pl-dl':'')+'">'
+          +(biz>0?'期限まで '+biz+'営業日':'期限を過ぎています')+'</span>';
+      }
+      if(r.dl0&&r.deadline&&r.dl0!==r.deadline){
+        m+='<br><span class="pl-dlch">⚠ 当初の期限 '+fmtDisp(new Date(r.dl0+'T00:00:00'))+' から変更'
+          +((+r.dlN||1)>1?'（'+(+r.dlN)+'回目）':'')
+          +(r.dlAt?'　'+fmtDisp(new Date(r.dlAt+'T00:00:00'))+'に変更':'')+'</span>';
       }
       m+='<br><span style="color:#0369a1">新規日程表から</span>';
     }
