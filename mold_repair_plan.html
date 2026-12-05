@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.05-6 : ★第2段。<b>✓済みを kintone ★新規物件(工程別作業実績)（App61）の作業明細へ自動で入れる</b>ようにした。「🧾 kintoneへ入れる分」を<b>金型ごとのまとまり</b>に作り直し、金型ごとに<b>kintoneのプロジェクトNoを1回だけ結びつける</b>（同じ部品番号で何件も出るため選んでもらう。結びつけは会社で1つ＝Firebase /moldRepairPlan/ktLink）。送る前に<b>中身を全部出して確かめる</b>。トークンはこのHTMLにも各PCにも置かず、<b>新しく作る書き込み用GASのスクリプトプロパティ</b>に入れる（合言葉つき）。手順書は docs/gijutsu_navi_gas_setup.md、GASは docs/gijutsu_navi_gas.gs.example。★松本利明さんは社員マスタの部署がプレスのため、いまのままでは作業員に入らない。 -->
 <!-- 技術ナビ v2026.12.05-5 : ★名前を<b>技術ナビ</b>にした。★<b>ガントの凡例（作業項目）をキントーンの実績入力に合わせた</b>。実績入力（App61 作業明細の「作業内容」）は<b>App32 工程マスタ</b>から選ぶしくみで、チャージが入っている9つだけが選べる＝<b>データ／M/C (段取)／M/C (自動)／W/C (段取)／W/C (自動)／レーザー／ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤／組付／TRY・調整・溶接</b>。そのあとに工数をつけない<b>日程の印（玉成・物取り・納期）</b>を置いた。<b>設計→データ</b>、<b>トライ→TRY・調整・溶接</b>は名前の読み替えなので<b>塗ってあるセルはそのまま</b>。<b>機械加工は「機械加工（旧）」として残した</b>（M/CかW/Cか決められないため。塗り直してもらう）。★技術の予定の「工程」の選択肢も同じ並びにした（前に入れた工程は消えない）。 -->
 <!-- 金型ナビ v2026.12.05-4 : 技術の予定の水色カードを直した。★見出しを<b>管理ナンバー　品番　品名</b>の太字1行に（品番が下の行に小さく出ていた／候補のドロップダウンと同じ並び）。★<b>作業項目（ガントで塗った凡例）</b>を出すようにし、工程と二重に出ていたのをやめた。★<b>内容</b>（タスクの内容）と<b>工程</b>も出す。★<b>最終期限をこの画面から直せる</b>ようにした（直すと新規日程表にも入る。変えると確認が出て「⚠ 当初の期限 ○/○ から変更」が残る。日程表側で直したときも残る）。 -->
 <!-- 金型ナビ v2026.12.05-3 : ★<b>ガントに塗った予定が「📅 技術の予定」に出てこない</b>のを直した。原因は3つ。①<b>土曜・日曜に開くと、選ばれる日が休みの日になっていた</b>（今日が休みなら次の営業日を選ぶようにした）。②<b>10日分の始まりが「今日」だった</b>ので、週の前半に塗った分が見えなかった（新規日程表と同じ<b>その週の月曜</b>から並べるようにした）。③担当の行を、いつも出す人だけで作っていたので、<b>日程表にだけ居る人の行が出なかった</b>（10日分に出てくる人ぜんぶから作る）。あわせて、<b>時間が未入力の日のマスを水色の「未」</b>にした（これまで「—」で予定なしと同じ見た目だった）。新規日程表を塗ったら予定の画面もすぐ描き直す。 -->
@@ -882,7 +883,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-5</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-6</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -2142,7 +2143,8 @@ function wNorm(v){
   const known=Object.keys(WORKER_CONFIG).filter(k=>k!=='matsumoto').concat(Object.keys(extra));
   const order=((v&&v.order)||[]).filter(k=>known.indexOf(k)>=0);
   known.forEach(k=>{ if(order.indexOf(k)<0) order.push(k); });
-  return {order:order, always:always, extra:extra, plHide:(v&&v.plHide)||{}};
+  return {order:order, always:always, extra:extra, plHide:(v&&v.plHide)||{},
+          ktName:(v&&v.ktName)||{}};   // kintone 社員マスタ(25)の氏名（第2段）
 }
 let workerCfg=(function(){
   try{ const v=JSON.parse(localStorage.getItem(W_LS)||'null'); if(v&&v.order) return wNorm(v); }catch(e){}
@@ -6894,7 +6896,7 @@ function plInit(){
     try{const v=JSON.parse(localStorage.getItem(PL_LS)||'null');if(v)dayPlans=v;}catch(e){}
     plStart=plWeekTop(); plSel=plBizNow();
   }
-  plInitFb(); plRender();
+  plInitFb(); ktLinkInitFb(); plRender();
 }
 
 // ===== 描画 =====
@@ -7174,7 +7176,63 @@ function plDlLog(p,old,nw){
   plGroupSet(gid,{deadline:nw,dl0:p.dl0||old,dlN:(+p.dlN||0)+1,dlAt:todayStr()});
 }
 
-// ===== kintoneへ入れる分 =====
+// ===== kintoneへ入れる分（第2段：自動で書き込む・2026-12-05）=====
+// 仕組み：技術ナビ →（合言葉つき POST）→ 書き込み用GAS → kintone App61 の作業明細に1行。
+//   ・トークンはこのHTMLにも各PCにも置かない。GASのスクリプトプロパティに入れる。
+//   ・送る前に必ず中身を全部出して、読んでから押してもらう。
+//   ・同じ 日付＋作業員＋作業内容 はGAS側で止める（二重に入らない）。
+//   ・消す仕組みは入れていない。入れすぎたら kintone 側で消す。
+//   手順書：docs/gijutsu_navi_gas_setup.md
+const KT_GAS_LS   = 'gnavi_kt_gas';               // 書き込み用GASのURL（このPCに控える）
+const KT_LINK_FB  = '/moldRepairPlan/ktLink';     // 金型 → kintoneのプロジェクトNo（会社で1つ）
+const KT_LINK_LS  = 'gnavi_kt_link';
+let   ktLink      = (function(){try{return JSON.parse(localStorage.getItem(KT_LINK_LS)||'{}');}catch(e){return {};}})();
+let   ktLinkOn    = false;
+
+// kintone の作業明細で選べる作業内容（App32 工程マスタのうちチャージが入っているもの）
+const KT_WORKS = ['データ','M/C (段取)','M/C (自動)','W/C (段取)','W/C (自動)','レーザー',
+                  'ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤','組付','TRY・調整・溶接'];
+// 技術ナビの担当者 → kintone 社員マスタ(25)の氏名。姓と名の間は全角スペース
+const KT_WORKER_NAME = {matsunaga:'松永　浩', matsumoto_t:'松本　利明', matsumura:'村松　雅子',
+  matsumoto_m:'松本　みなみ', endo:'遠藤　正基', oishi:'大石　辰祥', nema:'根間　慎也'};
+function ktName(k){
+  const m=(typeof workerCfg!=='undefined'&&workerCfg.ktName)||{};
+  return (m[normA(k)]||KT_WORKER_NAME[normA(k)]||'').trim();
+}
+function ktGas(){ try{return (localStorage.getItem(KT_GAS_LS)||'').trim();}catch(e){return '';} }
+
+function ktLinkSave(){
+  try{localStorage.setItem(KT_LINK_LS,JSON.stringify(ktLink));}catch(e){}
+  try{if(fbDb)fbDb.ref(KT_LINK_FB).set(ktLink).catch(e=>console.log('金型の結びつけの保存に失敗:',e));}catch(e){}
+}
+function ktLinkInitFb(){
+  if(ktLinkOn)return;
+  try{
+    if(!fbDb)return;
+    ktLinkOn=true;
+    fbDb.ref(KT_LINK_FB).on('value',snap=>{
+      const v=snap.val(); if(!v)return;
+      ktLink=v;
+      try{localStorage.setItem(KT_LINK_LS,JSON.stringify(v));}catch(e){}
+      const o=document.getElementById('plKtModal');
+      if(o&&o.style.display!=='none')plOpenKt();
+    });
+  }catch(e){console.log('金型の結びつけの受信に失敗:',e);}
+}
+
+// 書き込み用GASへ送る。合言葉はページの入口のしくみが自動で足す
+async function ktPost(body){
+  const url=ktGas();
+  if(!url)throw new Error('書き込み用GASのURLが入っていません。「⚙ 書き込みの設定」から入れてください');
+  // Content-Type を付けない＝ text/plain になり、GASへそのまま届く（事前確認の通信が起きない）
+  const res=await fetch(url,{method:'POST',body:JSON.stringify(body)});
+  const t=await res.text();
+  let j; try{j=JSON.parse(t);}catch(e){throw new Error('返事が読めませんでした：'+t.slice(0,200));}
+  if(!j.ok)throw new Error(j.err||'うまくいきませんでした');
+  return j;
+}
+
+// ===== 送る分を集める =====
 function plKtWaiting(){
   const out=[];
   Object.keys(dayPlans).sort().forEach(ds=>{plRows(ds).forEach(p=>{
@@ -7182,41 +7240,216 @@ function plKtWaiting(){
     if(p.done&&!p.ktSent)out.push({ds:ds,p:p});});});
   return out;}
 function plKtCount(){const el=document.getElementById('plKtCnt');if(el)el.textContent=plKtWaiting().length;}
+
+// 金型のまとまりを表すキー。新規日程表の分は金型id、手で入れた分は部品番号
+function ktKey(p){
+  if(p.nk)return p.nk.split('__')[0];
+  const q=(p.partNo||'').trim();
+  return q?('p:'+q):'';
+}
+function ktKeyLabel(key,p){
+  if(key.indexOf('p:')===0)return key.slice(2);
+  try{
+    const m=(typeof nmMolds!=='undefined')?nmMolds.find(x=>x.id===key):null;
+    if(m)return [m.moldNo,m.partNo,m.partName].filter(Boolean).join('　');
+  }catch(e){}
+  return (p&&p.what)||key;
+}
+// kintoneをさがすときの言葉（管理ナンバーか部品番号）
+function ktKeyQuery(key){
+  if(key.indexOf('p:')===0)return key.slice(2);
+  try{
+    const m=(typeof nmMolds!=='undefined')?nmMolds.find(x=>x.id===key):null;
+    if(m)return (m.partNo||m.moldNo||'').trim();
+  }catch(e){}
+  return '';
+}
+// まとまりごとに分ける
+function ktGroups(){
+  const g={}, order=[];
+  plKtWaiting().forEach(x=>{
+    const k=ktKey(x.p)||'(なし)';
+    if(!g[k]){g[k]={key:k,label:ktKeyLabel(k,x.p),rows:[]};order.push(k);}
+    g[k].rows.push(x);
+  });
+  return order.map(k=>g[k]);
+}
+
+// ===== 画面 =====
 function plOpenKt(){
-  const list=plKtWaiting();
+  const gs=ktGroups();
   let o=document.getElementById('plKtModal');
   if(!o){o=document.createElement('div');o.id='plKtModal';
     o.setAttribute('style','position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center');
     document.body.appendChild(o);}
   o.style.display='flex';
-  let rows=list.map(x=>'<tr style="border-bottom:1px solid #eee">'
-    +'<td style="padding:4px 6px;white-space:nowrap">'+x.ds+'</td>'
-    +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(plName(x.p.who))+'</td>'
-    +'<td style="padding:4px 6px">'+plEsc(x.p.partNo||'')+'</td>'
-    +'<td style="padding:4px 6px">'+plEsc(x.p.proc||'')+'</td>'
-    +'<td style="padding:4px 6px">'+plEsc(x.p.what)+'</td>'
-    +'<td style="padding:4px 6px;text-align:right">'+plH(x.p.doneH||x.p.hours)+'</td>'
-    +'<td style="padding:4px 6px"><button style="font-size:11px;padding:2px 8px;cursor:pointer" '
-      +'onclick="plKtDone(\''+x.p.id+'\')">入れた</button></td></tr>').join('');
-  if(!rows)rows='<tr><td colspan="7" style="padding:12px;color:#888">入れる分はありません</td></tr>';
-  o.innerHTML='<div style="background:#fff;border-radius:10px;padding:18px 20px;width:min(760px,95vw);'
+
+  let body='';
+  if(!gs.length)body='<div style="padding:16px;color:#888">入れる分はありません</div>';
+  gs.forEach(g=>{
+    const rid=ktLink[g.key]||'';
+    const head='<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;'
+      +'background:#f1f5f9;padding:6px 8px;border-radius:6px;margin-top:12px">'
+      +'<b style="font-size:13px">'+plEsc(g.label)+'</b>'
+      +(rid?'<span style="font-size:11px;color:#166534">kintone プロジェクトNo <b>'+plEsc(rid)+'</b></span>'
+           :'<span style="font-size:11px;color:#b91c1c">kintoneの金型が未設定</span>')
+      +'<span style="margin-left:auto;display:flex;gap:6px">'
+      +'<button style="font-size:11px;padding:3px 8px;cursor:pointer" onclick="plKtPick(\''+plEsc(g.key)+'\')">'
+        +(rid?'金型を選び直す':'kintoneの金型を選ぶ')+'</button>'
+      +'<button style="font-size:11px;padding:3px 10px;cursor:pointer;background:#2563eb;color:#fff;'
+        +'border:1px solid #1d4ed8;border-radius:4px" onclick="plKtSend(\''+plEsc(g.key)+'\')">kintoneへ送る</button>'
+      +'</span></div>';
+    const rows=g.rows.map(x=>{
+      const nm=ktName(x.p.who), wk=(x.p.proc||'').trim();
+      const ng=!x.p.who?'担当がいません':(!nm?'kintoneの氏名が未設定':(KT_WORKS.indexOf(wk)<0?'この作業項目はkintoneにありません':''));
+      return '<tr style="border-bottom:1px solid #eee">'
+        +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(x.ds)+'</td>'
+        +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(nm||plName(x.p.who))+'</td>'
+        +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(wk)+'</td>'
+        +'<td style="padding:4px 6px">'+plEsc(x.p.what)+'</td>'
+        +'<td style="padding:4px 6px;text-align:right;white-space:nowrap">'+plH(x.p.doneH||x.p.hours)+'h</td>'
+        +'<td style="padding:4px 6px;color:#b91c1c;font-size:11px">'+plEsc(ng)+'</td>'
+        +'<td style="padding:4px 6px"><button style="font-size:11px;padding:2px 8px;cursor:pointer" '
+          +'onclick="plKtDone(\''+plEsc(x.p.id)+'\',\''+plEsc(x.ds)+'\')">手で入れた</button></td></tr>';
+    }).join('');
+    body+=head+'<table style="width:100%;border-collapse:collapse;font-size:12px">'
+      +'<tr style="background:#f8fafc;font-weight:700"><td style="padding:5px 6px">日付</td>'
+      +'<td style="padding:5px 6px">作業員</td><td style="padding:5px 6px">作業内容</td>'
+      +'<td style="padding:5px 6px">やったこと</td><td style="padding:5px 6px;text-align:right">時間</td>'
+      +'<td style="padding:5px 6px"></td><td></td></tr>'+rows+'</table>';
+  });
+
+  o.innerHTML='<div style="background:#fff;border-radius:10px;padding:18px 20px;width:min(900px,95vw);'
     +'max-height:88vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:inherit">'
-    +'<h3 style="margin:0 0 4px;font-size:16px">🧾 kintoneへ入れる分</h3>'
-    +'<div style="font-size:12px;color:#666;line-height:1.8;margin-bottom:10px">'
-    +'✓済みにしたもののうち、まだkintoneに入れていないものです。'
-    +'kintone <b>★新規物件(工程別作業実績)</b> の該当する金型を開き、「作業明細」に '
-    +'<b>日付・作業員・作業内容・時間</b> を1行足してください。入れたら「入れた」を押すとこの一覧から消えます。<br>'
-    +'※ 自動で書き込む仕組みはまだ入れていません（中継が読むだけのため）。</div>'
-    +'<table style="width:100%;border-collapse:collapse;font-size:12px">'
-    +'<tr style="background:#f8fafc;font-weight:700"><td style="padding:5px 6px">日付</td>'
-    +'<td style="padding:5px 6px">作業員</td><td style="padding:5px 6px">部品番号</td>'
-    +'<td style="padding:5px 6px">工程</td><td style="padding:5px 6px">やったこと</td>'
-    +'<td style="padding:5px 6px;text-align:right">時間</td><td></td></tr>'+rows+'</table>'
+    +'<div style="display:flex;align-items:center;gap:10px">'
+    +'<h3 style="margin:0;font-size:16px">🧾 kintoneへ入れる分</h3>'
+    +'<span style="margin-left:auto;display:flex;gap:6px">'
+    +'<button class="btn btn-secondary btn-sm" onclick="plKtNames()">👤 作業員の名前</button>'
+    +'<button class="btn btn-secondary btn-sm" onclick="plKtCfg()">⚙ 書き込みの設定</button></span></div>'
+    +'<div style="font-size:12px;color:#666;line-height:1.8;margin:6px 0 2px">'
+    +'✓済みにしたもののうち、まだ kintone に入れていない分です。金型ごとに分けてあります。<br>'
+    +'<b>［kintoneへ送る］</b>を押すと、送る中身をぜんぶ出してから確かめます。'
+    +'入れたあとに消すことはできません。間違えたら kintone 側で消してください。</div>'
+    +body
     +'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">'
     +'<button class="btn btn-secondary btn-sm" onclick="plCloseKt()">閉じる</button></div></div>';
 }
 function plCloseKt(){const o=document.getElementById('plKtModal');if(o)o.style.display='none';}
-function plKtDone(id){const f=plFind(id);if(!f)return;f.p.ktSent=true;plSave();plOpenKt();}
+
+// 手で入れたときの印
+function plKtDone(id,ds){
+  const f=plFind(id);
+  if(f){f.p.ktSent=true;plSave();plOpenKt();return;}
+  // 新規日程表から来た分で、まだ保存されていないとき
+  const g=ktGroups();
+  for(const x of g)for(const r of x.rows){
+    if(r.p.id===id&&r.p.nk){const p=plNmRec(ds,r.p.nk,true);p.ktSent=true;plSave();plOpenKt();return;}
+  }
+  plOpenKt();
+}
+
+// ===== kintoneの金型を選ぶ =====
+async function plKtPick(key){
+  let q=ktKeyQuery(key);
+  q=prompt('kintoneでさがす言葉を入れてください\n（管理ナンバー か 部品番号。一部でも探せます）',q||'');
+  if(q===null)return;
+  q=String(q).trim(); if(!q)return;
+  let j;
+  try{ j=await ktPost({action:'find',q:q}); }
+  catch(e){ alert('さがせませんでした。\n\n'+e.message); return; }
+  const list=j.list||[];
+  if(!list.length){ alert('kintoneに見つかりませんでした：'+q); return; }
+  let msg='どの金型ですか。番号を入れてください。\n\n';
+  list.forEach((x,i)=>{
+    msg+=(i+1)+'. プロジェクトNo '+x.id+'　'+(x.code||'')+'　'+(x.part||'')+'\n'
+        +'　　'+(x.name||'')+'　作業明細 '+x.rows+'行'
+        +(x.hours?'／計 '+x.hours+'h':'')+(x.last?'／最後 '+x.last:'')+'\n';
+  });
+  const a=prompt(msg,'1'); if(a===null)return;
+  const n=parseInt(a,10);
+  if(!(n>=1&&n<=list.length)){alert('番号が違います');return;}
+  ktLink[key]=String(list[n-1].id);
+  ktLinkSave();
+  plOpenKt();
+}
+
+// ===== kintoneへ送る =====
+async function plKtSend(key){
+  const g=ktGroups().find(x=>x.key===key);
+  if(!g){alert('送る分がありません');return;}
+  const rid=ktLink[key];
+  if(!rid){alert('先に「kintoneの金型を選ぶ」を押して、プロジェクトNoを決めてください');return;}
+
+  const rows=[], ng=[];
+  g.rows.forEach(x=>{
+    const nm=ktName(x.p.who), wk=(x.p.proc||'').trim(), h=+(x.p.doneH||x.p.hours)||0;
+    if(!nm){ng.push(x.ds+'　'+plName(x.p.who)+'：kintoneの氏名が決まっていません');return;}
+    if(KT_WORKS.indexOf(wk)<0){ng.push(x.ds+'　'+nm+'：作業項目「'+(wk||'空')+'」はkintoneにありません');return;}
+    if(!(h>0)){ng.push(x.ds+'　'+nm+'：時間が0です');return;}
+    rows.push({date:x.ds,who:nm,work:wk,hours:h,_id:x.p.id,_nk:x.p.nk||'',_ds:x.ds});
+  });
+
+  if(!rows.length){
+    alert('送れる行がありません。\n\n'+(ng.join('\n')||''));
+    return;
+  }
+  let msg='kintone ★新規物件(工程別作業実績) の\n'
+    +'プロジェクトNo '+rid+'（'+g.label+'）の作業明細に、\n'
+    +'次の'+rows.length+'行を足します。\n\n';
+  rows.forEach(r=>{msg+='　'+r.date+'　'+r.who+'　'+r.work+'　'+plH(r.hours)+'h\n';});
+  msg+='\n合計 '+plH(rows.reduce((a,b)=>a+b.hours,0))+'h';
+  if(ng.length)msg+='\n\n★送らない分（'+ng.length+'件）\n'+ng.join('\n');
+  msg+='\n\n入れたあとに、この画面から消すことはできません。よろしいですか？';
+  if(!confirm(msg))return;
+
+  let j;
+  try{ j=await ktPost({action:'add',id:rid,rows:rows.map(r=>({date:r.date,who:r.who,work:r.work,hours:r.hours}))}); }
+  catch(e){ alert('入れられませんでした。\n\n'+e.message); return; }
+
+  rows.forEach(r=>{
+    if(r._nk){const p=plNmRec(r._ds,r._nk,true);p.ktSent=true;}
+    else{const f=plFind(r._id);if(f)f.p.ktSent=true;}
+  });
+  plSave();
+  alert('kintoneに入れました。\n\nプロジェクトNo '+rid+'　足した行 '+(j.added||rows.length)+'\n'
+    +'作業明細は '+(j.before!=null?j.before+'行 → '+j.after+'行':'')+'\n\n'
+    +'kintoneを開いて、入っているか見てください。');
+  plOpenKt();
+}
+
+// ===== 作業員の名前（kintone 社員マスタ(25)の氏名）=====
+function plKtNames(){
+  const ks=wAll();
+  let msg='kintoneの作業員の名前です。直したい人の番号を入れてください。\n'
+    +'（姓と名の間は全角スペース。社員マスタ(25)の氏名そのまま）\n\n';
+  ks.forEach((k,i)=>{msg+=(i+1)+'. '+wcfg(k).name+'　→　'+(ktName(k)||'（未設定）')+'\n';});
+  const a=prompt(msg,''); if(a===null)return;
+  const n=parseInt(a,10);
+  if(!(n>=1&&n<=ks.length)){plOpenKt();return;}
+  const k=ks[n-1];
+  const v=prompt(wcfg(k).name+' の、kintoneでの氏名',ktName(k)||'');
+  if(v===null){plOpenKt();return;}
+  workerCfg.ktName=workerCfg.ktName||{};
+  workerCfg.ktName[normA(k)]=String(v).trim();
+  wPush();
+  plOpenKt();
+}
+
+// ===== 書き込みの設定 =====
+function plKtCfg(){
+  const cur=ktGas();
+  const u=prompt('書き込み用GASのURL\n（手順書 docs/gijutsu_navi_gas_setup.md の手順4で出たURL）\n'
+    +'空にすると消します',cur);
+  if(u===null)return;
+  try{localStorage.setItem(KT_GAS_LS,String(u).trim());}catch(e){}
+  if(!String(u).trim()){plOpenKt();return;}
+  ktPost({action:'ping'})
+    .then(j=>alert('✓ つながりました。\n\n'+(j.msg||'')))
+    .catch(e=>alert('つながりませんでした。\n\n'+e.message
+      +'\n\n・デプロイの「アクセスできるユーザー」が「全員」になっているか'
+      +'\n・スクリプトプロパティ HHUB_KEY が合言葉と同じか'))
+    .then(()=>plOpenKt());
+}
 
 // ===== 予定の画面に出す人 =====
 // 「👥 担当者」の〈予定に出す〉で外した人は出さない。

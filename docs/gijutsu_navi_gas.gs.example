@@ -1,0 +1,240 @@
+/**
+ * 技術ナビ → kintone 書き込み用 GAS（まるごと1ファイル・そのまま貼り付けて使う）
+ * =====================================================================
+ * これは「新しく作る」Apps Script プロジェクトの中身です。
+ * いま動いている中継（原価管理のGAS・品質チェックのGAS）には一切さわりません。
+ *
+ * 手順書: docs/gijutsu_navi_gas_setup.md
+ *
+ * 何をするか
+ *   技術ナビ（mold_repair_plan.html）の「📅 技術の予定」で ✓済み にした分を、
+ *   kintone ★新規物件(工程別作業実績)（アプリ61）の「作業明細」に1行足す。
+ *     日付 ／ 作業員 ／ 作業内容 ／ 時間
+ *   チャージと金額は kintone が自分で入れる（作業内容のルックアップと計算）。
+ *
+ * 安全のため
+ *   ・APIトークンは画面（各PC）に置かない。この GAS のスクリプトプロパティに入れる。
+ *   ・合言葉（HHUB_KEY）が合わなければ何も返さない。URLを知られても中身は出ない。
+ *   ・書き込めるアプリは 61 だけ。ほかのアプリには触れない。
+ *   ・消す仕組みは入れていない。入れすぎたら kintone 側で消す。
+ */
+
+// ───── 決め打ちの値 ───────────────────────────────────────────────
+var DOMAIN   = 'hashimoto-kogyo';   // kintone のサブドメイン
+var APP_ID   = '61';                // ★新規物件(工程別作業実績)
+var SUB_CODE = 'テーブル';           // 作業明細（サブテーブルのフィールドコード）
+var F_DATE   = '日付';
+var F_WHO    = 'ルックアップ_0';     // 作業員（社員マスタ25のルックアップ）
+var F_WORK   = '作業内容';           // 工程マスタ32のルックアップ
+var F_HOURS  = '時間';
+var F_CODE   = '文字列__1行__6';     // 管理コード（例 71-E）
+var F_PART   = 'ルックアップ';        // 部品番号
+var F_NAME   = '文字列__1行__5';     // 品名
+
+function prop_(k) {
+  try { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
+  catch (e) { return ''; }
+}
+
+/** 届いたトークンと、参照先（社員マスタ・工程マスタ）の閲覧用トークンをつなぐ */
+function tokens_() {
+  var seen = {}, out = [];
+  (prop_('KT_TOKEN_61') + ',' + prop_('LOOKUP_TOKENS')).split(',').forEach(function (t) {
+    t = t.trim();
+    if (t && !seen[t]) { seen[t] = true; out.push(t); }
+  });
+  return out.join(',');
+}
+
+/** 門番。合言葉が合わなければ先へ進ませない */
+function gate_(e) {
+  var want = prop_('HHUB_KEY');
+  if (!want) return '';                       // 合言葉を決めていないときは素通り
+  var got = (e && e.parameter && e.parameter.key) || '';
+  return (got === want) ? '' : '合言葉が違います';
+}
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/** ブラウザでURLを直接開いたときの表示（動いているかの確認用） */
+function doGet(e) {
+  var ng = gate_(e);
+  if (ng) return out_({ ok: false, err: ng });
+  return out_({ ok: true, msg: '技術ナビ kintone書き込み用GAS' });
+}
+
+/** 技術ナビからの受け口 */
+function doPost(e) {
+  var o;
+  try {
+    var ng = gate_(e);
+    if (ng) return out_({ ok: false, err: ng });
+    var p = JSON.parse(e.postData.contents);
+    if      (p.action === 'ping') o = { ok: true, msg: '技術ナビの書き込み用GASは動いています' };
+    else if (p.action === 'find') o = find_(p);
+    else if (p.action === 'add')  o = add_(p);
+    else o = { ok: false, err: '知らない action: ' + p.action };
+  } catch (err) {
+    o = { ok: false, err: String(err) };
+  }
+  return out_(o);
+}
+
+/** kintone を呼ぶ */
+function call_(method, path, payload) {
+  var opt = {
+    method: method,
+    contentType: 'application/json',
+    headers: { 'X-Cybozu-API-Token': tokens_() },
+    muteHttpExceptions: true
+  };
+  if (payload) opt.payload = JSON.stringify(payload);
+  var res  = UrlFetchApp.fetch('https://' + DOMAIN + '.cybozu.com/k/v1/' + path, opt);
+  var code = res.getResponseCode(), text = res.getContentText();
+  if (code >= 200 && code < 300) {
+    try { return { ok: true, body: JSON.parse(text) }; }
+    catch (e) { return { ok: true, body: {} }; }
+  }
+  var msg = text;
+  try {
+    var er = JSON.parse(text);
+    msg = (er.message || '') + (er.code ? '（' + er.code + '）' : '');
+    if (er.errors) msg += ' ' + JSON.stringify(er.errors);
+  } catch (e2) {}
+  return { ok: false, err: 'kintone ' + code + ': ' + msg };
+}
+
+/**
+ * 金型をさがす。管理コード（71-E など）か部品番号で引く。
+ * 同じ部品番号で何件も出ることがある（金型が分かれている）ので、選んでもらう。
+ *   p.q  さがす言葉
+ */
+function find_(p) {
+  var q = String(p.q || '').trim();
+  if (!q) return { ok: false, err: 'さがす言葉が空です' };
+  var esc = q.replace(/"/g, '');
+  var query = '(' + F_CODE + ' like "' + esc + '" or ' + F_PART + ' like "' + esc + '")'
+            + ' order by $id desc limit 30';
+  var r = call_('get', 'records.json?app=' + APP_ID
+    + '&query=' + encodeURIComponent(query)
+    + '&fields[0]=$id&fields[1]=' + encodeURIComponent(F_CODE)
+    + '&fields[2]=' + encodeURIComponent(F_PART)
+    + '&fields[3]=' + encodeURIComponent(F_NAME)
+    + '&fields[4]=' + encodeURIComponent(SUB_CODE));
+  if (!r.ok) return r;
+  var list = (r.body.records || []).map(function (rec) {
+    var sub = (rec[SUB_CODE] && rec[SUB_CODE].value) || [];
+    var h = 0, last = '';
+    sub.forEach(function (row) {
+      h += Number((row.value[F_HOURS] && row.value[F_HOURS].value) || 0);
+      var d = (row.value[F_DATE] && row.value[F_DATE].value) || '';
+      if (d > last) last = d;
+    });
+    return {
+      id:    rec['$id'].value,
+      code:  (rec[F_CODE] && rec[F_CODE].value) || '',
+      part:  (rec[F_PART] && rec[F_PART].value) || '',
+      name:  (rec[F_NAME] && rec[F_NAME].value) || '',
+      rows:  sub.length,
+      hours: Math.round(h * 100) / 100,
+      last:  last
+    };
+  });
+  return { ok: true, list: list };
+}
+
+/**
+ * 作業明細に行を足す。
+ *   p.id    レコード番号（プロジェクトNo）
+ *   p.rows  [{date:'2026-12-07', who:'大石　辰祥', work:'M/C (段取)', hours:3}]
+ *
+ * いまある行は { id } だけを送る＝中身はそのまま。足す行だけ値を入れる。
+ * チャージ・金額は送らない。kintone がルックアップと計算で自分で入れる。
+ */
+function add_(p) {
+  var id = String(p.id || '').trim();
+  var rows = p.rows || [];
+  if (!id)         return { ok: false, err: 'プロジェクトNoがありません' };
+  if (!rows.length) return { ok: false, err: '足す行がありません' };
+
+  for (var i = 0; i < rows.length; i++) {
+    var w = rows[i];
+    if (!w.date)  return { ok: false, err: (i + 1) + '行目：日付がありません' };
+    if (!w.who)   return { ok: false, err: (i + 1) + '行目：作業員がありません' };
+    if (!w.work)  return { ok: false, err: (i + 1) + '行目：作業内容がありません' };
+    if (!(Number(w.hours) > 0)) return { ok: false, err: (i + 1) + '行目：時間が0です' };
+  }
+
+  // いまの行を読む
+  var g = call_('get', 'record.json?app=' + APP_ID + '&id=' + encodeURIComponent(id));
+  if (!g.ok) return g;
+  var rec = g.body.record || {};
+  if (!rec[SUB_CODE]) return { ok: false, err: '作業明細（' + SUB_CODE + '）が見つかりません' };
+  var keep = (rec[SUB_CODE].value || []).map(function (row) { return { id: row.id, value: {} }; });
+  var before = keep.length;
+
+  // 同じ 日付＋作業員＋作業内容 がすでにあれば、二重に入れない
+  var has = {};
+  (rec[SUB_CODE].value || []).forEach(function (row) {
+    var v = row.value || {};
+    has[[(v[F_DATE] || {}).value, (v[F_WHO] || {}).value, (v[F_WORK] || {}).value].join('|')] = true;
+  });
+
+  var add = [], skip = [];
+  rows.forEach(function (w) {
+    var k = [w.date, w.who, w.work].join('|');
+    if (has[k] && !p.force) { skip.push(k); return; }
+    has[k] = true;
+    var v = {};
+    v[F_DATE]  = { value: w.date };
+    v[F_WHO]   = { value: w.who };
+    v[F_WORK]  = { value: w.work };
+    v[F_HOURS] = { value: String(w.hours) };
+    add.push({ value: v });
+  });
+
+  if (!add.length) {
+    return { ok: false, err: 'すでに同じ行が入っています（日付・作業員・作業内容が同じ）', skipped: skip };
+  }
+
+  var body = { app: APP_ID, id: id, record: {} };
+  body.record[SUB_CODE] = { value: keep.concat(add) };
+  var u = call_('put', 'record.json', body);
+  if (!u.ok) return u;
+  return { ok: true, id: id, added: add.length, skipped: skip,
+           before: before, after: before + add.length,
+           revision: (u.body && u.body.revision) || null };
+}
+
+
+/**
+ * ■ よくあるエラーと直し方
+ *
+ *  合言葉が違います
+ *      Firebase の settings/gasKey と、この GAS のスクリプトプロパティ HHUB_KEY が
+ *      同じ値になっていない。両方を見て合わせる。
+ *
+ *  つながりません / Failed to fetch
+ *      デプロイの「アクセスできるユーザー」が「全員」になっていない。
+ *      デプロイ → デプロイを管理 → 鉛筆 → アクセスできるユーザー: 全員 → デプロイ
+ *
+ *  kintone 403（GAIA_NO01）
+ *      KT_TOKEN_61 に「レコード編集」の権限がない。
+ *      kintone でチェックを足したあと、右上の「アプリを更新」を押し忘れていないか。
+ *
+ *  kintone 400（GAIA_LO04）ルックアップの引き当てに失敗
+ *      (a) 作業員の名前が社員マスタ（25）の氏名と1文字でも違う。
+ *          姓と名の間は「全角スペース」。例：大石　辰祥
+ *      (b) ★社員マスタ（25）と工程マスタ（32）を読めていない。
+ *          それぞれで「レコード閲覧」だけのトークンを作り、
+ *          スクリプトプロパティ LOOKUP_TOKENS にカンマ区切りで入れる。
+ *      (c) 作業員が「部署＝技術」でない。作業明細の作業員は 部署 in ("技術") で絞られている。
+ *          松本　利明さんは部署がプレスなので、このままでは入らない。
+ *
+ *  すでに同じ行が入っています
+ *      日付・作業員・作業内容が同じ行がすでにある。二重入力を止めている。
+ *      本当に2行入れたいときは、kintone 側で足す。
+ */
