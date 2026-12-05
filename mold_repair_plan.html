@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.05-7 : ★<b>M/C (自動)・W/C (自動)を、工程の選択肢と凡例から外した</b>（社長指示）。機械が動いている時間で人が張り付くわけではないため、予定に入れると人の空きが読めなくなる。その分はこれまでどおりkintoneに手で入れる（すでに塗ってあるセルがあるときは凡例を残す）。★工程の選択肢を<b>「kintoneの実績になる」と「kintoneには入らない（予定だけ）」の2つに分けて</b>出すようにした。後ろの6つ（玉成・物取り・図面・検査・段取り応援・打合せ・その他）は<b>2026-12-04に技術の予定タブを作ったときの仮の言葉</b>で、kintoneのどこにも無い。 -->
 <!-- 技術ナビ v2026.12.05-6 : ★第2段。<b>✓済みを kintone ★新規物件(工程別作業実績)（App61）の作業明細へ自動で入れる</b>ようにした。「🧾 kintoneへ入れる分」を<b>金型ごとのまとまり</b>に作り直し、金型ごとに<b>kintoneのプロジェクトNoを1回だけ結びつける</b>（同じ部品番号で何件も出るため選んでもらう。結びつけは会社で1つ＝Firebase /moldRepairPlan/ktLink）。送る前に<b>中身を全部出して確かめる</b>。トークンはこのHTMLにも各PCにも置かず、<b>新しく作る書き込み用GASのスクリプトプロパティ</b>に入れる（合言葉つき）。手順書は docs/gijutsu_navi_gas_setup.md、GASは docs/gijutsu_navi_gas.gs.example。★松本利明さんは社員マスタの部署がプレスのため、いまのままでは作業員に入らない。 -->
 <!-- 技術ナビ v2026.12.05-5 : ★名前を<b>技術ナビ</b>にした。★<b>ガントの凡例（作業項目）をキントーンの実績入力に合わせた</b>。実績入力（App61 作業明細の「作業内容」）は<b>App32 工程マスタ</b>から選ぶしくみで、チャージが入っている9つだけが選べる＝<b>データ／M/C (段取)／M/C (自動)／W/C (段取)／W/C (自動)／レーザー／ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤／組付／TRY・調整・溶接</b>。そのあとに工数をつけない<b>日程の印（玉成・物取り・納期）</b>を置いた。<b>設計→データ</b>、<b>トライ→TRY・調整・溶接</b>は名前の読み替えなので<b>塗ってあるセルはそのまま</b>。<b>機械加工は「機械加工（旧）」として残した</b>（M/CかW/Cか決められないため。塗り直してもらう）。★技術の予定の「工程」の選択肢も同じ並びにした（前に入れた工程は消えない）。 -->
 <!-- 金型ナビ v2026.12.05-4 : 技術の予定の水色カードを直した。★見出しを<b>管理ナンバー　品番　品名</b>の太字1行に（品番が下の行に小さく出ていた／候補のドロップダウンと同じ並び）。★<b>作業項目（ガントで塗った凡例）</b>を出すようにし、工程と二重に出ていたのをやめた。★<b>内容</b>（タスクの内容）と<b>工程</b>も出す。★<b>最終期限をこの画面から直せる</b>ようにした（直すと新規日程表にも入る。変えると確認が出て「⚠ 当初の期限 ○/○ から変更」が残る。日程表側で直したときも残る）。 -->
@@ -883,7 +884,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-6</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-7</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -5591,9 +5592,7 @@ const NM_KEY_SORT='nm_sort_mode';
 const NM_KT_LEGENDS=[
   {id:'kt_data', name:'データ',                   color:'#1F7C4D'},
   {id:'kt_mcd',  name:'M/C (段取)',               color:'#374151'},
-  {id:'kt_mca',  name:'M/C (自動)',               color:'#6B7280'},
   {id:'kt_wcd',  name:'W/C (段取)',               color:'#1D4ED8'},
-  {id:'kt_wca',  name:'W/C (自動)',               color:'#3B82F6'},
   {id:'kt_lsr',  name:'レーザー',                 color:'#0891B2'},
   {id:'kt_rfks', name:'ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤',   color:'#A16207'},
   {id:'kt_kumi', name:'組付',                     color:'#2E75B6'},
@@ -5609,7 +5608,10 @@ const NM_MARK_LEGENDS=[
 const NM_LG_RENAME={'設計':'データ','トライ':'TRY・調整・溶接','TRY':'TRY・調整・溶接',
   '物取':'物取り','機械加工':'機械加工（旧）','作業中':'作業中（旧）','完了':'完了（旧）'};
 const NM_KEY_LGVER='nm_legend_ver';
-const NM_LG_VER=2;
+// ★3 ＝ M/C (自動) と W/C (自動) を凡例から外した版（2026-12-05 社長指示）
+const NM_LG_VER=3;
+// 凡例から外す言葉。ただし、すでに塗ってあるセルがあるときは外さない（消してしまわないため）
+const NM_LG_DROP=['M/C (自動)','W/C (自動)'];
 let nmLgVer=0;
 let nmSortMode='deadline'; // 'deadline'=期限順（自動） / 'manual'=手動順（ドラッグ並び替え）
 let nmDrag=null;
@@ -5855,6 +5857,11 @@ function nmMigrateLegends(){
     else out.push({id:w.id,name:w.name,color:w.color});
   });
   cur.forEach(l=>{if(!taken[l.id])out.push(l);});   // 読み替えなかった凡例は後ろに残す
+  // 使っていない凡例を外す（塗ってあれば残す）
+  const used={};
+  try{Object.keys(nmGantt||{}).forEach(k=>{const g=nmGantt[k];if(g&&g.lid)used[g.lid]=1;});}catch(e){}
+  const out2=out.filter(l=>!(NM_LG_DROP.indexOf(l.name)>=0&&!used[l.id]));
+  out.length=0; out2.forEach(l=>out.push(l));
   nmLgVer=NM_LG_VER;
   try{localStorage.setItem(NM_KEY_LGVER,String(NM_LG_VER));}catch(e){}
   if(JSON.stringify(out)===before)return;           // 変わっていなければ書かない
@@ -6721,10 +6728,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){nmCloseNote();nmClo
 // ══════════════════════════════════════════════
 const PL_FB_PATH='/moldRepairPlan/dayPlans';
 const PL_LS='repair_dayplans_v1';
-// ★キントーンの実績入力（作業内容）と同じ並び。そのあとに、キントーンに無いものを置く
-const PL_PROCS=['データ','M/C (段取)','M/C (自動)','W/C (段取)','W/C (自動)','レーザー',
-  'ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤','組付','TRY・調整・溶接',
-  '玉成','物取り','図面','検査','段取り応援','打合せ','その他'];
+// 工程の選択肢。2つに分けてある。
+//  ・PL_PROCS_KT  ＝ キントーンの実績入力（App61 作業明細の作業内容）にある言葉。そのまま送れる
+//  ・PL_PROCS_ETC ＝ キントーンには無い言葉。予定を立てるためだけに使う（送るときは外れる）
+// ★M/C (自動) と W/C (自動) は外した（2026-12-05 社長指示）。機械が動いている時間で、
+//   人がそこに張り付くわけではないため、予定に入れると人の空きが読めなくなる。
+//   その分は、これまでどおり kintone に手で入れる。
+const PL_PROCS_KT =['データ','M/C (段取)','W/C (段取)','レーザー',
+  'ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤','組付','TRY・調整・溶接'];
+// ↓この6つは 2026-12-04 に技術の予定タブを作ったときの仮の言葉。キントーンのどこにも無い
+const PL_PROCS_ETC=['玉成','物取り','図面','検査','段取り応援','打合せ','その他'];
+const PL_PROCS=PL_PROCS_KT.concat(PL_PROCS_ETC);
 let dayPlans={};              // { 'YYYY-MM-DD': [予定, …] }
 let plStart=null, plSel=null, plFbOn=false;
 
@@ -7090,10 +7104,12 @@ function plOpenEdit(id){
   const who=p?p.who:(plWho()[0]||'');
   const ws=plWho(); if(who&&ws.indexOf(who)<0)ws.push(who);
   const opts=ws.map(k=>'<option value="'+k+'"'+(k===who?' selected':'')+'>'+plEsc(wcfg(k).name)+'</option>').join('');
-  const pl=PL_PROCS.slice();
-  if(p&&p.proc&&pl.indexOf(p.proc)<0)pl.push(p.proc);   // 前に入れた工程も消えないように
-  const procs='<option value=""></option>'+pl.map(x=>
-    '<option'+(p&&p.proc===x?' selected':'')+'>'+plEsc(x)+'</option>').join('');
+  const sel=x=>'<option'+(p&&p.proc===x?' selected':'')+'>'+plEsc(x)+'</option>';
+  const etc=PL_PROCS_ETC.slice();
+  if(p&&p.proc&&PL_PROCS.indexOf(p.proc)<0)etc.push(p.proc);   // 前に入れた工程も消えないように
+  const procs='<option value=""></option>'
+    +'<optgroup label="kintoneの実績になる">'+PL_PROCS_KT.map(sel).join('')+'</optgroup>'
+    +'<optgroup label="kintoneには入らない（予定だけ）">'+etc.map(sel).join('')+'</optgroup>';
   let dl='';
   plDlPart={};
   try{
