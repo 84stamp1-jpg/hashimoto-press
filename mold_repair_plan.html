@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.06-1 : 書き込み用GASのURLを<b>会社共通の既定値として入れた</b>（KT_GAS_DEFAULT）。技術の6人が各自でURLを貼らなくて済む。合言葉（HHUB_KEY）で守っているのでURLが知られても中身は出ない（読み取り用の中継と同じやり方）。「⚙ 書き込みの設定」を空にすれば既定に戻る。 -->
 <!-- 技術ナビ v2026.12.05-9 : ★<b>松本　利明さんは App61 の作業員に入らない</b>と決まった（2026-12-05。社員マスタ(25)の部署はプレスのまま、App61の作業員は 部署 in ("技術") で絞っている）。黙って弾かれると分からないので、一覧と送るときの両方に<b>理由を出して止める</b>。その分は kintone で手入力。 -->
 <!-- 技術ナビ v2026.12.05-8 : 工程の選択肢から <b>図面・検査・段取り応援・打合せ・その他を外した</b>（社長指示）。これらは 2026-12-04 に技術の予定タブを作ったときの仮の言葉で、キントーンのどこにも無かった。残るのは「kintoneの実績になる」7つと、「kintoneには入らない（予定だけ）」の玉成・物取りだけ。前に入れた予定の工程は消えない（その語を選択肢に足す）。 -->
 <!-- 技術ナビ v2026.12.05-7 : ★<b>M/C (自動)・W/C (自動)を、工程の選択肢と凡例から外した</b>（社長指示）。機械が動いている時間で人が張り付くわけではないため、予定に入れると人の空きが読めなくなる。その分はこれまでどおりkintoneに手で入れる（すでに塗ってあるセルがあるときは凡例を残す）。★工程の選択肢を<b>「kintoneの実績になる」と「kintoneには入らない（予定だけ）」の2つに分けて</b>出すようにした。後ろの6つ（玉成・物取り・図面・検査・段取り応援・打合せ・その他）は<b>2026-12-04に技術の予定タブを作ったときの仮の言葉</b>で、kintoneのどこにも無い。 -->
@@ -886,7 +887,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-9</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.06-1</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -7203,7 +7204,10 @@ function plDlLog(p,old,nw){
 //   ・同じ 日付＋作業員＋作業内容 はGAS側で止める（二重に入らない）。
 //   ・消す仕組みは入れていない。入れすぎたら kintone 側で消す。
 //   手順書：docs/gijutsu_navi_gas_setup.md
-const KT_GAS_LS   = 'gnavi_kt_gas';               // 書き込み用GASのURL（このPCに控える）
+const KT_GAS_LS   = 'gnavi_kt_gas';               // 書き込み用GASのURL（このPCで変えたときだけ）
+// 既定のURL（会社で共通）。各PCで貼らなくて済むようにここに置く。
+// 合言葉（HHUB_KEY）で守っているので、URLが知られても中身は出ない。読み取り用の中継と同じやり方。
+const KT_GAS_DEFAULT = 'https://script.google.com/macros/s/AKfycbxUfsVv1xIE8XdOWLyvTY5FfpODUhq3igEzMCg5VN72CSPRzUien0n6ZpUggjqBMEvKNw/exec';
 const KT_LINK_FB  = '/moldRepairPlan/ktLink';     // 金型 → kintoneのプロジェクトNo（会社で1つ）
 const KT_LINK_LS  = 'gnavi_kt_link';
 let   ktLink      = (function(){try{return JSON.parse(localStorage.getItem(KT_LINK_LS)||'{}');}catch(e){return {};}})();
@@ -7224,7 +7228,8 @@ function ktName(k){
   const m=(typeof workerCfg!=='undefined'&&workerCfg.ktName)||{};
   return (m[normA(k)]||KT_WORKER_NAME[normA(k)]||'').trim();
 }
-function ktGas(){ try{return (localStorage.getItem(KT_GAS_LS)||'').trim();}catch(e){return '';} }
+function ktGas(){ try{return (localStorage.getItem(KT_GAS_LS)||'').trim()||KT_GAS_DEFAULT;}
+                  catch(e){return KT_GAS_DEFAULT;} }
 
 function ktLinkSave(){
   try{localStorage.setItem(KT_LINK_LS,JSON.stringify(ktLink));}catch(e){}
@@ -7468,10 +7473,9 @@ function plKtNames(){
 function plKtCfg(){
   const cur=ktGas();
   const u=prompt('書き込み用GASのURL\n（手順書 docs/gijutsu_navi_gas_setup.md の手順4で出たURL）\n'
-    +'空にすると消します',cur);
+    +'ふつうは直さなくてよい。空にすると会社共通の既定に戻る',cur);
   if(u===null)return;
   try{localStorage.setItem(KT_GAS_LS,String(u).trim());}catch(e){}
-  if(!String(u).trim()){plOpenKt();return;}
   ktPost({action:'ping'})
     .then(j=>alert('✓ つながりました。\n\n'+(j.msg||'')))
     .catch(e=>alert('つながりませんでした。\n\n'+e.message
