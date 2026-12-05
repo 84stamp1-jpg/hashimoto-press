@@ -220,7 +220,8 @@
   else pull();
 })();
 </script>
-<title>金型ナビ</title>
+<title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.05-5 : ★名前を<b>技術ナビ</b>にした。★<b>ガントの凡例（作業項目）をキントーンの実績入力に合わせた</b>。実績入力（App61 作業明細の「作業内容」）は<b>App32 工程マスタ</b>から選ぶしくみで、チャージが入っている9つだけが選べる＝<b>データ／M/C (段取)／M/C (自動)／W/C (段取)／W/C (自動)／レーザー／ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤／組付／TRY・調整・溶接</b>。そのあとに工数をつけない<b>日程の印（玉成・物取り・納期）</b>を置いた。<b>設計→データ</b>、<b>トライ→TRY・調整・溶接</b>は名前の読み替えなので<b>塗ってあるセルはそのまま</b>。<b>機械加工は「機械加工（旧）」として残した</b>（M/CかW/Cか決められないため。塗り直してもらう）。★技術の予定の「工程」の選択肢も同じ並びにした（前に入れた工程は消えない）。 -->
 <!-- 金型ナビ v2026.12.05-4 : 技術の予定の水色カードを直した。★見出しを<b>管理ナンバー　品番　品名</b>の太字1行に（品番が下の行に小さく出ていた／候補のドロップダウンと同じ並び）。★<b>作業項目（ガントで塗った凡例）</b>を出すようにし、工程と二重に出ていたのをやめた。★<b>内容</b>（タスクの内容）と<b>工程</b>も出す。★<b>最終期限をこの画面から直せる</b>ようにした（直すと新規日程表にも入る。変えると確認が出て「⚠ 当初の期限 ○/○ から変更」が残る。日程表側で直したときも残る）。 -->
 <!-- 金型ナビ v2026.12.05-3 : ★<b>ガントに塗った予定が「📅 技術の予定」に出てこない</b>のを直した。原因は3つ。①<b>土曜・日曜に開くと、選ばれる日が休みの日になっていた</b>（今日が休みなら次の営業日を選ぶようにした）。②<b>10日分の始まりが「今日」だった</b>ので、週の前半に塗った分が見えなかった（新規日程表と同じ<b>その週の月曜</b>から並べるようにした）。③担当の行を、いつも出す人だけで作っていたので、<b>日程表にだけ居る人の行が出なかった</b>（10日分に出てくる人ぜんぶから作る）。あわせて、<b>時間が未入力の日のマスを水色の「未」</b>にした（これまで「—」で予定なしと同じ見た目だった）。新規日程表を塗ったら予定の画面もすぐ描き直す。 -->
 <!-- 金型ナビ v2026.12.05-2 : 社長指示6件。★<b>「🏗️ 新規日程表」と「📅 技術の予定」をつないだ</b>（入れる場所が2か所あると辻褄が合わなくなるため）。<b>日・担当・工程・期限は新規日程表が親</b>（あちらで塗る）、<b>その日の時間と✓済みは技術の予定だけで入れる</b>。水色のカードがそれ。塗りを消せばカードも消える。日程表の担当者名（大石・松本・松永）は名前で結びつける（結びつかないときは「担当なし」の箱に出す）。★タイトルを<b>金型ナビ</b>に（頭の記号なし）。★タブは<b>新規日程表</b>。★<b>⚡自動配置のボタンを外した</b>（使っていないため。しくみは残してある）。★暑さ指数のボタンは文字を増やさず<b>薄さ</b>で出し入れを表す（ヘッダからはみ出したため）。★やることの候補に<b>品名</b>を足した。 -->
@@ -881,7 +882,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>金型</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-4</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.05-5</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -5583,6 +5584,31 @@ let nmStart=nmGetMonday(new Date());
 let nmCurrentNoteKey=null;
 let nmShowCompleted=true;
 const NM_KEY_SORT='nm_sort_mode';
+// ★凡例＝キントーンの実績入力（App61 作業明細の「作業内容」＝App32 工程マスタ）に合わせる
+//   チャージが入っている9つだけが、キントーンで選べる作業内容。
+const NM_KT_LEGENDS=[
+  {id:'kt_data', name:'データ',                   color:'#1F7C4D'},
+  {id:'kt_mcd',  name:'M/C (段取)',               color:'#374151'},
+  {id:'kt_mca',  name:'M/C (自動)',               color:'#6B7280'},
+  {id:'kt_wcd',  name:'W/C (段取)',               color:'#1D4ED8'},
+  {id:'kt_wca',  name:'W/C (自動)',               color:'#3B82F6'},
+  {id:'kt_lsr',  name:'レーザー',                 color:'#0891B2'},
+  {id:'kt_rfks', name:'ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤',   color:'#A16207'},
+  {id:'kt_kumi', name:'組付',                     color:'#2E75B6'},
+  {id:'kt_try',  name:'TRY・調整・溶接',           color:'#7030A0'},
+];
+// 工数をつけない「日程の印」。キントーンの作業内容には無い
+const NM_MARK_LEGENDS=[
+  {id:'mk_tama', name:'玉成',   color:'#EA580C'},
+  {id:'mk_mono', name:'物取り', color:'#833C00'},
+  {id:'mk_noki', name:'納期',   color:'#C00000'},
+];
+// 前の名前 → キントーンの名前。塗ってあるセルはそのまま（名前だけ変わる）
+const NM_LG_RENAME={'設計':'データ','トライ':'TRY・調整・溶接','TRY':'TRY・調整・溶接',
+  '物取':'物取り','機械加工':'機械加工（旧）','作業中':'作業中（旧）','完了':'完了（旧）'};
+const NM_KEY_LGVER='nm_legend_ver';
+const NM_LG_VER=2;
+let nmLgVer=0;
 let nmSortMode='deadline'; // 'deadline'=期限順（自動） / 'manual'=手動順（ドラッグ並び替え）
 let nmDrag=null;
 let nmMoldDrag=null; // ドラッグ移動中の moldId
@@ -5606,6 +5632,7 @@ function nmInit(){
     nmLegendMaster=JSON.parse(localStorage.getItem(NM_KEY_LGMAST)||JSON.stringify(NM_DEFAULT_LEGENDS));
     nmChargeMaster=JSON.parse(localStorage.getItem(NM_KEY_CMAST)||JSON.stringify(NM_DEFAULT_CHARGES));
     nmSortMode=localStorage.getItem(NM_KEY_SORT)||'deadline';
+    nmLgVer=+(localStorage.getItem(NM_KEY_LGVER)||0);
     // initialized フラグがないタスクは未確定扱い（確定ボタンを表示）
     nmMolds.forEach(m=>(m.tasks||[]).forEach(t=>{if(t.initialized===undefined)t.initialized=false;}));
     // 既存の全履歴を一度だけクリア（保存ボタン方式への移行）
@@ -5614,6 +5641,7 @@ function nmInit(){
       localStorage.setItem('nm_hist_reset_v1','1');
     }
   }catch(e){nmMolds=[];nmGantt={};nmNote={};nmImages={};}
+  try{nmMigrateLegends();}catch(e){}
   nmLoadCfgUI();
   nmRender();
   nmInitDragListeners(); // ドラッグ並び替えリスナー（1回のみ）
@@ -5633,8 +5661,10 @@ function nmSave(){
   nmFbSaveTimer=setTimeout(nmPushToFirebase,2000);
 }
 function nmSaveMasters(){
-  localStorage.setItem(NM_KEY_LGMAST,JSON.stringify(nmLegendMaster));
-  localStorage.setItem(NM_KEY_CMAST, JSON.stringify(nmChargeMaster));
+  try{
+    localStorage.setItem(NM_KEY_LGMAST,JSON.stringify(nmLegendMaster));
+    localStorage.setItem(NM_KEY_CMAST, JSON.stringify(nmChargeMaster));
+  }catch(e){}
   clearTimeout(nmFbSaveTimer);
   nmFbSaveTimer=setTimeout(nmPushToFirebase,2000);
 }
@@ -5643,7 +5673,7 @@ function nmPushToFirebase(){
   nmSetSyncStatus('saving');
   const payload={
     molds:nmMolds, gantt:nmGantt, note:nmNote,
-    legends:nmLegendMaster, charges:nmChargeMaster,
+    legends:nmLegendMaster, charges:nmChargeMaster, lgver:nmLgVer,
     ts:Date.now(),
     sid:NM_SESSION_ID  // 送信元セッションID（自分のエコーを識別）
   };
@@ -5674,6 +5704,8 @@ function nmInitFirebase(){
       if(data.note!==undefined)nmNote=data.note;
       if(data.legends!==undefined)nmLegendMaster=data.legends;
       if(data.charges!==undefined)nmChargeMaster=data.charges;
+      nmLgVer=(data.lgver!==undefined)?(+data.lgver||0):0;
+      try{nmMigrateLegends();}catch(e){}
       // localStorageにも保存（オフライン時に使用）
       try{
         localStorage.setItem(NM_KEY_MOLDS,JSON.stringify(nmMolds));
@@ -5806,6 +5838,27 @@ function nmSelectLegend(id){
 function nmRenderMasters(){nmRenderLegendBar();nmRenderLegendItems();nmRenderChargeChips();}
 // 凡例 by ID
 function nmGetLegend(id){return nmLegendMaster.find(l=>l.id===id)||null;}
+
+// ★凡例をキントーンの作業内容にそろえる（2026-12-05 社長指示）
+//   いまある凡例は消さない。名前を読み替えて、足りないものを足すだけ。
+//   凡例のidは変えないので、ガントに塗ってあるセルはそのまま残る。
+function nmMigrateLegends(){
+  if(nmLgVer>=NM_LG_VER)return;
+  const cur=(nmLegendMaster||[]).map(l=>({id:l.id,name:NM_LG_RENAME[l.name]||l.name,color:l.color}));
+  const before=JSON.stringify(nmLegendMaster||[]);
+  const taken={}, out=[];
+  NM_KT_LEGENDS.concat(NM_MARK_LEGENDS).forEach(w=>{
+    const f=cur.find(l=>l.name===w.name&&!taken[l.id]);
+    if(f){taken[f.id]=1;out.push(f);}
+    else out.push({id:w.id,name:w.name,color:w.color});
+  });
+  cur.forEach(l=>{if(!taken[l.id])out.push(l);});   // 読み替えなかった凡例は後ろに残す
+  nmLgVer=NM_LG_VER;
+  try{localStorage.setItem(NM_KEY_LGVER,String(NM_LG_VER));}catch(e){}
+  if(JSON.stringify(out)===before)return;           // 変わっていなければ書かない
+  nmLegendMaster=out;
+  nmSaveMasters();
+}
 
 // ----- 完了表示切替 -----
 function nmToggleAllCompleted(){
@@ -6666,7 +6719,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){nmCloseNote();nmClo
 // ══════════════════════════════════════════════
 const PL_FB_PATH='/moldRepairPlan/dayPlans';
 const PL_LS='repair_dayplans_v1';
-const PL_PROCS=['設計','プログラム','加工','組付','玉成','トライ','図面','検査','段取り応援','打合せ','その他'];
+// ★キントーンの実績入力（作業内容）と同じ並び。そのあとに、キントーンに無いものを置く
+const PL_PROCS=['データ','M/C (段取)','M/C (自動)','W/C (段取)','W/C (自動)','レーザー',
+  'ﾗｼﾞｱﾙ・ﾌﾗｲｽ・研磨・旋盤','組付','TRY・調整・溶接',
+  '玉成','物取り','図面','検査','段取り応援','打合せ','その他'];
 let dayPlans={};              // { 'YYYY-MM-DD': [予定, …] }
 let plStart=null, plSel=null, plFbOn=false;
 
@@ -7032,8 +7088,10 @@ function plOpenEdit(id){
   const who=p?p.who:(plWho()[0]||'');
   const ws=plWho(); if(who&&ws.indexOf(who)<0)ws.push(who);
   const opts=ws.map(k=>'<option value="'+k+'"'+(k===who?' selected':'')+'>'+plEsc(wcfg(k).name)+'</option>').join('');
-  const procs='<option value=""></option>'+PL_PROCS.map(x=>
-    '<option'+(p&&p.proc===x?' selected':'')+'>'+x+'</option>').join('');
+  const pl=PL_PROCS.slice();
+  if(p&&p.proc&&pl.indexOf(p.proc)<0)pl.push(p.proc);   // 前に入れた工程も消えないように
+  const procs='<option value=""></option>'+pl.map(x=>
+    '<option'+(p&&p.proc===x?' selected':'')+'>'+plEsc(x)+'</option>').join('');
   let dl='';
   plDlPart={};
   try{
