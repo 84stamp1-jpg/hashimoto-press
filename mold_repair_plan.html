@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.07-1 : ★<b>休日出勤の日が技術の予定から消えていた</b>のを直した（12/5(土)に塗った予定が出てこないとの指摘）。会社の休みは土日だけなので土日の列を出さない作りだったが、<b>土日でも何か入っていればその日の列を出す</b>ようにした（`plDayList`／`plHasAny`）。選んでいる日が土日でも、入っていれば寄せ直さない。★あわせて、<b>表に出ていない日に予定があると下に知らせる</b>ようにした（前の週に入れた分を見落とさないように。押すとその週へ飛ぶ。`plOutside`／`plAllDates`。日程の帯＝HEADER行は人の予定ではないので数えない）。 -->
 <!-- 技術ナビ v2026.12.06-1 : 書き込み用GASのURLを<b>会社共通の既定値として入れた</b>（KT_GAS_DEFAULT）。技術の6人が各自でURLを貼らなくて済む。合言葉（HHUB_KEY）で守っているのでURLが知られても中身は出ない（読み取り用の中継と同じやり方）。「⚙ 書き込みの設定」を空にすれば既定に戻る。 -->
 <!-- 技術ナビ v2026.12.05-9 : ★<b>松本　利明さんは App61 の作業員に入らない</b>と決まった（2026-12-05。社員マスタ(25)の部署はプレスのまま、App61の作業員は 部署 in ("技術") で絞っている）。黙って弾かれると分からないので、一覧と送るときの両方に<b>理由を出して止める</b>。その分は kintone で手入力。 -->
 <!-- 技術ナビ v2026.12.05-8 : 工程の選択肢から <b>図面・検査・段取り応援・打合せ・その他を外した</b>（社長指示）。これらは 2026-12-04 に技術の予定タブを作ったときの仮の言葉で、キントーンのどこにも無かった。残るのは「kintoneの実績になる」7つと、「kintoneには入らない（予定だけ）」の玉成・物取りだけ。前に入れた予定の工程は消えない（その語を選択肢に足す）。 -->
@@ -887,7 +888,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.06-1</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-1</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -6763,8 +6764,37 @@ function plBizCount(from,to){  // from〜to（両端を含む）の営業日数�
 // 今日が土日なら次の営業日。土曜に開いて「予定なし」に見えてしまうのを防ぐ
 function plBizNow(){const d=new Date();return plIsBiz(d)?fmt(d):plNextBiz(fmt(d));}
 // 今いる週の月曜。新規日程表のガントと始まりの週をそろえる（週の前半に塗った分も見える）
-function plWeekTop(){const d=new Date();const w=d.getDay();
+function plWeekTopOf(ds){const d=new Date(ds+'T00:00:00');const w=d.getDay();
   d.setDate(d.getDate()-(w===0?6:w-1));return fmt(d);}
+function plWeekTop(){return plWeekTopOf(todayStr());}
+// ★その日に何か入っているか（休日出勤の日を消さないため・2026-12-07）
+function plHasAny(ds){
+  try{ if((dayPlans[ds]||[]).length)return true; }catch(e){}
+  try{ if(plNmCells(ds).length)return true; }catch(e){}
+  try{ if(typeof getDate==='function'&&getDate(ds).length)return true; }catch(e){}
+  return false;
+}
+// 並べる日。営業日をn日ぶん。★土日でも何か入っていればその日も出す
+function plDayList(from,n){
+  const out=[]; let d=new Date(from+'T00:00:00'), biz=0, g=0;
+  while(biz<n&&g++<400){
+    const ds=fmt(d);
+    if(plIsBiz(d)){out.push(ds);biz++;}
+    else if(plHasAny(ds))out.push(ds);
+    d=addDays(d,1);
+  }
+  return out;
+}
+// 何か入っている日をぜんぶ（表に出ていない日を知らせるため）
+function plAllDates(){
+  const set={};
+  try{Object.keys(dayPlans||{}).forEach(ds=>{if((dayPlans[ds]||[]).length)set[ds]=1;});}catch(e){}
+  try{Object.keys(nmGantt||{}).forEach(k=>{
+    const p=k.split('__'); if(p[1]==='HEADER')return;   // 日程の帯は人の予定ではない
+    if(p[2])set[p[2]]=1;});}catch(e){}
+  return Object.keys(set).sort();
+}
+function plGoDay(ds){plStart=plWeekTopOf(ds);plSel=ds;plRender();}
 
 // ===== データ =====
 function plList(ds){return (dayPlans[ds]||[]).filter(p=>!p.nk);}
@@ -6931,9 +6961,9 @@ function plPick(ds){plSel=ds;plRender();}
 function plRender(){
   if(!plStart)plStart=plWeekTop();
   if(!plSel)plSel=plBizNow();
-  // 選んでいる日が土日なら、次の営業日に寄せる（休みの日は何も入らないため）
-  try{if(!plIsBiz(new Date(plSel+'T00:00:00')))plSel=plBizNow();}catch(e){}
-  const days=plBizList(plStart,10),std=plStd(),kyou=todayStr();
+  // 選んでいる日が土日で、しかも何も入っていなければ、次の営業日に寄せる
+  try{if(!plIsBiz(new Date(plSel+'T00:00:00'))&&!plHasAny(plSel))plSel=plBizNow();}catch(e){}
+  const days=plDayList(plStart,10),std=plStd(),kyou=todayStr();
   const lab=document.getElementById('plRangeLabel');
   if(lab)lab.textContent=fmtDisp(new Date(days[0]+'T00:00:00'))+' 〜 '
     +fmtDisp(new Date(days[days.length-1]+'T00:00:00'));
@@ -6958,7 +6988,30 @@ function plRender(){
     h+='</tr>';
   });
   const b=document.getElementById('plBoard'); if(b)b.innerHTML=h;
+  plOutside(days);
   plRenderDay(); plKtCount();
+}
+
+// ★表に出ていない日に予定があれば知らせる（前の週に入れた分を見落とさないように）
+function plOutside(days){
+  let box=document.getElementById('plOutside');
+  if(!box){
+    const b=document.getElementById('plBoard');
+    if(!b||!b.parentNode)return;
+    box=document.createElement('div'); box.id='plOutside';
+    box.style.cssText='margin:6px 0 2px;font-size:12px;color:#92400e';
+    b.parentNode.insertBefore(box,b.nextSibling);
+  }
+  const out=plAllDates().filter(d=>days.indexOf(d)<0);
+  const before=out.filter(d=>d<days[0]).slice(-3);
+  const after =out.filter(d=>d>days[days.length-1]).slice(0,3);
+  const ds=before.concat(after);
+  if(!ds.length){box.style.display='none';return;}
+  box.style.display='';
+  box.innerHTML='この表に出ていない日にも予定があります　'
+    +ds.map(d=>'<button style="font-size:11px;padding:2px 7px;margin-right:4px;cursor:pointer;'
+      +'border:1px solid #fcd34d;background:#fffbeb;border-radius:4px" onclick="plGoDay(\''+d+'\')">'
+      +fmtDisp(new Date(d+'T00:00:00'))+'</button>').join('');
 }
 
 function plRenderDay(){
