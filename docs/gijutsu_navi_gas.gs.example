@@ -73,7 +73,7 @@ function doPost(e) {
     var ng = gate_(e);
     if (ng) return out_({ ok: false, err: ng });
     var p = JSON.parse(e.postData.contents);
-    if      (p.action === 'ping') o = { ok: true, msg: '技術ナビの書き込み用GASは動いています' };
+    if      (p.action === 'ping') o = ping_();
     else if (p.action === 'find') o = find_(p);
     else if (p.action === 'add')  o = add_(p);
     else o = { ok: false, err: '知らない action: ' + p.action };
@@ -87,11 +87,15 @@ function doPost(e) {
 function call_(method, path, payload) {
   var opt = {
     method: method,
-    contentType: 'application/json',
     headers: { 'X-Cybozu-API-Token': tokens_() },
     muteHttpExceptions: true
   };
-  if (payload) opt.payload = JSON.stringify(payload);
+  // ★中身を送るときだけ Content-Type を付ける。
+  //   GET に付けると「不正なリクエストです」で弾かれることがある
+  if (payload) {
+    opt.contentType = 'application/json';
+    opt.payload = JSON.stringify(payload);
+  }
   var res  = UrlFetchApp.fetch('https://' + DOMAIN + '.cybozu.com/k/v1/' + path, opt);
   var code = res.getResponseCode(), text = res.getContentText();
   if (code >= 200 && code < 300) {
@@ -108,24 +112,85 @@ function call_(method, path, payload) {
 }
 
 /**
+ * 接続テストの返事。
+ * ★値そのもの（トークン・合言葉）は返さない。入っているかどうかと個数だけ。
+ *   kintone が本当に読めるかも、ここで1件だけ試す。
+ */
+function ping_() {
+  var n61  = prop_('KT_TOKEN_61') ? 1 : 0;
+  var look = prop_('LOOKUP_TOKENS').split(',').filter(function (t) { return t.trim(); }).length;
+  var msg = '技術ナビの書き込み用GASは動いています。\n'
+          + '・KT_TOKEN_61（アプリ61）: ' + (n61 ? '入っています' : '★入っていません') + '\n'
+          + '・LOOKUP_TOKENS（社員マスタ・工程マスタ）: ' + look + '個\n'
+          + '・HHUB_KEY（合言葉）: ' + (prop_('HHUB_KEY') ? '入っています' : '★入っていません') + '\n';
+  var r = getRecs_('limit 1');
+  msg += '・kintone の試し読み: ' + (r.ok ? '読めました' : '★読めません → ' + r.err);
+  return { ok: true, msg: msg };
+}
+
+/** records.json を GET する。fields は指定しない＝全部もらう */
+function getRecs_(query) {
+  var path = 'records.json?app=' + APP_ID;
+  if (query) path += '&query=' + encodeURIComponent(query);
+  return call_('get', path);
+}
+
+/**
  * 金型をさがす。管理コード（71-E など）か部品番号で引く。
  * 同じ部品番号で何件も出ることがある（金型が分かれている）ので、選んでもらう。
  *   p.q  さがす言葉
+ *
+ * ★kintone のクエリは書き方にうるさく、形が合わないと中身を見ずに
+ *   「不正なリクエストです（CB_IL02）」で弾かれる。
+ *   そこで、通る形を上から順に試して、最初に通ったものを使う。
+ *   どれも通らなければ、クエリを使わずに全件もらって、こちらで選ぶ（最後の手）。
+ *   新しい順に並べるのも、kintone に頼まずこちらでやる。
  */
 function find_(p) {
   var q = String(p.q || '').trim();
   if (!q) return { ok: false, err: 'さがす言葉が空です' };
-  var esc = q.replace(/"/g, '');
-  var query = '(' + F_CODE + ' like "' + esc + '" or ' + F_PART + ' like "' + esc + '")'
-            + ' order by $id desc limit 30';
-  var r = call_('get', 'records.json?app=' + APP_ID
-    + '&query=' + encodeURIComponent(query)
-    + '&fields[0]=$id&fields[1]=' + encodeURIComponent(F_CODE)
-    + '&fields[2]=' + encodeURIComponent(F_PART)
-    + '&fields[3]=' + encodeURIComponent(F_NAME)
-    + '&fields[4]=' + encodeURIComponent(SUB_CODE));
-  if (!r.ok) return r;
-  var list = (r.body.records || []).map(function (rec) {
+  // クエリを壊す字（二重引用符・円記号・改行・タブ）は空白に置き換える
+  var esc = '';
+  for (var ci = 0; ci < q.length; ci++) {
+    var ch = q.charAt(ci);
+    if (ch === '"' || ch === String.fromCharCode(92)
+        || ch === '\n' || ch === '\r' || ch === '\t') ch = ' ';
+    esc += ch;
+  }
+  esc = esc.replace(/ +/g, ' ').trim();
+  if (!esc) return { ok: false, err: 'さがす言葉が空です' };
+
+  var both = '(' + F_CODE + ' like "' + esc + '" or ' + F_PART + ' like "' + esc + '")';
+  var tries = [
+    both + ' limit 30',
+    both,
+    F_CODE + ' like "' + esc + '"',
+    F_PART + ' like "' + esc + '"'
+  ];
+
+  var recs = null, errs = [];
+  for (var i = 0; i < tries.length; i++) {
+    var r = getRecs_(tries[i]);
+    if (r.ok) { recs = r.body.records || []; break; }
+    errs.push('[' + (i + 1) + '] ' + r.err);
+  }
+
+  // 最後の手。クエリなしで全件もらって、こちらで選ぶ
+  if (recs === null) {
+    var r2 = getRecs_('');
+    if (!r2.ok) {
+      errs.push('[5] ' + r2.err);
+      return { ok: false, err: errs.join('　／　') + '　（さがした言葉: ' + esc + '）' };
+    }
+    var needle = esc.toUpperCase();
+    recs = (r2.body.records || []).filter(function (rec) {
+      var a = ((rec[F_CODE] && rec[F_CODE].value) || '').toUpperCase();
+      var b = ((rec[F_PART] && rec[F_PART].value) || '').toUpperCase();
+      return a.indexOf(needle) >= 0 || b.indexOf(needle) >= 0;
+    });
+  }
+
+  var list = recs.map(function (rec) {
     var sub = (rec[SUB_CODE] && rec[SUB_CODE].value) || [];
     var h = 0, last = '';
     sub.forEach(function (row) {
@@ -134,7 +199,7 @@ function find_(p) {
       if (d > last) last = d;
     });
     return {
-      id:    rec['$id'].value,
+      id:    (rec['$id'] && rec['$id'].value) || '',
       code:  (rec[F_CODE] && rec[F_CODE].value) || '',
       part:  (rec[F_PART] && rec[F_PART].value) || '',
       name:  (rec[F_NAME] && rec[F_NAME].value) || '',
@@ -143,7 +208,9 @@ function find_(p) {
       last:  last
     };
   });
-  return { ok: true, list: list };
+  // 新しいプロジェクトNoを上に
+  list.sort(function (a, b) { return Number(b.id) - Number(a.id); });
+  return { ok: true, list: list.slice(0, 30) };
 }
 
 /**
