@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.07-2 : ★<b>kintoneの金型を選ぶときに「工程」を出す</b>ようにした。同じ部品番号で何件も出るのは、金型が<b>工程ごとに分かれている</b>ため（例 DE2-2216B-00-0390 は 工程BE=プロジェクトNo196、工程BL,PC=197）。App61の「工程」(`文字列__1行__9`)とトライ状況を候補に並べ、選んだあとも見出しに〔工程 BL,PC〕と出す。結びつけの持ち方を `{id, proc, code}` に変えた（前の形＝文字列だけ、も読める）。★書き込み用GASの<b>CB_IL02（不正なリクエストです）</b>を直した。fieldsの指定とorder byをやめ、通るクエリの形を上から順に試す。GETにContent-Typeを付けない。接続テストでトークンの有無と個数・kintoneの試し読みを出す。 -->
 <!-- 技術ナビ v2026.12.07-1 : ★<b>休日出勤の日が技術の予定から消えていた</b>のを直した（12/5(土)に塗った予定が出てこないとの指摘）。会社の休みは土日だけなので土日の列を出さない作りだったが、<b>土日でも何か入っていればその日の列を出す</b>ようにした（`plDayList`／`plHasAny`）。選んでいる日が土日でも、入っていれば寄せ直さない。★あわせて、<b>表に出ていない日に予定があると下に知らせる</b>ようにした（前の週に入れた分を見落とさないように。押すとその週へ飛ぶ。`plOutside`／`plAllDates`。日程の帯＝HEADER行は人の予定ではないので数えない）。 -->
 <!-- 技術ナビ v2026.12.06-1 : 書き込み用GASのURLを<b>会社共通の既定値として入れた</b>（KT_GAS_DEFAULT）。技術の6人が各自でURLを貼らなくて済む。合言葉（HHUB_KEY）で守っているのでURLが知られても中身は出ない（読み取り用の中継と同じやり方）。「⚙ 書き込みの設定」を空にすれば既定に戻る。 -->
 <!-- 技術ナビ v2026.12.05-9 : ★<b>松本　利明さんは App61 の作業員に入らない</b>と決まった（2026-12-05。社員マスタ(25)の部署はプレスのまま、App61の作業員は 部署 in ("技術") で絞っている）。黙って弾かれると分からないので、一覧と送るときの両方に<b>理由を出して止める</b>。その分は kintone で手入力。 -->
@@ -888,7 +889,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-1</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-2</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -7284,6 +7285,14 @@ function ktName(k){
 function ktGas(){ try{return (localStorage.getItem(KT_GAS_LS)||'').trim()||KT_GAS_DEFAULT;}
                   catch(e){return KT_GAS_DEFAULT;} }
 
+// 金型とkintoneの結びつけ。
+// 古い形＝プロジェクトNoの文字列だけ。新しい形＝{id, proc, code}（工程も覚える）。
+// どちらが入っていても読めるようにしてある。
+function ktRid(key){ const v=ktLink[key];
+  return (v&&typeof v==='object')?String(v.id||''):String(v||''); }
+function ktProc(key){ const v=ktLink[key];
+  return (v&&typeof v==='object')?String(v.proc||''):''; }
+
 function ktLinkSave(){
   try{localStorage.setItem(KT_LINK_LS,JSON.stringify(ktLink));}catch(e){}
   try{if(fbDb)fbDb.ref(KT_LINK_FB).set(ktLink).catch(e=>console.log('金型の結びつけの保存に失敗:',e));}catch(e){}
@@ -7370,11 +7379,11 @@ function plOpenKt(){
   let body='';
   if(!gs.length)body='<div style="padding:16px;color:#888">入れる分はありません</div>';
   gs.forEach(g=>{
-    const rid=ktLink[g.key]||'';
+    const rid=ktRid(g.key), rpc=ktProc(g.key);
     const head='<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;'
       +'background:#f1f5f9;padding:6px 8px;border-radius:6px;margin-top:12px">'
       +'<b style="font-size:13px">'+plEsc(g.label)+'</b>'
-      +(rid?'<span style="font-size:11px;color:#166534">kintone プロジェクトNo <b>'+plEsc(rid)+'</b></span>'
+      +(rid?'<span style="font-size:11px;color:#166534">kintone プロジェクトNo <b>'+plEsc(rid)+'</b>'+(rpc?'（工程 '+plEsc(rpc)+'）':'')+'</span>'
            :'<span style="font-size:11px;color:#b91c1c">kintoneの金型が未設定</span>')
       +'<span style="margin-left:auto;display:flex;gap:6px">'
       +'<button style="font-size:11px;padding:3px 8px;cursor:pointer" onclick="plKtPick(\''+plEsc(g.key)+'\')">'
@@ -7444,16 +7453,20 @@ async function plKtPick(key){
   catch(e){ alert('さがせませんでした。\n\n'+e.message); return; }
   const list=j.list||[];
   if(!list.length){ alert('kintoneに見つかりませんでした：'+q); return; }
-  let msg='どの金型ですか。番号を入れてください。\n\n';
+  let msg='どの金型ですか。番号を入れてください。\n'
+         +'（同じ部品番号でも「工程」がちがえば別の金型です）\n\n';
   list.forEach((x,i)=>{
-    msg+=(i+1)+'. プロジェクトNo '+x.id+'　'+(x.code||'')+'　'+(x.part||'')+'\n'
-        +'　　'+(x.name||'')+'　作業明細 '+x.rows+'行'
-        +(x.hours?'／計 '+x.hours+'h':'')+(x.last?'／最後 '+x.last:'')+'\n';
+    msg+=(i+1)+'. 工程 '+(x.proc||'（空欄）')+'　プロジェクトNo '+x.id+'\n'
+        +'　　'+(x.code||'')+'　'+(x.part||'')+'　'+(x.name||'')+'\n'
+        +'　　作業明細 '+x.rows+'行'
+        +(x.hours?'／計 '+x.hours+'h':'')+(x.last?'／最後 '+x.last:'')
+        +(x.stat?'／'+x.stat:'')+'\n';
   });
   const a=prompt(msg,'1'); if(a===null)return;
   const n=parseInt(a,10);
   if(!(n>=1&&n<=list.length)){alert('番号が違います');return;}
-  ktLink[key]=String(list[n-1].id);
+  const pick=list[n-1];
+  ktLink[key]={id:String(pick.id),proc:String(pick.proc||''),code:String(pick.code||'')};
   ktLinkSave();
   plOpenKt();
 }
@@ -7462,7 +7475,7 @@ async function plKtPick(key){
 async function plKtSend(key){
   const g=ktGroups().find(x=>x.key===key);
   if(!g){alert('送る分がありません');return;}
-  const rid=ktLink[key];
+  const rid=ktRid(key);
   if(!rid){alert('先に「kintoneの金型を選ぶ」を押して、プロジェクトNoを決めてください');return;}
 
   const rows=[], ng=[];
