@@ -255,6 +255,7 @@
 })();
 </script>
 <title>金型製作原価管理システム | 橋本工業</title>
+<!-- 金型原価 v2026.12.07-1 : ★<b>材料費を「入荷予定日の範囲・材質・仕上・材料サイズ」でも絞れるようにした</b>（社長依頼）。絞り込みの帯に<b>「🔎 細かく絞る」</b>を足し、押すと下に枠が開く。入荷予定日は<b>日にちの範囲</b>（片方だけでもよい）、材質と仕上は<b>いまあるデータから作った一覧</b>、材料サイズは X(長)・Y(幅)・Z(厚) それぞれ<b>以上〜以下</b>。いくつ使っているかはボタンに数で出る。★あわせて<b>画面・集計・印刷の絞り込みを1か所にまとめた</b>。これまで印刷だけ別に書いてあり、<b>入荷予定日のつもりが仕入日で絞っていた</b>うえ、手配先の絞り込みが効いていなかった。これで画面に出ているものが、そのまま刷られる。 -->
 <!-- 金型原価 v2026.12.03-1 : <b>依頼品目リストの行を編集すると、材料管理NO.が変わってしまった</b>のを直した（2026-12-02 報告・動画あり。下2行の備考を足そうとしたら 71-T509 が 71-T517 になった）。「編集」は行をいったんリストから抜いてフォームに戻すしくみで、追加のときに<b>リストに残っている同じ金型の件数から番号を組み立て直していた</b>ため、抜いたぶんズレた番号が付いていた。→ <b>編集で読み込んだ番号は振り直さない</b>（画面で番号そのものを書き換えたときだけ変える）。あわせて<b>2回目の編集で金型NO.まで変わる</b>のも直した。品目の <code>moldNo</code> には金型NO.ではなく材料管理NO.が入っているのに、編集のときその値を金型NO.の欄へ戻していたため。<code>quoteItemMoldNo()</code> で本当の金型NO.（登録済みの金型と前方一致／無ければ 71-T501→71-T）を取り出して戻し、<b>工程番号も戻す</b>ようにした。これから追加する品目には <code>baseMoldNo</code>・<code>processNo</code> を控える。★すでに作ってある品目の番号は直らないので、ずれているものは手で直すこと。 -->
 <!-- 金型原価 v2026.11.18-1 :<b>材料見積の品目リストで 6F に▽の仕上記号が出なかった</b>のを直した（2026-11-18 社長指摘。出るのは2Fと4Fだけだった）。材料表Excelの「F」の列（どの面を仕上げるか）だけを見て▽を出していたが、<b>6Fの行はF列が空で「仕上」の列に 6F とだけ書いてある</b>ため、1つも立たなかった。→ <code>finishFaces()</code> を作り、<b>1面も立っていないときは仕上記号から決める</b>ようにした（6F→X・Y・Z／4F→X・Z／2F→Z。手入力の既定と同じ並び）。取り込むときにも、F列の数が仕上記号と合わなければ仕上記号を正として入れ直す。<b>すでに取り込んである品目も、画面を開き直せば▽が出る</b>（保存し直し不要）。依頼品目リスト・比較決定の一覧・材料依頼書の印刷・材料費への確定の4か所に同じ判定を通した。 -->
 <!-- 金型原価 v2026.11.03-1 : <b>金型NO.の候補が 71-S までしか出なかった</b>のを直した（社長指摘）。材料費・外注費・購入品費・見積依頼の「選択または入力」は、管理NO.の小さい順に並べたあと<b>先頭20件で打ち切っていた</b>ため、あとから登録した新しい金型（71-T 以降）が一覧に出てこなかった。<b>上限を300件に上げ</b>、それでも超えるときだけ末尾に「ほか○件 — 文字を打つと絞り込めます」と出す。一覧は枠の中でスクロールする。★打ち込んで絞り込めば、今までも出ていた（データは入っている）。 -->
@@ -924,7 +925,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
     <div class="logo-mark">H</div>
     <div>
       <div class="logo-text">金型製作原価管理</div>
-      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.03-1</span></div>
+      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.07-1</span></div>
     </div>
   </div>
   <div class="header-right">
@@ -1256,10 +1257,47 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
       <select class="filter-select" id="matSupplierFilter" onchange="renderMaterials()">
         <option value="">全手配先</option>
       </select>
+      <button class="btn btn-secondary btn-sm" id="matAdvBtn" onclick="matAdvToggle()" title="入荷予定日の範囲・材質・仕上・材料サイズで絞ります">🔎 細かく絞る</button>
       <button class="btn btn-primary btn-sm" onclick="openMatModal()">＋ 材料費入力</button>
       <div style="display:flex;gap:4px;margin-left:auto;">
         <button class="btn btn-primary btn-sm"   id="matViewBtn_detail"  onclick="setMatView('detail')">📋 明細</button>
         <button class="btn btn-secondary btn-sm" id="matViewBtn_summary" onclick="setMatView('summary')">📊 品番×工程×材質</button>
+      </div>
+    </div>
+    <!-- ★細かい絞り込み（2026-12-07 社長依頼）。入荷予定日の範囲・材質・仕上・材料サイズ。
+         ふだんは閉じてある。ここで絞ったものが、そのまま 集計・印刷 にも効く -->
+    <div id="matAdv" style="display:none;background:var(--bg2);border:1px solid var(--border2);border-radius:6px;padding:10px 12px;margin:-8px 0 16px">
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:12px">
+        <label style="display:flex;gap:5px;align-items:center">入荷予定日
+          <input type="date" class="form-input" id="matArrFrom" onchange="renderMaterials()" style="padding:4px 6px;font-size:12px;width:140px">
+          <span style="color:var(--text3)">〜</span>
+          <input type="date" class="form-input" id="matArrTo" onchange="renderMaterials()" style="padding:4px 6px;font-size:12px;width:140px">
+        </label>
+        <label style="display:flex;gap:5px;align-items:center">材質
+          <select class="filter-select" id="matMaterialFilter" onchange="renderMaterials()" style="width:130px"><option value="">全材質</option></select>
+        </label>
+        <label style="display:flex;gap:5px;align-items:center">仕上
+          <select class="filter-select" id="matFinishFilter" onchange="renderMaterials()" style="width:110px"><option value="">全仕上</option></select>
+        </label>
+        <button class="btn btn-secondary btn-sm" onclick="matAdvClear()">絞り込みを消す</button>
+      </div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:12px;margin-top:9px">
+        <span style="color:var(--text2)">材料サイズ（mm・空欄は指定なし）</span>
+        <label style="display:flex;gap:4px;align-items:center">X(長)
+          <input type="number" step="any" class="form-input" id="matXmin" oninput="matRe()" placeholder="以上" style="padding:4px 6px;font-size:12px;width:76px">
+          <span style="color:var(--text3)">〜</span>
+          <input type="number" step="any" class="form-input" id="matXmax" oninput="matRe()" placeholder="以下" style="padding:4px 6px;font-size:12px;width:76px">
+        </label>
+        <label style="display:flex;gap:4px;align-items:center">Y(幅)
+          <input type="number" step="any" class="form-input" id="matYmin" oninput="matRe()" placeholder="以上" style="padding:4px 6px;font-size:12px;width:76px">
+          <span style="color:var(--text3)">〜</span>
+          <input type="number" step="any" class="form-input" id="matYmax" oninput="matRe()" placeholder="以下" style="padding:4px 6px;font-size:12px;width:76px">
+        </label>
+        <label style="display:flex;gap:4px;align-items:center">Z(厚)
+          <input type="number" step="any" class="form-input" id="matZmin" oninput="matRe()" placeholder="以上" style="padding:4px 6px;font-size:12px;width:76px">
+          <span style="color:var(--text3)">〜</span>
+          <input type="number" step="any" class="form-input" id="matZmax" oninput="matRe()" placeholder="以下" style="padding:4px 6px;font-size:12px;width:76px">
+        </label>
       </div>
     </div>
     <div id="matSupplierSummary"></div>
@@ -3206,46 +3244,130 @@ function matSortCmp([ka, a], [kb, b]) {
   return matNoCmp(a, b) || (ka > kb ? 1 : ka < kb ? -1 : 0);   // 同じ日は管理NO.順
 }
 
-function renderMaterials() {
-  if (!DB.materials) DB.materials = {};
-  const search   = (document.getElementById('matSearch')?.value||'').toLowerCase();
-  const moldFil  = document.getElementById('matMoldFilter')?.value || '';
-  const dateFil  = document.getElementById('matDateFilter')?.value || '';
-  const supFil   = document.getElementById('matSupplierFilter')?.value || '';
-  const moldNos = [...new Set(Object.values(DB.materials).map(r=>r.moldNo).filter(Boolean))].sort();
-  const mSel = document.getElementById('matMoldFilter');
-  if (mSel) {
-    const cur = mSel.value;
-    mSel.innerHTML = '<option value="">全金型</option>' + moldNos.map(n=>`<option value="${n}"${n===cur?' selected':''}>${n}</option>`).join('');
-  }
-  // 入荷予定日フィルターの月一覧を動的生成
-  const matMonths = [...new Set(Object.values(DB.materials).map(r=>(r.arrivalDate||'').slice(0,7)).filter(Boolean))].sort().reverse();
-  const dSel = document.getElementById('matDateFilter');
-  if (dSel) {
-    const cur = dSel.value;
-    dSel.innerHTML = '<option value="">全日付</option><option value="nodate">入荷予定日なし</option>'
-      + matMonths.map(m=>`<option value="${m}"${m===cur?' selected':''}>${m}</option>`).join('');
-  }
-  let entries = Object.entries(DB.materials);
-  if (search) {
+// ═══════════════════════════════════════════════
+// 材料費の絞り込み（2026-12-07 社長依頼）
+//   画面・集計・印刷の3つが、必ず同じ条件を通るようにここへまとめた。
+//   ★以前は印刷だけ別に書いてあり、入荷予定日のつもりが仕入日を見ていた。
+//     手配先の絞り込みも効いていなかった。
+// ═══════════════════════════════════════════════
+function matVal(id){ const e=document.getElementById(id); return e?String(e.value||'').trim():''; }
+function matNum(id){ const v=matVal(id); if(v==='')return null; const n=parseFloat(v); return isNaN(n)?null:n; }
+
+function matFilterState(){
+  return { search:matVal('matSearch'), mold:matVal('matMoldFilter'),
+           date:matVal('matDateFilter'), sup:matVal('matSupplierFilter'),
+           from:matVal('matArrFrom'), to:matVal('matArrTo'),
+           material:matVal('matMaterialFilter'), finish:matVal('matFinishFilter'),
+           xmin:matNum('matXmin'), xmax:matNum('matXmax'),
+           ymin:matNum('matYmin'), ymax:matNum('matYmax'),
+           zmin:matNum('matZmin'), zmax:matNum('matZmax') };
+}
+
+function matFilterEntries(entries, f){
+  f = f || matFilterState();
+  const q = (f.search||'').toLowerCase();
+  if (q) {
     const _mc = {};
     const _mi = no => { if (!_mc[no]) { const m = findMoldByNo(no); _mc[no] = { p:(m?.partNo||'').toLowerCase(), n:(m?.partName||'').toLowerCase() }; } return _mc[no]; };
     entries = entries.filter(([,r]) => {
       const mi = _mi(r.moldNo);
-      return (r.partNo||'').toLowerCase().includes(search) ||
-             (r.name||'').toLowerCase().includes(search)   ||
-             (r.moldNo||'').toLowerCase().includes(search) ||
-             mi.p.includes(search) || mi.n.includes(search);
+      return (r.partNo||'').toLowerCase().includes(q) ||
+             (r.name||'').toLowerCase().includes(q)   ||
+             (r.moldNo||'').toLowerCase().includes(q) ||
+             mi.p.includes(q) || mi.n.includes(q);
     });
   }
-  if (moldFil) entries = entries.filter(([,r]) => r.moldNo === moldFil);
-  if (dateFil === 'nodate') entries = entries.filter(([,r]) => !(r.arrivalDate||'').trim());
-  else if (dateFil)         entries = entries.filter(([,r]) => (r.arrivalDate||'').startsWith(dateFil));
-  // 手配先フィルター動的生成
-  const matSups = [...new Set(Object.values(DB.materials).map(r=>r.supplier||'').filter(Boolean))].sort();
-  const sSel = document.getElementById('matSupplierFilter');
-  if (sSel) { const c=sSel.value; sSel.innerHTML='<option value="">全手配先</option>'+matSups.map(s=>`<option value="${s}"${s===c?' selected':''}>${s}</option>`).join(''); }
-  if (supFil) entries = entries.filter(([,r]) => r.supplier === supFil);
+  if (f.mold) entries = entries.filter(([,r]) => r.moldNo === f.mold);
+  if (f.date === 'nodate') entries = entries.filter(([,r]) => !(r.arrivalDate||'').trim());
+  else if (f.date)         entries = entries.filter(([,r]) => (r.arrivalDate||'').startsWith(f.date));
+  if (f.sup) entries = entries.filter(([,r]) => r.supplier === f.sup);
+  // 入荷予定日の範囲。片方だけでもよい。★入荷予定日が空の行は範囲では出ない
+  if (f.from) entries = entries.filter(([,r]) => (r.arrivalDate||'') >= f.from);
+  if (f.to)   entries = entries.filter(([,r]) => { const d=(r.arrivalDate||''); return d && d <= f.to; });
+  if (f.material) entries = entries.filter(([,r]) => (r.material||'').trim() === f.material);
+  if (f.finish)   entries = entries.filter(([,r]) => (r.finish||'').trim()   === f.finish);
+  // 材料サイズ。値の入っていない行は、その寸法で絞ったときは出さない
+  const inR = (v, lo, hi) => {
+    if (lo === null && hi === null) return true;
+    const n = parseFloat(v);
+    if (isNaN(n)) return false;
+    if (lo !== null && n < lo) return false;
+    if (hi !== null && n > hi) return false;
+    return true;
+  };
+  if (f.xmin!==null||f.xmax!==null) entries = entries.filter(([,r]) => inR(r.sizeX, f.xmin, f.xmax));
+  if (f.ymin!==null||f.ymax!==null) entries = entries.filter(([,r]) => inR(r.sizeY, f.ymin, f.ymax));
+  if (f.zmin!==null||f.zmax!==null) entries = entries.filter(([,r]) => inR(r.sizeZ, f.zmin, f.zmax));
+  return entries;
+}
+
+// 印刷の見出しに出す「いま何で絞っているか」
+function matFilterLabels(){
+  const f = matFilterState(), a = [];
+  if (f.search) a.push('検索：' + f.search);
+  if (f.mold)   a.push('金型：' + f.mold);
+  if (f.date)   a.push('入荷予定日：' + (f.date==='nodate' ? 'なし' : f.date.replace(/^(\d{4})-(\d{2})$/,'$1年$2月')));
+  if (f.sup)    a.push('手配先：' + f.sup);
+  if (f.from || f.to) a.push('入荷予定日：' + (f.from||'') + '〜' + (f.to||''));
+  if (f.material) a.push('材質：' + f.material);
+  if (f.finish)   a.push('仕上：' + f.finish);
+  const rg = (nm, lo, hi) => { if (lo===null && hi===null) return;
+    a.push(nm + '：' + (lo===null?'':lo) + '〜' + (hi===null?'':hi)); };
+  rg('X(長)', f.xmin, f.xmax); rg('Y(幅)', f.ymin, f.ymax); rg('Z(厚)', f.zmin, f.zmax);
+  return a;
+}
+
+// 細かい絞り込みを、いくつ使っているか
+function matAdvCount(){
+  const f = matFilterState();
+  return ['from','to','material','finish'].filter(k=>f[k]).length
+       + ['xmin','xmax','ymin','ymax','zmin','zmax'].filter(k=>f[k]!==null).length;
+}
+function matAdvBadge(){
+  const n = matAdvCount(), b = document.getElementById('matAdvBtn');
+  if (!b) return;
+  b.textContent = '🔎 細かく絞る' + (n ? '（' + n + '）' : '');
+  b.className = 'btn btn-sm ' + (n ? 'btn-primary' : 'btn-secondary');
+  // 絞ってあるのに枠が閉じていると、何で絞ったか分からなくなるので開けておく
+  const w = document.getElementById('matAdv');
+  if (n && w && w.style.display === 'none') w.style.display = '';
+}
+function matAdvToggle(){
+  const w = document.getElementById('matAdv'); if (!w) return;
+  w.style.display = (w.style.display === 'none') ? '' : 'none';
+}
+function matAdvClear(){
+  ['matArrFrom','matArrTo','matMaterialFilter','matFinishFilter',
+   'matXmin','matXmax','matYmin','matYmax','matZmin','matZmax']
+    .forEach(id => { const e=document.getElementById(id); if (e) e.value=''; });
+  renderMaterials();
+}
+// 数字を打っている間、打つたびに作り直さないように少し待つ
+let _matReT = null;
+function matRe(){ clearTimeout(_matReT); _matReT = setTimeout(renderMaterials, 250); }
+
+// 絞り込みの選択肢を、いまあるデータから作り直す
+function matFillSel(id, vals, allLabel, extra){
+  const sel = document.getElementById(id); if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">' + allLabel + '</option>' + (extra||'')
+    + vals.map(v => '<option value="' + v + '"' + (v===cur?' selected':'') + '>' + v + '</option>').join('');
+  if (sel.value !== cur) sel.value = cur;   // nodate などの固定の選択肢も残す
+}
+
+function renderMaterials() {
+  if (!DB.materials) DB.materials = {};
+  // 絞り込みの選択肢を、いまあるデータから作り直す
+  const _mv = Object.values(DB.materials);
+  const _uq = fn => [...new Set(_mv.map(fn).filter(v => v !== '' && v != null))];
+  matFillSel('matMoldFilter',     _uq(r=>r.moldNo||'').sort(), '全金型');
+  matFillSel('matDateFilter',     _uq(r=>(r.arrivalDate||'').slice(0,7)).sort().reverse(),
+             '全入荷予定日', '<option value="nodate">入荷予定日なし</option>');
+  matFillSel('matSupplierFilter', _uq(r=>r.supplier||'').sort(), '全手配先');
+  matFillSel('matMaterialFilter', _uq(r=>(r.material||'').trim()).sort(), '全材質');
+  matFillSel('matFinishFilter',   _uq(r=>(r.finish||'').trim()).sort(), '全仕上');
+  matAdvBadge();
+  let entries = matFilterEntries(Object.entries(DB.materials));
   entries.sort(matSortCmp);
   const total = entries.reduce((s,[,r])=>s+(r.amount||0),0);
   document.getElementById('matCount').textContent = entries.length + '件 / ¥' + fmt(total);
@@ -3887,17 +4009,10 @@ function printMaterials() {
   if (useChecked) {
     entries = checkedKeys.map(k => [k, DB.materials[k]]).filter(([,r]) => r);
   } else {
-    const search  = (document.getElementById('matSearch')?.value||'').toLowerCase();
-    const moldFil = document.getElementById('matMoldFilter')?.value || '';
-    const dateFil = document.getElementById('matDateFilter')?.value || '';
-    entries = Object.entries(DB.materials);
-    if (search)  entries = entries.filter(([,r]) =>
-      (r.partNo||'').toLowerCase().includes(search) ||
-      (r.name||'').toLowerCase().includes(search)   ||
-      (r.moldNo||'').toLowerCase().includes(search)
-    );
-    if (moldFil) entries = entries.filter(([,r]) => r.moldNo === moldFil);
-    if (dateFil) entries = entries.filter(([,r]) => (r.month||'').startsWith(dateFil));
+    // ★画面とまったく同じ絞り込みを通す（2026-12-07）。
+    //   以前はここだけ別に書いてあり、入荷予定日のつもりが仕入日を見ていた。
+    //   手配先も細かい絞り込みも効いていなかった
+    entries = matFilterEntries(Object.entries(DB.materials));
   }
   entries.sort(matSortCmp);   // 画面と同じ並びにする（選んで印刷したときも）
 
@@ -3908,15 +4023,7 @@ function printMaterials() {
   const printDate = new Date().toLocaleDateString('ja-JP', {year:'numeric',month:'2-digit',day:'2-digit'});
 
   // フィルター条件の表示テキスト生成
-  const filterParts = [];
-  const sv = document.getElementById('matSearch')?.value;
-  const mv = document.getElementById('matMoldFilter')?.value;
-  const dv = document.getElementById('matDateFilter')?.value;
-  if (!useChecked) {
-    if (sv) filterParts.push('検索：' + sv);
-    if (mv) filterParts.push('金型：' + mv);
-    if (dv) filterParts.push('日付：' + dv);
-  }
+  const filterParts = useChecked ? [] : matFilterLabels();
   const filterStr = useChecked ? '選択した ' + entries.length + ' 件' : (filterParts.length ? filterParts.join('　') : '全件') + '　' + entries.length + ' 件';
 
   const rows = entries.map(([,r]) => {
