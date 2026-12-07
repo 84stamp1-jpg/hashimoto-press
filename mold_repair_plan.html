@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.08-3 :★期限を変えたときの知らせが<b>変更先の日付に読めてしまう</b>のを直した。「⚠ 当初の期限 12/11(金) から変更　<b>12/8(火)に変更</b>」の後ろの日付は<b>変えた日（操作した日）</b>で、新しい期限ではない。12/9に変えたのに12/8と出ている、と見えるため<b>「変えた日 12/8(火)」</b>という書き方にした（新しい期限はすぐ上の「最終期限」の欄に出ている）。★定型業務の「平日はまいにち」を<b>「平日は毎日」</b>に直した。 -->
 <!-- 技術ナビ v2026.12.08-2 :★「📅 技術の予定」に<b>定型業務</b>を入れられるようにした（実績入力・朝礼など、毎日やること）。ツールバーの「🔁 定型業務」で決めておくと、<b>毎日の予定に自動で出て、負荷の数字にも入る</b>。決めるのは「やること・誰が・曜日・1日の時間・工程」。誰かをひとつも選ばなければ<b>「予定に出す人ぜんぶ」</b>になる（人が増えても直さなくて済む）。★<b>持つのは決まりごとだけ</b>で、予定のカードは毎日その場で作る（dayPlans には入れないので、日が増えても太らない）。その日の<b>時間・✓済み・この日は外す</b>だけを rt 付きで持つ（新規日程表の nk と同じ考え方）。保存先は Firebase /moldRepairPlan/routines ＝会社で一つ。★<b>kintoneへは送らない</b>（実績入力そのものはApp61の作業内容に無いため）。 -->
 <!-- 技術ナビ v2026.12.08-1 :★<b>新規日程表にキントーンの新しい金型が出てこない</b>のを直した。真因は、この画面がキントーンを<b>「🔄 キントーン取得」を押したときだけ</b>読んでいたこと（改修計画表は起動時に自動で読んでいる）。押さないかぎり、画面はFirebaseに前回入れた一覧のままになる。直したのは4つ。①<b>開いたときに1回だけ自動で取りに行く</b>（Firebaseの中身が入ったあとで読む。先に読むと上書きで消えるため。つながらないときの受けとして4秒後にも呼ぶ）。②アプリIDを各PCで入れていなくても読めるよう<b>会社共通の既定値39</b>を入れた。③入ってきた金型を<b>黄色い帯で知らせる</b>（期限がまだ無い金型は期限順の並びでいちばん下に来るため、「その行へ」ボタンと枠を付けた）。④<b>自動取得では金型を消さない</b>（キントーンで完了になった金型は、黙って塗ったガントまで捨てないよう件数だけ知らせ、消すのは手で押したときだけ）。あわせて query の limit を100→500にした（いまは54件だが越えると古いものしか来なくなる）。 -->
 <!-- 技術ナビ v2026.12.07-7 :★「kintoneへ入れる分」で、<b>からの担当・作業内容をその場で選べる</b>ようにした。日程表の作業項目ごと消えてしまった行は、担当も工程も引けないので送れなかった。作業員は社員マスタの氏名が入っている人だけ、作業内容はkintoneの実績にある7つだけを出す。選んだ値はその日の記録に持たせ、作業項目側に担当が入っていないときの控えとしても使う。 -->
@@ -918,7 +919,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.08-2</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.08-3</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -7035,7 +7036,7 @@ function rtInitFb(){
 function rtDays(r){return (r&&r.days&&r.days.length)?r.days:[1,2,3,4,5];}
 function rtDayLab(r){
   const d=rtDays(r).slice().sort();
-  if(d.join()==='1,2,3,4,5')return '平日はまいにち';
+  if(d.join()==='1,2,3,4,5')return '平日は毎日';
   return d.map(x=>RT_WJA[x]).join('・')+'曜日';
 }
 // その決まりごとをやる人（空＝予定に出す人ぜんぶ）
@@ -7291,7 +7292,7 @@ function plCard(r,ds,std){
       if(r.dl0&&r.deadline&&r.dl0!==r.deadline){
         m+='<br><span class="pl-dlch">⚠ 当初の期限 '+fmtDisp(new Date(r.dl0+'T00:00:00'))+' から変更'
           +((+r.dlN||1)>1?'（'+(+r.dlN)+'回目）':'')
-          +(r.dlAt?'　'+fmtDisp(new Date(r.dlAt+'T00:00:00'))+'に変更':'')+'</span>';
+          +(r.dlAt?'　変えた日 '+fmtDisp(new Date(r.dlAt+'T00:00:00')):'')+'</span>';
       }
       m+='<br><span style="color:#0369a1">新規日程表から</span>';
     }
@@ -7344,7 +7345,7 @@ function plCard(r,ds,std){
   if(r.dl0&&r.deadline&&r.dl0!==r.deadline){
     m+='<br><span class="pl-dlch">⚠ 当初の期限 '+fmtDisp(new Date(r.dl0+'T00:00:00'))+' から変更'
       +((+r.dlN||1)>1?'（'+(+r.dlN)+'回目）':'')
-      +(r.dlAt?'　'+fmtDisp(new Date(r.dlAt+'T00:00:00'))+'に変更':'')+'</span>';
+      +(r.dlAt?'　変えた日 '+fmtDisp(new Date(r.dlAt+'T00:00:00')):'')+'</span>';
   }
   if(r.deadline){
     const biz=plBizCount(ds,r.deadline);
