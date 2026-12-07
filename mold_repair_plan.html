@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.07-4 : ★残った✓済みの記録から担当を復元できないとき、<b>「日程表の作業項目ごと消えています」</b>と理由を分けて出すようにした（塗りだけが無いのか、作業項目の行ごと無いのかで、直し方が違うため）。 -->
 <!-- 技術ナビ v2026.12.07-3 : ★<b>「kintoneへ入れる分」で担当・作業内容が空になる</b>のを直した。新規日程表の<b>塗りが消えた（または塗り直された）</b>あとは、✓済みの記録だけが残り、担当も内容も表示できなくなっていた（`plNm` の lost 分岐が記録をそのまま出していたため）。塗りが無くても <b>nk（金型id__作業項目id）から金型と作業項目は引ける</b>ので、担当・内容・工程・期限をそこから埋めるようにした。作業項目（凡例）だけは塗りが無いと分からないので、<b>作業項目の「工程」で代える</b>。その行には〔⚠ 日程表の塗りは消えています〕と出す。★作業項目が空のときの理由を「この作業項目はkintoneにありません」ではなく<b>「作業項目が空です」</b>に分けた。 -->
 <!-- 技術ナビ v2026.12.07-2 : ★<b>kintoneの金型を選ぶときに「工程」を出す</b>ようにした。同じ部品番号で何件も出るのは、金型が<b>工程ごとに分かれている</b>ため（例 DE2-2216B-00-0390 は 工程BE=プロジェクトNo196、工程BL,PC=197）。App61の「工程」(`文字列__1行__9`)とトライ状況を候補に並べ、選んだあとも見出しに〔工程 BL,PC〕と出す。結びつけの持ち方を `{id, proc, code}` に変えた（前の形＝文字列だけ、も読める）。★書き込み用GASの<b>CB_IL02（不正なリクエストです）</b>を直した。fieldsの指定とorder byをやめ、通るクエリの形を上から順に試す。GETにContent-Typeを付けない。接続テストでトークンの有無と個数・kintoneの試し読みを出す。 -->
 <!-- 技術ナビ v2026.12.07-1 : ★<b>休日出勤の日が技術の予定から消えていた</b>のを直した（12/5(土)に塗った予定が出てこないとの指摘）。会社の休みは土日だけなので土日の列を出さない作りだったが、<b>土日でも何か入っていればその日の列を出す</b>ようにした（`plDayList`／`plHasAny`）。選んでいる日が土日でも、入っていれば寄せ直さない。★あわせて、<b>表に出ていない日に予定があると下に知らせる</b>ようにした（前の週に入れた分を見落とさないように。押すとその週へ飛ぶ。`plOutside`／`plAllDates`。日程の帯＝HEADER行は人の予定ではないので数えない）。 -->
@@ -890,7 +891,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-3</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-4</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -6880,6 +6881,8 @@ function plNm(ds){
         ext.proc=t.process||'';          // 塗り（凡例）が無いので、作業項目の工程で代える
         ext.deadline=t.deadline||'';
         ext.dl0=t.dl0||''; ext.dlN=(+t.dlN||0); ext.dlAt=t.dlAt||'';
+      }else{
+        ext.noTask=true;                 // 作業項目の行そのものが消えている
       }
     }catch(e){}
     out.push(Object.assign({src:'nm'},ext,keep[k],{lost:true,saved:true}));
@@ -7424,7 +7427,9 @@ function plOpenKt(){
         +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(nm||plName(x.p.who))+'</td>'
         +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(wk)+'</td>'
         +'<td style="padding:4px 6px">'+plEsc(x.p.what||'')
-          +(x.p.lost?'<span style="color:#b45309;font-size:11px">　⚠ 日程表の塗りは消えています</span>':'')+'</td>'
+          +(x.p.lost?'<span style="color:#b45309;font-size:11px">　⚠ '
+            +(x.p.noTask?'日程表の作業項目ごと消えています（担当も工程も分かりません）'
+                        :'日程表の塗りは消えています')+'</span>':'')+'</td>'
         +'<td style="padding:4px 6px;text-align:right;white-space:nowrap">'+plH(x.p.doneH||x.p.hours)+'h</td>'
         +'<td style="padding:4px 6px;color:#b91c1c;font-size:11px">'+plEsc(ng)+'</td>'
         +'<td style="padding:4px 6px"><button style="font-size:11px;padding:2px 8px;cursor:pointer" '
