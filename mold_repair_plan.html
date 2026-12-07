@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.07-5 : ★<b>工程のちがう金型に入ってしまう</b>のを直した。12/5の村松さんの分が、工程BL,PCのつもりで<b>工程BEのプロジェクトNoに入った</b>（候補をプロジェクトNoの新しい順で出していたため。71-CはBL,PC=197／BE=196だが、71-BはBE=195／BL,PC=194と逆で、既定の「1」がBEになっていた）。直したのは3つ。①<b>まとめる単位を「金型×工程」に変えた</b>（kintoneのApp61が工程ごとに1レコードなので、それに合わせる）。②金型を選ぶ画面で<b>同じ工程を上に出し、★を付け、既定でそれを選ぶ</b>。ちがう工程をえらんだら確認を出す。③<b>送る前の確認に工程を出す</b>。食い違っていたら★で知らせる。 -->
 <!-- 技術ナビ v2026.12.07-4 : ★残った✓済みの記録から担当を復元できないとき、<b>「日程表の作業項目ごと消えています」</b>と理由を分けて出すようにした（塗りだけが無いのか、作業項目の行ごと無いのかで、直し方が違うため）。 -->
 <!-- 技術ナビ v2026.12.07-3 : ★<b>「kintoneへ入れる分」で担当・作業内容が空になる</b>のを直した。新規日程表の<b>塗りが消えた（または塗り直された）</b>あとは、✓済みの記録だけが残り、担当も内容も表示できなくなっていた（`plNm` の lost 分岐が記録をそのまま出していたため）。塗りが無くても <b>nk（金型id__作業項目id）から金型と作業項目は引ける</b>ので、担当・内容・工程・期限をそこから埋めるようにした。作業項目（凡例）だけは塗りが無いと分からないので、<b>作業項目の「工程」で代える</b>。その行には〔⚠ 日程表の塗りは消えています〕と出す。★作業項目が空のときの理由を「この作業項目はkintoneにありません」ではなく<b>「作業項目が空です」</b>に分けた。 -->
 <!-- 技術ナビ v2026.12.07-2 : ★<b>kintoneの金型を選ぶときに「工程」を出す</b>ようにした。同じ部品番号で何件も出るのは、金型が<b>工程ごとに分かれている</b>ため（例 DE2-2216B-00-0390 は 工程BE=プロジェクトNo196、工程BL,PC=197）。App61の「工程」(`文字列__1行__9`)とトライ状況を候補に並べ、選んだあとも見出しに〔工程 BL,PC〕と出す。結びつけの持ち方を `{id, proc, code}` に変えた（前の形＝文字列だけ、も読める）。★書き込み用GASの<b>CB_IL02（不正なリクエストです）</b>を直した。fieldsの指定とorder byをやめ、通るクエリの形を上から順に試す。GETにContent-Typeを付けない。接続テストでトークンの有無と個数・kintoneの試し読みを出す。 -->
@@ -891,7 +892,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-4</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-5</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -7358,25 +7359,41 @@ function plKtWaiting(){
   return out;}
 function plKtCount(){const el=document.getElementById('plKtCnt');if(el)el.textContent=plKtWaiting().length;}
 
-// 金型のまとまりを表すキー。新規日程表の分は金型id、手で入れた分は部品番号
+// 金型のまとまりを表すキー。
+// ★kintone の App61 は「金型 × 工程」で1レコードに分かれている
+//   （例 71-B／DE2-22163-00-0390 は 工程BE=No.195、工程BL,PC=No.194）。
+//   だから技術ナビ側も、金型idだけでなく作業項目の「工程」まで込みでまとめる。
+//   そうしないと、工程のちがう作業が同じプロジェクトNoに入ってしまう。
 function ktKey(p){
-  if(p.nk)return p.nk.split('__')[0];
+  if(p.nk){
+    const mid=String(p.nk).split('__')[0];
+    const kt=String(p.kotei||'').trim();
+    return kt?(mid+'|'+kt):mid;
+  }
   const q=(p.partNo||'').trim();
   return q?('p:'+q):'';
 }
+// キーから金型idの部分だけ取り出す
+function ktKeyMold(key){ const s=String(key||''); const i=s.indexOf('|');
+  return (i>=0)?s.slice(0,i):s; }
+// キーから工程（kintoneのレコードを分けている単位）を取り出す
+function ktKeyProc(key){ const s=String(key||''); const i=s.indexOf('|');
+  return (i>=0)?s.slice(i+1):''; }
 function ktKeyLabel(key,p){
   if(key.indexOf('p:')===0)return key.slice(2);
+  const kt=ktKeyProc(key);
+  let base='';
   try{
-    const m=(typeof nmMolds!=='undefined')?nmMolds.find(x=>x.id===key):null;
-    if(m)return [m.moldNo,m.partNo,m.partName].filter(Boolean).join('　');
+    const m=(typeof nmMolds!=='undefined')?nmMolds.find(x=>x.id===ktKeyMold(key)):null;
+    if(m)base=[m.moldNo,m.partNo,m.partName].filter(Boolean).join('　');
   }catch(e){}
-  return (p&&p.what)||key;
+  if(!base)base=(p&&p.what)||ktKeyMold(key);
+  return base+(kt?'　〔工程 '+kt+'〕':'');
 }
-// kintoneをさがすときの言葉（管理ナンバーか部品番号）
 function ktKeyQuery(key){
   if(key.indexOf('p:')===0)return key.slice(2);
   try{
-    const m=(typeof nmMolds!=='undefined')?nmMolds.find(x=>x.id===key):null;
+    const m=(typeof nmMolds!=='undefined')?nmMolds.find(x=>x.id===ktKeyMold(key)):null;
     if(m)return (m.partNo||m.moldNo||'').trim();
   }catch(e){}
   return '';
@@ -7480,21 +7497,40 @@ async function plKtPick(key){
   let j;
   try{ j=await ktPost({action:'find',q:q}); }
   catch(e){ alert('さがせませんでした。\n\n'+e.message); return; }
-  const list=j.list||[];
+  let list=(j.list||[]).slice();
   if(!list.length){ alert('kintoneに見つかりませんでした：'+q); return; }
+
+  // ★この作業項目の「工程」と同じものを上に出し、既定でそれを選ぶ。
+  //   kintoneのレコードは工程ごとに分かれていて、プロジェクトNoの大小とは関係がない
+  //   （71-C は BL,PC=197／BE=196 だが、71-B は BE=195／BL,PC=194 と逆）。
+  const exp=ktKeyProc(key).trim().toUpperCase();
+  const same=x=>!!exp&&String(x.proc||'').trim().toUpperCase()===exp;
+  if(exp)list.sort((a,b)=>(same(b)?1:0)-(same(a)?1:0));
+  let def=1;
+  for(let i=0;i<list.length;i++){ if(same(list[i])){ def=i+1; break; } }
+
   let msg='どの金型ですか。番号を入れてください。\n'
-         +'（同じ部品番号でも「工程」がちがえば別の金型です）\n\n';
+    +(exp?'（技術ナビの作業項目は 工程 '+ktKeyProc(key)+'。★が同じ工程です）\n\n'
+         :'（同じ部品番号でも「工程」がちがえば別の金型です）\n\n');
   list.forEach((x,i)=>{
-    msg+=(i+1)+'. 工程 '+(x.proc||'（空欄）')+'　プロジェクトNo '+x.id+'\n'
+    msg+=(same(x)?'★ ':'　 ')+(i+1)+'. 工程 '+(x.proc||'（空欄）')+'　プロジェクトNo '+x.id+'\n'
         +'　　'+(x.code||'')+'　'+(x.part||'')+'　'+(x.name||'')+'\n'
         +'　　作業明細 '+x.rows+'行'
         +(x.hours?'／計 '+x.hours+'h':'')+(x.last?'／最後 '+x.last:'')
         +(x.stat?'／'+x.stat:'')+'\n';
   });
-  const a=prompt(msg,'1'); if(a===null)return;
+  const a=prompt(msg,String(def)); if(a===null)return;
   const n=parseInt(a,10);
   if(!(n>=1&&n<=list.length)){alert('番号が違います');return;}
   const pick=list[n-1];
+
+  // 工程がちがうときは、そのまま通さずに一度止める
+  if(exp&&!same(pick)){
+    if(!confirm('工程がちがいます。\n\n'
+      +'　技術ナビの作業項目：工程 '+ktKeyProc(key)+'\n'
+      +'　えらんだkintone　：工程 '+(pick.proc||'（空欄）')+'（プロジェクトNo '+pick.id+'）\n\n'
+      +'このまま結びつけますか？'))return;
+  }
   ktLink[key]={id:String(pick.id),proc:String(pick.proc||''),code:String(pick.code||'')};
   ktLinkSave();
   plOpenKt();
@@ -7522,9 +7558,14 @@ async function plKtSend(key){
     alert('送れる行がありません。\n\n'+(ng.join('\n')||''));
     return;
   }
+  const rpc=ktProc(key), epc=ktKeyProc(key);
   let msg='kintone ★新規物件(工程別作業実績) の\n'
-    +'プロジェクトNo '+rid+'（'+g.label+'）の作業明細に、\n'
-    +'次の'+rows.length+'行を足します。\n\n';
+    +'　プロジェクトNo '+rid+(rpc?'（工程 '+rpc+'）':'')+'\n'
+    +'　'+g.label+'\n'
+    +'の作業明細に、次の'+rows.length+'行を足します。\n\n';
+  if(epc&&rpc&&epc.trim().toUpperCase()!==rpc.trim().toUpperCase())
+    msg+='★工程がちがいます。作業項目は 工程 '+epc+' です。\n'
+        +'　入れ先をまちがえていないか、もう一度見てください。\n\n';
   rows.forEach(r=>{msg+='　'+r.date+'　'+r.who+'　'+r.work+'　'+plH(r.hours)+'h\n';});
   msg+='\n合計 '+plH(rows.reduce((a,b)=>a+b.hours,0))+'h';
   if(ng.length)msg+='\n\n★送らない分（'+ng.length+'件）\n'+ng.join('\n');
