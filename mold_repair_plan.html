@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.07-7 : ★「kintoneへ入れる分」で、<b>からの担当・作業内容をその場で選べる</b>ようにした。日程表の作業項目ごと消えてしまった行は、担当も工程も引けないので送れなかった。作業員は社員マスタの氏名が入っている人だけ、作業内容はkintoneの実績にある7つだけを出す。選んだ値はその日の記録に持たせ、作業項目側に担当が入っていないときの控えとしても使う。 -->
 <!-- 技術ナビ v2026.12.07-6 : ★カードの<b>「kintone 入力済み ✕」を押すと印をはずせる</b>ようにした。入れ先をまちがえて kintone 側で行を消したとき、技術ナビは「入力済み」のままなので送り直せなかった。押すと確認が出て、印だけはずす（<b>kintoneに入っている行はこれでは消えない</b>）。 -->
 <!-- 技術ナビ v2026.12.07-5 : ★<b>工程のちがう金型に入ってしまう</b>のを直した。12/5の村松さんの分が、工程BL,PCのつもりで<b>工程BEのプロジェクトNoに入った</b>（候補をプロジェクトNoの新しい順で出していたため。71-CはBL,PC=197／BE=196だが、71-BはBE=195／BL,PC=194と逆で、既定の「1」がBEになっていた）。直したのは3つ。①<b>まとめる単位を「金型×工程」に変えた</b>（kintoneのApp61が工程ごとに1レコードなので、それに合わせる）。②金型を選ぶ画面で<b>同じ工程を上に出し、★を付け、既定でそれを選ぶ</b>。ちがう工程をえらんだら確認を出す。③<b>送る前の確認に工程を出す</b>。食い違っていたら★で知らせる。 -->
 <!-- 技術ナビ v2026.12.07-4 : ★残った✓済みの記録から担当を復元できないとき、<b>「日程表の作業項目ごと消えています」</b>と理由を分けて出すようにした（塗りだけが無いのか、作業項目の行ごと無いのかで、直し方が違うため）。 -->
@@ -894,7 +895,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-6</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-7</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -6856,8 +6857,8 @@ function plNm(ds){
     // 作業項目＝その日に塗った凡例（工程とは別もの）
     const lg=(c.g&&c.g.lid&&typeof nmGetLegend==='function')?nmGetLegend(c.g.lid):null;
     out.push({id:(p&&p.id)||('n_'+c.nk), nk:c.nk, src:'nm', ds:ds, saved:!!p,
-      gid:'g_'+c.nk, who:plWhoKey(t.charge),
-      what:hd, proc:(lg&&lg.name)||(c.g&&c.g.label)||'',
+      gid:'g_'+c.nk, who:plWhoKey(t.charge)||((p&&p.who)||''),
+      what:hd, proc:(lg&&lg.name)||(c.g&&c.g.label)||((p&&p.proc)||''),
       naiyo:t.content||'', kotei:t.process||'',
       moldId:m.id, taskId:t.id,
       dl0:t.dl0||'', dlN:(+t.dlN||0), dlAt:t.dlAt||'',
@@ -7361,6 +7362,25 @@ function plKtWaiting(){
   return out;}
 function plKtCount(){const el=document.getElementById('plKtCnt');if(el)el.textContent=plKtWaiting().length;}
 
+// 「kintoneへ入れる分」で、からの担当・作業内容をその場で決める。
+// 日程表の作業項目が消えた行でも送れるようにするため、値はその日の記録に持たせる。
+function plKtRec(id,ds){
+  const f=plFind(id); if(f)return f.p;
+  const g=ktGroups();
+  for(const x of g)for(const r of x.rows){
+    if(r.p.id===id&&r.p.nk)return plNmRec(ds,r.p.nk,true);
+  }
+  return null;
+}
+function plKtSetWho(el){
+  const p=plKtRec(el.getAttribute('data-id'),el.getAttribute('data-ds'));
+  if(!p)return; p.who=String(el.value||''); plSave(); plOpenKt();
+}
+function plKtSetProc(el){
+  const p=plKtRec(el.getAttribute('data-id'),el.getAttribute('data-ds'));
+  if(!p)return; p.proc=String(el.value||''); plSave(); plOpenKt();
+}
+
 // 「kintone 入力済み」の印をはずして、もう一度送れるようにする。
 // ★kintone に入れた行は技術ナビからは消せない。入れ先をまちがえて kintone 側で消したときに使う。
 function plKtUnsentAsk(){
@@ -7458,13 +7478,27 @@ function plOpenKt(){
         :(ktNg(x.p.who)||(!nm?'kintoneの氏名が未設定'
           :(!wk?'作業項目が空です'
             :(KT_WORKS.indexOf(wk)<0?'この作業項目はkintoneにありません':''))));
+      // ★からのときは、その場で決められるようにする。
+      //   日程表の作業項目が消えてしまった行でも、これで送れる
+      const dat=' data-id="'+plEsc(x.p.id)+'" data-ds="'+plEsc(x.ds)+'"';
+      const whoCell=x.p.who?plEsc(nm||plName(x.p.who))
+        :'<select'+dat+' onchange="plKtSetWho(this)" style="font-size:11px">'
+          +'<option value="">（選ぶ）</option>'
+          +wAll().filter(k=>ktName(k)&&!ktNg(k))
+                 .map(k=>'<option value="'+plEsc(k)+'">'+plEsc(ktName(k))+'</option>').join('')
+          +'</select>';
+      const workCell=wk?plEsc(wk)
+        :'<select'+dat+' onchange="plKtSetProc(this)" style="font-size:11px">'
+          +'<option value="">（選ぶ）</option>'
+          +PL_PROCS_KT.map(v=>'<option value="'+plEsc(v)+'">'+plEsc(v)+'</option>').join('')
+          +'</select>';
       return '<tr style="border-bottom:1px solid #eee">'
         +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(x.ds)+'</td>'
-        +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(nm||plName(x.p.who))+'</td>'
-        +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(wk)+'</td>'
+        +'<td style="padding:4px 6px;white-space:nowrap">'+whoCell+'</td>'
+        +'<td style="padding:4px 6px;white-space:nowrap">'+workCell+'</td>'
         +'<td style="padding:4px 6px">'+plEsc(x.p.what||'')
           +(x.p.lost?'<span style="color:#b45309;font-size:11px">　⚠ '
-            +(x.p.noTask?'日程表の作業項目ごと消えています（担当も工程も分かりません）'
+            +(x.p.noTask?('日程表の作業項目ごと消えています'+((!x.p.who||!wk)?'。担当と作業内容をここで選んでください':''))
                         :'日程表の塗りは消えています')+'</span>':'')+'</td>'
         +'<td style="padding:4px 6px;text-align:right;white-space:nowrap">'+plH(x.p.doneH||x.p.hours)+'h</td>'
         +'<td style="padding:4px 6px;color:#b91c1c;font-size:11px">'+plEsc(ng)+'</td>'
