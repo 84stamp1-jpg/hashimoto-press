@@ -255,6 +255,7 @@
 })();
 </script>
 <title>金型製作原価管理システム | 橋本工業</title>
+<!-- 金型原価 v2026.12.07-5 : ★<b>材料費の検索で、言葉をいくつでも並べられるようにした</b>（社長依頼）。<b>空白・読点・セミコロン・改行</b>で区切ると、<b>そのどれかに当たる行をまとめて出す</b>（「か」で見る。「かつ」ではない）。例：<code>71-T1301 71-T1304 ライナー</code> で3つぶんが一度に出る。離れた管理NO.をいくつか選んで、そのまま印刷したいときのため。言葉が1つのときの動きはこれまでと同じ。印刷の見出しにも並べた言葉を <code>71-T1301 / 71-T1304</code> のように出す。 -->
 <!-- 金型原価 v2026.12.07-4 : ★<b>材料費の印刷で、ブラウザの印刷画面から縦・横を選べるようにした</b>（社長指摘）。-2で付けた画面上の［横］［縦］ボタンは <code>@page{size:A4 landscape}</code> を書き込む作りだったが、<b>@page に size を書くと、ブラウザの印刷画面から「レイアウト（縦／横）」と「用紙サイズ」の選びようが消えてしまう</b>。→ <b>@page は余白（6mm）だけにして、向きと用紙は印刷画面で選んでもらう</b>。画面上の縦横ボタンは外した。字の大きさは <code>@media print and (orientation:portrait)</code> で<b>縦を選んだときだけ自動で小さくする</b>（効かないブラウザ向けに紙の幅でも同じ判定を入れてある）。「仕入金額を出す」のチェックは今までどおり。 -->
 <!-- 金型原価 v2026.12.07-3 : ★<b>依頼品目リストで、チェックした行をまとめて消せるようにした</b>（社長依頼）。Excelから一括取込したあと、いらない行を<b>×で1行ずつ消すしかなかった</b>。リストの右上に<b>［🗑 チェックした行を削除（○件）］</b>を置き、押すと<b>何を消すのか（管理NO.と名称・先頭10件）を出してから</b>消す。★全部にチェックが入っているときは「リストの全部です」と出す。チェックは今までどおり「依頼書に含める」印で、<b>同じチェックを削除にも使う</b>（上の□で全解除してから、消したい行だけ入れるのが早い）。 -->
 <!-- 金型原価 v2026.12.07-2 : ★<b>材料費の印刷を作り直した</b>（社長依頼）。(1)<b>縦・横を選べる</b>ようにした。開いた画面の上に向きのボタンを置き、<b>すぐには刷らない</b>（選んでから［🖨 印刷］）。選んだ向きは次から覚えている。(2)<b>品番 ＞ 工程 でまとめ、見出しを上に置いた</b>。同じ品番・品名・工程を毎行くり返さないので字が減る。見出しには件数と重量も出す。(3)<b>仕入金額は既定で出さない</b>（出したいときだけ「仕入金額を出す」にチェック）。(4)<b>▽▽を数字の上に置いた</b>（材料依頼書と同じ見せ方）。X(長)・Y(幅)・Z(厚)を別の列に分け、F列が空でも仕上記号から▽を出す。(5)<b>余白を6mmに詰めて、そのぶん文字を大きくした</b>。 -->
@@ -928,7 +929,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
     <div class="logo-mark">H</div>
     <div>
       <div class="logo-text">金型製作原価管理</div>
-      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.07-4</span></div>
+      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.07-5</span></div>
     </div>
   </div>
   <div class="header-right">
@@ -1256,7 +1257,9 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
   <div id="page-materials" class="page">
     <div class="section-title">材料費</div>
     <div class="filter-bar">
-      <input class="search-input" type="text" placeholder="管理NO・品名で検索..." id="matSearch" oninput="renderMaterials()">
+      <input class="search-input" type="text" placeholder="管理NO・品名で検索（空白で区切るといくつでも）" id="matSearch"
+        title="空白・読点・改行で区切ると、いくつでも並べられます。どれかに当たる行をまとめて出します（例：71-T1301 71-T1304 ライナー）"
+        style="width:280px" oninput="renderMaterials()">
       <select class="filter-select" id="matMoldFilter" onchange="renderMaterials()">
         <option value="">全金型</option>
       </select>
@@ -3273,18 +3276,28 @@ function matFilterState(){
            zmin:matNum('matZmin'), zmax:matNum('matZmax') };
 }
 
+// 検索の言葉を切り分ける。★空白・読点・セミコロン・改行・タブで区切ると、
+//   いくつでも並べられる（2026-12-07 社長依頼）。例：71-T1301 71-T1304 ライナー
+//   ★打った字はそのまま返す（印刷の見出しに出すため）。小文字にするのは探すときだけ
+function matSearchWords(v){
+  return String(v||'').split(/[\s,、，;；]+/).filter(Boolean);
+}
+
 function matFilterEntries(entries, f){
   f = f || matFilterState();
-  const q = (f.search||'').toLowerCase();
-  if (q) {
+  const qs = matSearchWords(f.search).map(w => w.toLowerCase());
+  if (qs.length) {
     const _mc = {};
     const _mi = no => { if (!_mc[no]) { const m = findMoldByNo(no); _mc[no] = { p:(m?.partNo||'').toLowerCase(), n:(m?.partName||'').toLowerCase() }; } return _mc[no]; };
+    // ★どれか1つに当たればその行を出す（「か」で見る）。
+    //   いくつもの管理NO.をまとめて拾うための絞り込みなので、「かつ」では無い
     entries = entries.filter(([,r]) => {
       const mi = _mi(r.moldNo);
-      return (r.partNo||'').toLowerCase().includes(q) ||
-             (r.name||'').toLowerCase().includes(q)   ||
-             (r.moldNo||'').toLowerCase().includes(q) ||
-             mi.p.includes(q) || mi.n.includes(q);
+      return qs.some(q =>
+        (r.partNo||'').toLowerCase().includes(q) ||
+        (r.name||'').toLowerCase().includes(q)   ||
+        (r.moldNo||'').toLowerCase().includes(q) ||
+        mi.p.includes(q) || mi.n.includes(q));
     });
   }
   if (f.mold) entries = entries.filter(([,r]) => r.moldNo === f.mold);
@@ -3314,7 +3327,8 @@ function matFilterEntries(entries, f){
 // 印刷の見出しに出す「いま何で絞っているか」
 function matFilterLabels(){
   const f = matFilterState(), a = [];
-  if (f.search) a.push('検索：' + f.search);
+  const qs = matSearchWords(f.search);
+  if (qs.length) a.push('検索：' + qs.join(' / '));
   if (f.mold)   a.push('金型：' + f.mold);
   if (f.date)   a.push('入荷予定日：' + (f.date==='nodate' ? 'なし' : f.date.replace(/^(\d{4})-(\d{2})$/,'$1年$2月')));
   if (f.sup)    a.push('手配先：' + f.sup);
