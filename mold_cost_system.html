@@ -255,6 +255,7 @@
 })();
 </script>
 <title>金型製作原価管理システム | 橋本工業</title>
+<!-- 金型原価 v2026.12.07-3 : ★<b>依頼品目リストで、チェックした行をまとめて消せるようにした</b>（社長依頼）。Excelから一括取込したあと、いらない行を<b>×で1行ずつ消すしかなかった</b>。リストの右上に<b>［🗑 チェックした行を削除（○件）］</b>を置き、押すと<b>何を消すのか（管理NO.と名称・先頭10件）を出してから</b>消す。★全部にチェックが入っているときは「リストの全部です」と出す。チェックは今までどおり「依頼書に含める」印で、<b>同じチェックを削除にも使う</b>（上の□で全解除してから、消したい行だけ入れるのが早い）。 -->
 <!-- 金型原価 v2026.12.07-2 : ★<b>材料費の印刷を作り直した</b>（社長依頼）。(1)<b>縦・横を選べる</b>ようにした。開いた画面の上に向きのボタンを置き、<b>すぐには刷らない</b>（選んでから［🖨 印刷］）。選んだ向きは次から覚えている。(2)<b>品番 ＞ 工程 でまとめ、見出しを上に置いた</b>。同じ品番・品名・工程を毎行くり返さないので字が減る。見出しには件数と重量も出す。(3)<b>仕入金額は既定で出さない</b>（出したいときだけ「仕入金額を出す」にチェック）。(4)<b>▽▽を数字の上に置いた</b>（材料依頼書と同じ見せ方）。X(長)・Y(幅)・Z(厚)を別の列に分け、F列が空でも仕上記号から▽を出す。(5)<b>余白を6mmに詰めて、そのぶん文字を大きくした</b>。 -->
 <!-- 金型原価 v2026.12.07-1 : ★<b>材料費を「入荷予定日の範囲・材質・仕上・材料サイズ」でも絞れるようにした</b>（社長依頼）。絞り込みの帯に<b>「🔎 細かく絞る」</b>を足し、押すと下に枠が開く。入荷予定日は<b>日にちの範囲</b>（片方だけでもよい）、材質と仕上は<b>いまあるデータから作った一覧</b>、材料サイズは X(長)・Y(幅)・Z(厚) それぞれ<b>以上〜以下</b>。いくつ使っているかはボタンに数で出る。★あわせて<b>画面・集計・印刷の絞り込みを1か所にまとめた</b>。これまで印刷だけ別に書いてあり、<b>入荷予定日のつもりが仕入日で絞っていた</b>うえ、手配先の絞り込みが効いていなかった。これで画面に出ているものが、そのまま刷られる。 -->
 <!-- 金型原価 v2026.12.03-1 : <b>依頼品目リストの行を編集すると、材料管理NO.が変わってしまった</b>のを直した（2026-12-02 報告・動画あり。下2行の備考を足そうとしたら 71-T509 が 71-T517 になった）。「編集」は行をいったんリストから抜いてフォームに戻すしくみで、追加のときに<b>リストに残っている同じ金型の件数から番号を組み立て直していた</b>ため、抜いたぶんズレた番号が付いていた。→ <b>編集で読み込んだ番号は振り直さない</b>（画面で番号そのものを書き換えたときだけ変える）。あわせて<b>2回目の編集で金型NO.まで変わる</b>のも直した。品目の <code>moldNo</code> には金型NO.ではなく材料管理NO.が入っているのに、編集のときその値を金型NO.の欄へ戻していたため。<code>quoteItemMoldNo()</code> で本当の金型NO.（登録済みの金型と前方一致／無ければ 71-T501→71-T）を取り出して戻し、<b>工程番号も戻す</b>ようにした。これから追加する品目には <code>baseMoldNo</code>・<code>processNo</code> を控える。★すでに作ってある品目の番号は直らないので、ずれているものは手で直すこと。 -->
@@ -926,7 +927,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
     <div class="logo-mark">H</div>
     <div>
       <div class="logo-text">金型製作原価管理</div>
-      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.07-2</span></div>
+      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.07-3</span></div>
     </div>
   </div>
   <div class="header-right">
@@ -1202,6 +1203,13 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
             <div class="table-header">
               <div class="table-title">依頼品目リスト</div>
               <div class="table-count" id="quoteItemCount">0件</div>
+              <div class="table-actions">
+                <!-- ★チェックした行をまとめて消す（2026-12-07 社長依頼）。
+                     それまでは×を1行ずつ押すしかなかった -->
+                <button class="btn btn-danger btn-sm" id="qiDelBtn" style="display:none"
+                  onclick="removeCheckedQuoteItems()"
+                  title="チェックの入っている行を品目リストから消します（消す前に中身を出して確かめます）">🗑 チェックした行を削除</button>
+              </div>
             </div>
             <div id="quoteItemTable"><div class="empty"><div class="empty-icon">📋</div>品目を追加するか材料表Excelを取り込んでください</div></div>
           </div>
@@ -5737,6 +5745,33 @@ function removeQuoteItem(i) {
   renderQuoteItemTable();
 }
 
+// ★チェックの入っている行をまとめて消す（2026-12-07 社長依頼）。
+//   それまでは×を1行ずつ押すしかなく、Excelから23件取り込んだあとが大変だった。
+//   消す前に「何を消すのか」を必ず出して確かめる。全部にチェックが入っていれば、そうと言う。
+function removeCheckedQuoteItems() {
+  const pick = quoteItems.map((r, i) => ({ r: r, i: i })).filter(x => x.r.include !== false);
+  if (!pick.length) { toast('チェックの入っている行がありません', 'error'); return; }
+  const nm   = x => (x.r.itemMatNo || x.r.moldNo || '—') + '　' + (x.r.name || '');
+  const head = pick.slice(0, 10).map(x => '　' + (x.i + 1) + '. ' + nm(x)).join('\n');
+  const all  = pick.length === quoteItems.length;
+  if (!confirm('チェックの入っている ' + pick.length + ' 件を品目リストから消します。\n'
+      + (all ? '★リストの全部です（' + quoteItems.length + '件すべて消えます）。\n'
+             : '（残るのは ' + (quoteItems.length - pick.length) + ' 件）\n')
+      + '\n' + head + (pick.length > 10 ? '\n　… ほか ' + (pick.length - 10) + ' 件' : '')
+      + '\n\nよろしいですか？')) return;
+  const del = {};
+  pick.forEach(x => { del[x.i] = 1; });
+  // 編集の途中なら、戻す位置が前にずれるぶんを引く
+  if (_editingQuoteItemIndex >= 0) {
+    let shift = 0;
+    pick.forEach(x => { if (x.i < _editingQuoteItemIndex) shift++; });
+    _editingQuoteItemIndex -= shift;
+  }
+  quoteItems = quoteItems.filter((_, i) => !del[i]);
+  renderQuoteItemTable();
+  toast(pick.length + '件を消しました', 'success');
+}
+
 function clearQuoteItems() {
   if (quoteItems.length && !confirm('品目リストをクリアしますか？')) return;
   quoteItems = [];
@@ -5749,8 +5784,20 @@ function clearQuoteItems() {
   renderQuoteItemTable();
 }
 
+// 「🗑 チェックした行を削除」の出し入れと件数。品目が無いときは出さない
+function qiDelBtnSync() {
+  const b = document.getElementById('qiDelBtn');
+  if (!b) return;
+  const n = quoteItems.filter(r => r.include !== false).length;
+  b.style.display = quoteItems.length ? '' : 'none';
+  b.disabled = !n;
+  b.style.opacity = n ? '' : '0.45';
+  b.textContent = '🗑 チェックした行を削除' + (n ? '（' + n + '件）' : '');
+}
+
 function renderQuoteItemTable() {
   document.getElementById('quoteItemCount').textContent = quoteItems.length + '件';
+  qiDelBtnSync();
   if (!quoteItems.length) {
     document.getElementById('quoteItemTable').innerHTML =
       '<div class="empty"><div class="empty-icon">📋</div>品目を追加してください</div>';
@@ -5761,9 +5808,9 @@ function renderQuoteItemTable() {
   document.getElementById('quoteItemTable').innerHTML = `
     <table>
       <thead><tr>
-        <th style="width:36px;text-align:center" title="全選択/全解除">
+        <th style="width:36px;text-align:center" title="全選択／全解除。このチェックは「依頼書に含める」印で、「🗑 チェックした行を削除」でもここを見ます">
           <input type="checkbox" id="qiAllCheck" ${_allInc ? 'checked' : ''}
-            onchange="toggleAllItemInclude(this.checked)" title="全選択/全解除">
+            onchange="toggleAllItemInclude(this.checked)" title="全選択／全解除">
         </th>
         <th>No.</th>
         <th>管理NO.</th>
@@ -5793,7 +5840,7 @@ function renderQuoteItemTable() {
         const included = r.include !== false;  // デフォルトtrue
         return '<tr style="' + (included ? '' : 'opacity:0.45;') + '">' +
           '<td style="text-align:center"><input type="checkbox"' + (included ? ' checked' : '') +
-            ' onchange="toggleItemInclude(' + i + ',this.checked)" title="依頼書に含める"></td>' +
+            ' onchange="toggleItemInclude(' + i + ',this.checked)" title="依頼書に含める（「🗑 チェックした行を削除」でもここを見ます）"></td>' +
           '<td class="mono">' + (i+1) + '</td>' +
           '<td class="mono" style="' + moldStyle + '" title="' + warnTitle + '">' + (r.itemMatNo||r.moldNo||'—') + warnIcon + '</td>' +
           '<td>' + (r.name||'') + '</td>' +
