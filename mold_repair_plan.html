@@ -221,7 +221,8 @@
 })();
 </script>
 <title>技術ナビ</title>
-<!-- 技術ナビ v2026.12.07-7 : ★「kintoneへ入れる分」で、<b>からの担当・作業内容をその場で選べる</b>ようにした。日程表の作業項目ごと消えてしまった行は、担当も工程も引けないので送れなかった。作業員は社員マスタの氏名が入っている人だけ、作業内容はkintoneの実績にある7つだけを出す。選んだ値はその日の記録に持たせ、作業項目側に担当が入っていないときの控えとしても使う。 -->
+<!-- 技術ナビ v2026.12.08-1 :★<b>新規日程表にキントーンの新しい金型が出てこない</b>のを直した。真因は、この画面がキントーンを<b>「🔄 キントーン取得」を押したときだけ</b>読んでいたこと（改修計画表は起動時に自動で読んでいる）。押さないかぎり、画面はFirebaseに前回入れた一覧のままになる。直したのは4つ。①<b>開いたときに1回だけ自動で取りに行く</b>（Firebaseの中身が入ったあとで読む。先に読むと上書きで消えるため。つながらないときの受けとして4秒後にも呼ぶ）。②アプリIDを各PCで入れていなくても読めるよう<b>会社共通の既定値39</b>を入れた。③入ってきた金型を<b>黄色い帯で知らせる</b>（期限がまだ無い金型は期限順の並びでいちばん下に来るため、「その行へ」ボタンと枠を付けた）。④<b>自動取得では金型を消さない</b>（キントーンで完了になった金型は、黙って塗ったガントまで捨てないよう件数だけ知らせ、消すのは手で押したときだけ）。あわせて query の limit を100→500にした（いまは54件だが越えると古いものしか来なくなる）。 -->
+<!-- 技術ナビ v2026.12.07-7 :★「kintoneへ入れる分」で、<b>からの担当・作業内容をその場で選べる</b>ようにした。日程表の作業項目ごと消えてしまった行は、担当も工程も引けないので送れなかった。作業員は社員マスタの氏名が入っている人だけ、作業内容はkintoneの実績にある7つだけを出す。選んだ値はその日の記録に持たせ、作業項目側に担当が入っていないときの控えとしても使う。 -->
 <!-- 技術ナビ v2026.12.07-6 : ★カードの<b>「kintone 入力済み ✕」を押すと印をはずせる</b>ようにした。入れ先をまちがえて kintone 側で行を消したとき、技術ナビは「入力済み」のままなので送り直せなかった。押すと確認が出て、印だけはずす（<b>kintoneに入っている行はこれでは消えない</b>）。 -->
 <!-- 技術ナビ v2026.12.07-5 : ★<b>工程のちがう金型に入ってしまう</b>のを直した。12/5の村松さんの分が、工程BL,PCのつもりで<b>工程BEのプロジェクトNoに入った</b>（候補をプロジェクトNoの新しい順で出していたため。71-CはBL,PC=197／BE=196だが、71-BはBE=195／BL,PC=194と逆で、既定の「1」がBEになっていた）。直したのは3つ。①<b>まとめる単位を「金型×工程」に変えた</b>（kintoneのApp61が工程ごとに1レコードなので、それに合わせる）。②金型を選ぶ画面で<b>同じ工程を上に出し、★を付け、既定でそれを選ぶ</b>。ちがう工程をえらんだら確認を出す。③<b>送る前の確認に工程を出す</b>。食い違っていたら★で知らせる。 -->
 <!-- 技術ナビ v2026.12.07-4 : ★残った✓済みの記録から担当を復元できないとき、<b>「日程表の作業項目ごと消えています」</b>と理由を分けて出すようにした（塗りだけが無いのか、作業項目の行ごと無いのかで、直し方が違うため）。 -->
@@ -640,6 +641,12 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:0 1
 .nm-cfg-panel{background:#EEF4FB;border:1px solid #93c5fd;border-radius:6px;
   padding:9px 13px;margin:6px 14px;display:none}
 .nm-cfg-panel.open{display:block}
+/* 新しく入った金型の知らせ（2026-12-08） */
+.nm-newbar{background:#FFF8E1;border:1px solid #E0C879;border-left:5px solid #D9A800;
+  border-radius:6px;padding:7px 10px;margin:0 0 7px;font-size:11.5px;color:#5c4600;line-height:1.7}
+.nm-newbar b{color:#3d2f00}
+.nm-newbar-err{background:#FEF2F2;border-color:#FCA5A5;border-left-color:#DC2626;color:#991B1B}
+#nmTbody tr.nm-row-new td{box-shadow:inset 0 0 0 2px #D9A800}
 .nm-cfg-panel h4{font-size:11px;color:#1e40af;margin-bottom:7px;font-weight:700}
 .nm-cfg-row{display:flex;gap:7px;flex-wrap:wrap;align-items:flex-end}
 .nm-cfg-field{display:flex;flex-direction:column;gap:2px}
@@ -895,7 +902,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-7</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.08-1</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -1148,6 +1155,9 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
     <span id="nmSyncStatus" style="font-size:10px;margin-left:8px;font-weight:600"></span>
     <span style="font-size:9px;color:var(--text3);margin-left:8px">ドラッグ=範囲バー入力　ダブルクリック=メモ　💛=メモあり</span>
   </div>
+
+  <!-- 新しく入った金型の知らせ（2026-12-08） -->
+  <div class="nm-newbar" id="nmNewBar" style="display:none"></div>
 
   <!-- キントーン設定 -->
   <div class="nm-cfg-panel" id="nmCfgPanel">
@@ -5574,6 +5584,9 @@ const NM_KEY_MOLDS='nm_molds_v3';
 const NM_KEY_GANTT='nm_gantt_v3';
 const NM_KEY_NOTE='nm_note_v3';
 const NM_KEY_CFG  ='nm_cfg_v2';
+// ★新規製作金型のキントーンのアプリID（会社共通の既定値）。
+//   各PCで「⚙ キントーン設定」を入れていなくても取りに行けるようにする（2026-12-08）
+const NM_KT_APP_DEFAULT='39';
 const NM_KEY_LGMAST='nm_legend_master_v2';
 const NM_KEY_CMAST ='nm_charge_master';
 const NM_KEY_IMGS  ='nm_images';
@@ -5662,6 +5675,10 @@ function nmInit(){
   nmInitDragListeners(); // ドラッグ並び替えリスナー（1回のみ）
   // Firebase接続（初期表示後に同期）
   nmInitFirebase();
+  // ★開いたときに1回だけキントーンを取りに行く（2026-12-08）。
+  //   Firebaseの受信が先に来るので、そこで呼ぶのが本筋。
+  //   Firebaseにまだ何も無い・つながらない場合の受けとして4秒後にも呼ぶ（nmKtAutoDoneで二重に走らない）
+  setTimeout(nmKtAutoSync,4000);
 }
 
 function nmSave(){
@@ -5736,6 +5753,8 @@ function nmInitFirebase(){
           if(pp&&pp.classList.contains('active')&&typeof plRender==='function'&&plStart)plRender();}catch(e){}
       nmSetSyncStatus('saved');
       console.log('NM Firebase同期受信 from',data.sid);
+      // ★Firebaseの中身が入ったあとでキントーンを読む（先に読むと上書きで消えるため・2026-12-08）
+      nmKtAutoSync();
     });
     console.log('NM Firebase接続OK セッション:',NM_SESSION_ID);
   }catch(e){console.log('NM Firebase初期化失敗:',e);}
@@ -5888,21 +5907,76 @@ function nmToggleAllCompleted(){
 }
 
 // ----- キントーン取得 -----
-function nmLoadKintone(){
+/* ★2026-12-08 「キントーンの新しいものが出てこない」件
+   いちばんの原因は、この画面がキントーンを**ボタンを押したときだけ**読んでいたこと
+   （改修計画表は起動時に loadKintone() を呼んでいるのに、新規日程表は呼んでいなかった）。
+   開いた時に1回だけ自動で取りに行くようにして、入ってきた金型を帯で知らせる。 */
+let nmNewIds=new Set();     // 今回あたらしく入ってきた金型のid
+let nmKtAutoDone=false;     // 自動取得は1回だけ
+function nmKtAutoSync(){
+  if(nmKtAutoDone)return;
+  nmKtAutoDone=true;
+  try{nmLoadKintone(true);}catch(e){console.log('NM 自動取得に失敗:',e);}
+}
+// 新しく入った金型の知らせ（ツールバーの下の帯）
+function nmNewBar(o){
+  const el=document.getElementById('nmNewBar');
+  if(!el)return;
+  if(o&&o.err){
+    el.style.display='';el.className='nm-newbar nm-newbar-err';
+    el.innerHTML='⚠ '+nmEsc(o.err);
+    return;
+  }
+  const added=(o&&o.added)||[];
+  const gone=(o&&o.gone)||0;
+  if(!added.length&&!gone){el.style.display='none';el.innerHTML='';return;}
+  const parts=[];
+  if(added.length){
+    parts.push('★キントーンから<b>'+added.length+'件</b>の金型が入りました：<b>'
+      +added.map(a=>nmEsc(a.no)).join('　')+'</b>'
+      +'<span style="color:#7a5c00">（期限をまだ入れていないので、一覧の<b>いちばん下</b>にあります）</span>'
+      +' <button class="btn btn-primary btn-sm" onclick="nmJumpNew()">その行へ</button>');
+  }
+  if(gone){
+    parts.push('キントーンで<b>完了</b>になった金型が'+gone+'件あります。'
+      +'一覧から外すときは「🔄 キントーン取得」を押してください（<b>塗ったガントも消えます</b>）。');
+  }
+  el.style.display='';el.className='nm-newbar';
+  el.innerHTML=parts.join('<span style="margin:0 10px;color:#c9b887">|</span>')
+    +' <span style="cursor:pointer;color:#8a6d00;font-weight:700;margin-left:8px" onclick="nmNewBar(null)" title="閉じる">✕</span>';
+}
+function nmJumpNew(){
+  if(!nmNewIds.size)return;
+  const id=[...nmNewIds][0];
+  const tr=document.querySelector('#nmTbody tr[data-mold-id="'+id+'"]');
+  if(!tr)return;
+  tr.scrollIntoView({block:'center',behavior:'smooth'});
+}
+function nmLoadKintone(auto){
   const cfg=JSON.parse(localStorage.getItem(NM_KEY_CFG)||'{}');
-  if(!cfg.app){nmSetStatus('⚠ アプリIDを入力してください');document.getElementById('nmCfgPanel').classList.add('open');return;}
+  const ktApp=(cfg.app||'').trim()||NM_KT_APP_DEFAULT;
+  if(!ktApp){
+    if(auto)return;
+    nmSetStatus('⚠ アプリIDを入力してください');document.getElementById('nmCfgPanel').classList.add('open');return;
+  }
   nmSetStatus('🔄 キントーン取得中...');
   const cbName='nmKtCb_'+Date.now();
-  const q=encodeURIComponent('order by $id asc limit 100');
-  const url=`${GAS_URL}?app=${encodeURIComponent(cfg.app)}&query=${q}&callback=${cbName}`;
-  const timer=setTimeout(()=>{cleanup();nmSetStatus('❌ タイムアウト（KT_TOKEN_'+cfg.app+'を確認）');},15000);
+  const q=encodeURIComponent('order by $id asc limit 500');
+  const url=`${GAS_URL}?app=${encodeURIComponent(ktApp)}&query=${q}&callback=${cbName}`;
+  const timer=setTimeout(()=>{
+    cleanup();
+    nmSetStatus('❌ タイムアウト（KT_TOKEN_'+ktApp+'を確認）');
+    nmNewBar({err:'キントーンにつながりませんでした（タイムアウト）。もう一度「🔄 キントーン取得」を押してください。'});
+  },15000);
   function cleanup(){clearTimeout(timer);delete window[cbName];const s=document.getElementById('nm_jsonp_script');if(s)s.remove();}
   window[cbName]=function(data){
     cleanup();
-    if(data.error){nmSetStatus('❌ キントーンエラー: '+data.error);return;}
-    if(!data.records){nmSetStatus('❌ レスポンス形式エラー');return;}
+    if(data.error){nmSetStatus('❌ キントーンエラー: '+data.error);nmNewBar({err:'キントーンのエラー：'+data.error});return;}
+    if(!data.records){nmSetStatus('❌ レスポンス形式エラー');nmNewBar({err:'キントーンの返事の形が違います。'});return;}
     let added=0,updated=0,skipped=0,removed=0;
     const receivedIds=new Set();
+    const addedNew=[];
+    const before=JSON.stringify(nmMolds);   // 中身が変わらなければFirebaseへ送らない（転送量を増やさないため）
     data.records.forEach(rec=>{
       // 完了フィルタ: チェックボックスに「完了」があればスキップ
       const cbVal=rec['チェックボックス']?.value||[];
@@ -5924,24 +5998,32 @@ function nmLoadKintone(){
         updated++;
       }else{
         nmMolds.push({...md,eventNote:'',tasks:nmMakeTasks(estProc),showCompleted:true});
-        added++;
+        added++; addedNew.push({id,no:md.moldNo||md.partNo||'（番号なし）'});
       }
     });
-    // kintone由来で今回取得されなかった金型（完了済み等）のデータを削除
-    nmMolds.filter(m=>m.src==='kintone'&&!receivedIds.has(m.id)).forEach(m=>{
-      (m.tasks||[]).forEach(t=>{
+    // kintone由来で今回取得されなかった金型（完了済み等）
+    const gone=nmMolds.filter(m=>m.src==='kintone'&&!receivedIds.has(m.id));
+    if(auto){
+      // ★自動取得では消さない（塗ったガントを黙って捨てないため）。件数だけ知らせる
+      removed=0;
+    }else{
+      gone.forEach(m=>{
         Object.keys(nmGantt).filter(k=>k.startsWith(m.id+'__')).forEach(k=>delete nmGantt[k]);
         Object.keys(nmNote).filter(k=>k.startsWith(m.id+'__')).forEach(k=>delete nmNote[k]);
+        delete nmImages[m.id];
+        removed++;
       });
-      delete nmImages[m.id];
-      removed++;
-    });
-    nmMolds=nmMolds.filter(m=>m.src!=='kintone'||receivedIds.has(m.id));
-    nmSave();nmRender();
+      nmMolds=nmMolds.filter(m=>m.src!=='kintone'||receivedIds.has(m.id));
+    }
+    nmNewIds=new Set(addedNew.map(a=>a.id));
+    if(JSON.stringify(nmMolds)!==before)nmSave();
+    nmRender();
     nmSetStatus(`✅ ${data.records.length}件取得（+${added} 更新${updated} 完了スキップ${skipped} 削除${removed}） ${new Date().toLocaleTimeString()}`);
+    nmNewBar({added:addedNew,gone:auto?gone.length:0,auto:!!auto});
   };
   const script=document.createElement('script');script.id='nm_jsonp_script';script.src=url;
-  script.onerror=()=>{cleanup();nmSetStatus('❌ GAS接続エラー');};
+  script.onerror=()=>{cleanup();nmSetStatus('❌ GAS接続エラー');
+    nmNewBar({err:'キントーンの中継（GAS）につながりませんでした。社内のネットにつながっているか確かめてください。'});};
   document.head.appendChild(script);
 }
 
@@ -6078,6 +6160,7 @@ function nmBuildTbody(){
     // ===== 製品ヘッダー行 =====
     const htr=document.createElement('tr');
     htr.dataset.moldId=mold.id;
+    if(nmNewIds.has(mold.id))htr.classList.add('nm-row-new'); // 今回入ってきた金型に枠（2026-12-08）
 
     // Col1: No (rowspan all) ＋ ドラッグハンドル ＋ 👁 ✕
     const tdNo=document.createElement('td');tdNo.rowSpan=totalRows;
