@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.07-6 : ★カードの<b>「kintone 入力済み ✕」を押すと印をはずせる</b>ようにした。入れ先をまちがえて kintone 側で行を消したとき、技術ナビは「入力済み」のままなので送り直せなかった。押すと確認が出て、印だけはずす（<b>kintoneに入っている行はこれでは消えない</b>）。 -->
 <!-- 技術ナビ v2026.12.07-5 : ★<b>工程のちがう金型に入ってしまう</b>のを直した。12/5の村松さんの分が、工程BL,PCのつもりで<b>工程BEのプロジェクトNoに入った</b>（候補をプロジェクトNoの新しい順で出していたため。71-CはBL,PC=197／BE=196だが、71-BはBE=195／BL,PC=194と逆で、既定の「1」がBEになっていた）。直したのは3つ。①<b>まとめる単位を「金型×工程」に変えた</b>（kintoneのApp61が工程ごとに1レコードなので、それに合わせる）。②金型を選ぶ画面で<b>同じ工程を上に出し、★を付け、既定でそれを選ぶ</b>。ちがう工程をえらんだら確認を出す。③<b>送る前の確認に工程を出す</b>。食い違っていたら★で知らせる。 -->
 <!-- 技術ナビ v2026.12.07-4 : ★残った✓済みの記録から担当を復元できないとき、<b>「日程表の作業項目ごと消えています」</b>と理由を分けて出すようにした（塗りだけが無いのか、作業項目の行ごと無いのかで、直し方が違うため）。 -->
 <!-- 技術ナビ v2026.12.07-3 : ★<b>「kintoneへ入れる分」で担当・作業内容が空になる</b>のを直した。新規日程表の<b>塗りが消えた（または塗り直された）</b>あとは、✓済みの記録だけが残り、担当も内容も表示できなくなっていた（`plNm` の lost 分岐が記録をそのまま出していたため）。塗りが無くても <b>nk（金型id__作業項目id）から金型と作業項目は引ける</b>ので、担当・内容・工程・期限をそこから埋めるようにした。作業項目（凡例）だけは塗りが無いと分からないので、<b>作業項目の「工程」で代える</b>。その行には〔⚠ 日程表の塗りは消えています〕と出す。★作業項目が空のときの理由を「この作業項目はkintoneにありません」ではなく<b>「作業項目が空です」</b>に分けた。 -->
@@ -876,6 +877,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 .pl-card.nm.done{background:#dcfce7;border-left-color:#22c55e}
 .pl-nohr{color:#0369a1;font-weight:700}
 .pl-lost{color:#b91c1c;font-weight:700}
+.pl-unsent{color:#166534;cursor:pointer;text-decoration:underline dotted}
 .pl-acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
 .pl-acts button{font-size:11px;padding:2px 8px;border-radius:4px;border:1px solid var(--border);
   background:var(--panel2);cursor:pointer;font-family:inherit}
@@ -892,7 +894,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-5</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.07-6</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -7093,7 +7095,7 @@ function plCard(r,ds,std){
       m+='<br><span style="color:#0369a1">新規日程表から</span>';
     }
     if(r.done)m+='<br><b style="color:#166534">✓ 済み '+plH(r.doneH||r.hours)+'h</b>'
-      +(r.ktSent?'　kintone 入力済み':'　<span style="color:#b45309">kintone 未入力</span>');
+      +(r.ktSent?'　<span class="pl-unsent" title="押すと印をはずして、もう一度送れます" onclick="plKtUnsentNm(\''+ds+'\',\''+r.nk+'\')">kintone 入力済み ✕</span>':'　<span style="color:#b45309">kintone 未入力</span>');
     let a='<div class="pl-acts">';
     const q='\''+ds+'\',\''+r.nk+'\'';
     if(!r.lost){
@@ -7134,7 +7136,7 @@ function plCard(r,ds,std){
   }
   if(r.note)m+='<br>'+plEsc(r.note);
   if(r.done)m+='<br><b style="color:#166534">✓ 済み '+plH(r.doneH||r.hours)+'h</b>'
-    +(r.ktSent?'　kintone 入力済み':'　<span style="color:#b45309">kintone 未入力</span>');
+    +(r.ktSent?'　<span class="pl-unsent" title="押すと印をはずして、もう一度送れます" onclick="plKtUnsent(\''+r.id+'\')">kintone 入力済み ✕</span>':'　<span style="color:#b45309">kintone 未入力</span>');
   let a='<div class="pl-acts">';
   if(!r.done)a+='<button onclick="plDone(\''+r.id+'\')">✓ 済み</button>';
   else a+='<button onclick="plUndone(\''+r.id+'\')">済みを戻す</button>';
@@ -7358,6 +7360,23 @@ function plKtWaiting(){
     if(p.done&&!p.ktSent)out.push({ds:ds,p:p});});});
   return out;}
 function plKtCount(){const el=document.getElementById('plKtCnt');if(el)el.textContent=plKtWaiting().length;}
+
+// 「kintone 入力済み」の印をはずして、もう一度送れるようにする。
+// ★kintone に入れた行は技術ナビからは消せない。入れ先をまちがえて kintone 側で消したときに使う。
+function plKtUnsentAsk(){
+  return confirm('「kintone 入力済み」の印をはずして、もう一度送れるようにします。\n\n'
+    +'★kintone に入っている行は、これでは消えません。\n'
+    +'　入れ先をまちがえて kintone 側で消したときに使ってください。\n\n'
+    +'よろしいですか？');
+}
+function plKtUnsentNm(ds,nk){
+  if(!plKtUnsentAsk())return;
+  const p=plNmRec(ds,nk,true); p.ktSent=false; plSave();
+}
+function plKtUnsent(id){
+  if(!plKtUnsentAsk())return;
+  const f=plFind(id); if(f){f.p.ktSent=false; plSave();}
+}
 
 // 金型のまとまりを表すキー。
 // ★kintone の App61 は「金型 × 工程」で1レコードに分かれている
