@@ -255,6 +255,7 @@
 })();
 </script>
 <title>金型製作原価管理システム | 橋本工業</title>
+<!-- 金型原価 v2026.12.07-2 : ★<b>材料費の印刷を作り直した</b>（社長依頼）。(1)<b>縦・横を選べる</b>ようにした。開いた画面の上に向きのボタンを置き、<b>すぐには刷らない</b>（選んでから［🖨 印刷］）。選んだ向きは次から覚えている。(2)<b>品番 ＞ 工程 でまとめ、見出しを上に置いた</b>。同じ品番・品名・工程を毎行くり返さないので字が減る。見出しには件数と重量も出す。(3)<b>仕入金額は既定で出さない</b>（出したいときだけ「仕入金額を出す」にチェック）。(4)<b>▽▽を数字の上に置いた</b>（材料依頼書と同じ見せ方）。X(長)・Y(幅)・Z(厚)を別の列に分け、F列が空でも仕上記号から▽を出す。(5)<b>余白を6mmに詰めて、そのぶん文字を大きくした</b>。 -->
 <!-- 金型原価 v2026.12.07-1 : ★<b>材料費を「入荷予定日の範囲・材質・仕上・材料サイズ」でも絞れるようにした</b>（社長依頼）。絞り込みの帯に<b>「🔎 細かく絞る」</b>を足し、押すと下に枠が開く。入荷予定日は<b>日にちの範囲</b>（片方だけでもよい）、材質と仕上は<b>いまあるデータから作った一覧</b>、材料サイズは X(長)・Y(幅)・Z(厚) それぞれ<b>以上〜以下</b>。いくつ使っているかはボタンに数で出る。★あわせて<b>画面・集計・印刷の絞り込みを1か所にまとめた</b>。これまで印刷だけ別に書いてあり、<b>入荷予定日のつもりが仕入日で絞っていた</b>うえ、手配先の絞り込みが効いていなかった。これで画面に出ているものが、そのまま刷られる。 -->
 <!-- 金型原価 v2026.12.03-1 : <b>依頼品目リストの行を編集すると、材料管理NO.が変わってしまった</b>のを直した（2026-12-02 報告・動画あり。下2行の備考を足そうとしたら 71-T509 が 71-T517 になった）。「編集」は行をいったんリストから抜いてフォームに戻すしくみで、追加のときに<b>リストに残っている同じ金型の件数から番号を組み立て直していた</b>ため、抜いたぶんズレた番号が付いていた。→ <b>編集で読み込んだ番号は振り直さない</b>（画面で番号そのものを書き換えたときだけ変える）。あわせて<b>2回目の編集で金型NO.まで変わる</b>のも直した。品目の <code>moldNo</code> には金型NO.ではなく材料管理NO.が入っているのに、編集のときその値を金型NO.の欄へ戻していたため。<code>quoteItemMoldNo()</code> で本当の金型NO.（登録済みの金型と前方一致／無ければ 71-T501→71-T）を取り出して戻し、<b>工程番号も戻す</b>ようにした。これから追加する品目には <code>baseMoldNo</code>・<code>processNo</code> を控える。★すでに作ってある品目の番号は直らないので、ずれているものは手で直すこと。 -->
 <!-- 金型原価 v2026.11.18-1 :<b>材料見積の品目リストで 6F に▽の仕上記号が出なかった</b>のを直した（2026-11-18 社長指摘。出るのは2Fと4Fだけだった）。材料表Excelの「F」の列（どの面を仕上げるか）だけを見て▽を出していたが、<b>6Fの行はF列が空で「仕上」の列に 6F とだけ書いてある</b>ため、1つも立たなかった。→ <code>finishFaces()</code> を作り、<b>1面も立っていないときは仕上記号から決める</b>ようにした（6F→X・Y・Z／4F→X・Z／2F→Z。手入力の既定と同じ並び）。取り込むときにも、F列の数が仕上記号と合わなければ仕上記号を正として入れ直す。<b>すでに取り込んである品目も、画面を開き直せば▽が出る</b>（保存し直し不要）。依頼品目リスト・比較決定の一覧・材料依頼書の印刷・材料費への確定の4か所に同じ判定を通した。 -->
@@ -925,7 +926,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
     <div class="logo-mark">H</div>
     <div>
       <div class="logo-text">金型製作原価管理</div>
-      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.07-1</span></div>
+      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.07-2</span></div>
     </div>
   </div>
   <div class="header-right">
@@ -4000,130 +4001,198 @@ function numFmt1(n) {
   return (Math.round(n * 10) / 10).toLocaleString('ja-JP', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
+// ═══════════════════════════════════════════════
+// 材料費の印刷（2026-12-07 作り直し・社長依頼）
+//   ・縦／横を選べる。開いた画面の上のボタンで選んでから刷る（すぐには刷らない）
+//   ・品番 ＞ 工程 でまとめ、見出しを上に置く（同じ品番・品名・工程を毎行くり返さない）
+//   ・仕入金額は既定で出さない。出したいときだけチェック
+//   ・▽▽は数字の上。材料依頼書と同じ見せ方（F列が空でも仕上記号から出す）
+//   ・余白は6mm。そのぶん文字を大きく
+// ═══════════════════════════════════════════════
 function printMaterials() {
   // チェックされた行を優先、なければ現在の絞り込み結果を全件
   const checkedKeys = [...document.querySelectorAll('.mat-check:checked')].map(cb => cb.dataset.key);
   const useChecked = checkedKeys.length > 0;
-
-  let entries;
-  if (useChecked) {
-    entries = checkedKeys.map(k => [k, DB.materials[k]]).filter(([,r]) => r);
-  } else {
-    // ★画面とまったく同じ絞り込みを通す（2026-12-07）。
-    //   以前はここだけ別に書いてあり、入荷予定日のつもりが仕入日を見ていた。
-    //   手配先も細かい絞り込みも効いていなかった
-    entries = matFilterEntries(Object.entries(DB.materials));
-  }
-  entries.sort(matSortCmp);   // 画面と同じ並びにする（選んで印刷したときも）
-
+  const entries = useChecked
+    ? checkedKeys.map(k => [k, DB.materials[k]]).filter(([,r]) => r)
+    : matFilterEntries(Object.entries(DB.materials));
   if (!entries.length) { alert('印刷するデータがありません'); return; }
 
+  const esc  = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const fmtN = n => n ? Number(n).toLocaleString('ja-JP') : '0';
-  const totalAmt = entries.reduce((s,[,r]) => s + (r.amount||0), 0);
+  const num  = v => String(v == null ? '' : v).replace(/\.00$/,'');
   const printDate = new Date().toLocaleDateString('ja-JP', {year:'numeric',month:'2-digit',day:'2-digit'});
+  const labels = useChecked ? ['選択した ' + entries.length + ' 件'] : matFilterLabels();
+  const filterStr = (labels.length ? labels.join('　') : '全件')
+                  + (useChecked ? '' : '　' + entries.length + ' 件');
 
-  // フィルター条件の表示テキスト生成
-  const filterParts = useChecked ? [] : matFilterLabels();
-  const filterStr = useChecked ? '選択した ' + entries.length + ' 件' : (filterParts.length ? filterParts.join('　') : '全件') + '　' + entries.length + ' 件';
+  // ── 品番 ＞ 工程 でまとめる（画面の集計と同じ分け方）──
+  const G = {};
+  entries.forEach(([k, r]) => {
+    const mold = findMoldByNo(r.moldNo) || findMoldByMatNo(r.partNo || '');
+    const pNo  = mold?.partNo || r.moldNo || '（品番なし）';
+    const p    = matProcessOf(r);
+    const g = G[pNo + '\u0001' + p.key] || (G[pNo + '\u0001' + p.key] =
+      { pNo: pNo, pNm: mold?.partName || '', proc: p.label, psort: p.sort, rows: [] });
+    g.rows.push([k, r]);
+  });
+  const list = Object.values(G).sort((a, b) =>
+    (a.pNo < b.pNo ? -1 : a.pNo > b.pNo ? 1 : 0) || (a.psort - b.psort) ||
+    (a.proc < b.proc ? -1 : a.proc > b.proc ? 1 : 0));
 
-  const rows = entries.map(([,r]) => {
-    // 品番・品名は金型マスタから取得
-    const mold     = findMoldByNo(r.moldNo);
-    const partNo   = mold?.partNo   || '';
-    const partName = mold?.partName || '';
-
-    // サイズ（▽マーク付き）
-    const fmtSz = (val, flag) => {
-      const v = String(val||'').replace(/\.00$/,'');
-      if (!v) return '';
-      return (flag === true ? '▽▽' : '') + v;
-    };
-    const sx = fmtSz(r.sizeX, r.fX);
-    const sy = fmtSz(r.sizeY, r.fY);
-    const sz = fmtSz(r.sizeZ, r.fZ);
-    const sizeStr = [sx,sy,sz].filter(Boolean).join(' × ') || '—';
-
-    // 重量計算
-    const manualKg = r.weight ? parseFloat(r.weight) : null;
-    let weightStr = '—';
-    if (manualKg) {
-      weightStr = (manualKg * (parseFloat(r.qty)||1)).toFixed(1) + ' kg';
-    } else {
-      const w = calcWeight(r.sizeX, r.sizeY, r.sizeZ, r.material, r.qty);
-      if (w) weightStr = (w.total || w.unit * (parseFloat(r.qty)||1)).toFixed(1) + ' kg';
-    }
-
-    return `<tr>
-      <td>${r.confirmedAt||'—'}</td>
-      <td class="mono bold accent">${r.partNo||r.moldNo||''}${(() => {
-        const p = matProcessOf(r);
-        return p.key === 'Z' ? '' : '<div class="small2">' + p.label + '</div>';
-      })()}</td>
-      <td><div class="mono bold accent">${partNo}</div>${partName ? '<div class="small2">' + partName + '</div>' : ''}${r.name ? '<div class="small2">' + r.name + '</div>' : ''}</td>
-      <td class="mono">${r.material||''}</td>
-      <td class="mono">${sizeStr}</td>
-      <td class="center">${r.finish||'—'}</td>
-      <td class="center">${r.qty||1}</td>
-      <td class="right mono">${weightStr}</td>
-      <td class="right mono bold">¥${fmtN(r.amount)}</td>
-      <td>${r.arrivalDate||'—'}</td>
-      <td class="small">${r.supplier||''}</td>
-      <td class="small">${r.note||''}</td>
-    </tr>`;
+  let totKg = 0, totYen = 0;
+  const blocks = list.map(g => {
+    g.rows.sort(matSortCmp);
+    let kg = 0, yen = 0;
+    const trs = g.rows.map(([,r]) => {
+      const ff = finishFaces(r);        // ★F列が空でも仕上記号から▽を出す
+      const w  = matWeightKg(r);
+      kg += w; yen += (r.amount || 0);
+      // ▽▽は数字の上（材料依頼書と同じ）。印がない寸法は、高さだけ空けて数字の位置をそろえる
+      const sz = (v, f) => {
+        const n = num(v);
+        if (!n) return '<span class="dim">—</span>';
+        return (f ? '<div class="mk">▽▽</div>' : '<div class="mksp"></div>')
+             + '<div class="szv">' + esc(n) + '</div>';
+      };
+      return '<tr>'
+        + '<td class="c dt">' + esc(r.confirmedAt || '—') + '</td>'
+        + '<td class="mono b nw">' + esc(r.partNo || r.moldNo || '') + '</td>'
+        + '<td>' + esc(r.name || '') + '</td>'
+        + '<td class="mono nw">' + esc(r.material || '') + '</td>'
+        + '<td class="sz">' + sz(r.sizeX, ff.fX) + '</td>'
+        + '<td class="sz">' + sz(r.sizeY, ff.fY) + '</td>'
+        + '<td class="sz">' + sz(r.sizeZ, ff.fZ) + '</td>'
+        + '<td class="c nw">' + esc(finishLabel(r.finish)) + '</td>'
+        + '<td class="c">' + esc(r.qty || 1) + '</td>'
+        + '<td class="r mono nw">' + kgFmt(w) + '</td>'
+        + '<td class="c dt">' + esc(r.arrivalDate || '—') + '</td>'
+        + '<td class="sm">' + esc(r.supplier || '') + '</td>'
+        + '<td class="sm">' + esc(r.note || '') + '</td>'
+        + '<td class="r mono nw yen">¥' + fmtN(r.amount) + '</td>'
+        + '</tr>';
+    }).join('');
+    totKg += kg; totYen += yen;
+    return '<div class="grp">'
+      + '<div class="ghd">'
+      +   '<span class="gp">' + esc(g.pNo) + '</span>'
+      +   (g.pNm ? '<span class="gn">' + esc(g.pNm) + '</span>' : '')
+      +   '<span class="gw">' + esc(g.proc) + '</span>'
+      +   '<span class="gc">' + g.rows.length + '件　' + kgFmt(kg) + ' kg'
+      +     '<span class="yen">　¥' + fmtN(yen) + '</span></span>'
+      + '</div>'
+      + '<table><thead><tr>'
+      +   '<th class="c">発注日</th><th>管理NO.</th><th>名称</th><th>材質</th>'
+      +   '<th class="c">X(長)</th><th class="c">Y(幅)</th><th class="c">Z(厚)</th>'
+      +   '<th class="c">仕上</th><th class="c">数</th><th class="r">重量</th>'
+      +   '<th class="c">入荷予定日</th><th>手配先</th><th>備考</th>'
+      +   '<th class="r yen">仕入金額</th>'
+      + '</tr></thead><tbody>' + trs + '</tbody></table></div>';
   }).join('');
 
-  const win = window.open('', '_blank', 'width=1100,height=750');
+  // 前に選んだ向き・金額の出し方を覚えている
+  let ori0 = 'landscape', yen0 = false;
+  try {
+    if (localStorage.getItem('matPrintOri') === 'portrait') ori0 = 'portrait';
+    yen0 = localStorage.getItem('matPrintYen') === '1';
+  } catch (e) {}
+
+  const win = window.open('', '_blank', 'width=1150,height=800');
+  if (!win) { alert('印刷の画面を開けませんでした。ブラウザのポップアップの設定を見てください'); return; }
   win.document.write(`<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>材料費一覧</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style id="pg">@page{ size:A4 ${ori0}; margin:6mm 6mm; }</style>
 <style>
-@page { size: A4 landscape; margin: 8mm 10mm; }
 *{ margin:0; padding:0; box-sizing:border-box; }
-body{ font-family:'Noto Sans JP','MS Gothic',sans-serif; font-size:9pt; color:#1e293b; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-.hd{ display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #1e293b; padding-bottom:5px; margin-bottom:8px; }
-.hd-title{ font-size:14pt; font-weight:700; }
-.hd-meta{ font-size:8pt; color:#64748b; text-align:right; line-height:1.6; }
-table{ width:100%; border-collapse:collapse; }
-th{ background:#1e293b; color:#fff; padding:5px 5px; font-size:8pt; white-space:nowrap; text-align:left; }
-th.right{ text-align:right; }
-td{ padding:4px 5px; border-bottom:1px solid #e2e8f0; font-size:8.5pt; vertical-align:middle; }
-tr:nth-child(even) td{ background:#f8fafc; }
+body{ font-family:'Noto Sans JP','Meiryo UI','MS Gothic',sans-serif; color:#111827;
+      font-size:11pt; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+body.portrait{ font-size:8.6pt; }
+/* 仕入金額は、チェックを入れたときだけ出す */
+body:not(.yenon) .yen{ display:none !important; }
+
+/* 画面の上の操作バー。紙には出ない */
+.bar{ position:sticky; top:0; z-index:9; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+      background:#f1f5f9; border-bottom:1px solid #cbd5e1; padding:9px 12px;
+      font-size:13px; margin:0 0 10px; }
+.bar b{ font-size:13px; }
+.bar button{ font-family:inherit; font-size:13px; padding:5px 14px; cursor:pointer;
+             border:1px solid #94a3b8; background:#fff; border-radius:4px; }
+.bar button.on{ background:#1e293b; color:#fff; border-color:#1e293b; font-weight:700; }
+.bar .go{ background:#1d4ed8; color:#fff; border-color:#1d4ed8; font-weight:700; margin-left:auto; }
+.bar label{ display:flex; gap:5px; align-items:center; cursor:pointer; }
+.bar .memo{ color:#64748b; font-size:12px; width:100%; }
+
+.hd{ display:flex; justify-content:space-between; align-items:flex-end;
+     border-bottom:2px solid #111827; padding-bottom:4px; }
+.hd-title{ font-size:1.5em; font-weight:700; }
+.hd-meta{ font-size:0.8em; color:#475569; text-align:right; line-height:1.5; }
+
+.grp{ margin-top:7px; }
+.ghd{ display:flex; align-items:baseline; gap:10px; background:#1e293b; color:#fff;
+      padding:3px 8px; break-after:avoid; page-break-after:avoid; }
+.gp{ font-family:'Courier New',monospace; font-size:1.3em; font-weight:700; white-space:nowrap; }
+.gn{ font-size:1.05em; }
+.gw{ font-size:1em; font-weight:700; background:#fff; color:#1e293b;
+     padding:0 7px; border-radius:3px; white-space:nowrap; }
+.gc{ margin-left:auto; font-size:0.82em; color:#cbd5e1; white-space:nowrap; }
+
+table{ width:100%; border-collapse:collapse; table-layout:auto; }
+th{ background:#e2e8f0; color:#1e293b; padding:2px 4px; font-size:0.78em;
+    white-space:nowrap; text-align:left; border-bottom:1px solid #94a3b8; }
+td{ padding:2px 4px; border-bottom:1px solid #e2e8f0; vertical-align:bottom; }
+tr{ break-inside:avoid; page-break-inside:avoid; }
+tbody tr:nth-child(even) td{ background:#f8fafc; }
 .mono{ font-family:'Courier New',monospace; }
-.bold{ font-weight:700; }
-.accent{ color:#0369a1; }
-.center{ text-align:center; }
-.right{ text-align:right; }
-.small{ font-size:7.5pt; word-break:break-all; }
-.small2{ font-size:7.5pt; color:#475569; margin-top:1px; }
-tfoot td{ font-weight:700; border-top:2px solid #1e293b; background:#f0f4f8 !important; padding:5px; }
-</style></head><body>
+.b{ font-weight:700; }
+.c{ text-align:center; }
+.r{ text-align:right; }
+.nw{ white-space:nowrap; }
+.sm{ font-size:0.8em; color:#334155; word-break:break-all; }
+.dt{ font-size:0.82em; white-space:nowrap; }
+.dim{ color:#94a3b8; }
+.sz{ text-align:center; padding:0 3px 2px; }
+.sz .szv{ font-size:1.25em; font-weight:700; font-family:'Courier New',monospace; line-height:1.1; }
+.mk{ font-size:1.05em; font-weight:900; line-height:1; letter-spacing:-1px; }
+.mksp{ height:1.05em; }
+.tot{ margin-top:8px; border-top:2px solid #111827; padding-top:4px;
+      text-align:right; font-weight:700; font-size:1.05em; }
+@media screen{ body{ padding:0 10px 24px; } .bar{ margin:0 -10px 10px; } }
+@media print{ .bar{ display:none; } }
+</style></head><body class="${ori0}${yen0 ? ' yenon' : ''}">
+<div class="bar">
+  <b>向き</b>
+  <button id="bL" onclick="setOri('landscape')">横</button>
+  <button id="bP" onclick="setOri('portrait')">縦</button>
+  <label><input type="checkbox" id="cYen" onchange="setOri()"> 仕入金額を出す</label>
+  <button class="go" onclick="window.print()">🖨 印刷</button>
+  <div class="memo">向きを選んでから［🖨 印刷］を押してください。印刷の画面でも「用紙の向き」が同じになっているか見てください。このバーは紙には出ません。</div>
+</div>
 <div class="hd">
   <div class="hd-title">材料費一覧</div>
   <div class="hd-meta">${filterStr}<br>印刷日：${printDate}　橋本工業㈱</div>
 </div>
-<table>
-  <thead><tr>
-    <th>発注日</th>
-    <th>管理NO.</th>
-    <th>品番 / 品名</th>
-    <th>材質</th>
-    <th style="text-align:center">サイズ (mm)</th>
-    <th style="text-align:center">仕上</th>
-    <th style="text-align:center">数量</th>
-    <th class="right">重量</th>
-    <th class="right">金額</th>
-    <th>入荷予定日</th>
-    <th>手配先</th>
-    <th>備考</th>
-  </tr></thead>
-  <tbody>${rows}</tbody>
-  <tfoot><tr>
-    <td colspan="8" style="text-align:right">合　計</td>
-    <td class="right mono">¥${fmtN(totalAmt)}</td>
-    <td colspan="3"></td>
-  </tr></tfoot>
-</table>
-<script>window.onload=function(){ window.print(); };<\/script>
+${blocks}
+<div class="tot">全 ${entries.length} 件　重量 合計 ${kgFmt(totKg)} kg<span class="yen">　仕入金額 合計 ¥${fmtN(totYen)}</span></div>
+<script>
+var _ori = '${ori0}';
+function setOri(o){
+  if (o) _ori = o;
+  var yen = document.getElementById('cYen').checked;
+  document.getElementById('pg').textContent = '@page{ size:A4 ' + _ori + '; margin:6mm 6mm; }';
+  document.body.className = _ori + (yen ? ' yenon' : '');
+  document.getElementById('bL').className = (_ori === 'landscape') ? 'on' : '';
+  document.getElementById('bP').className = (_ori === 'portrait')  ? 'on' : '';
+  try {
+    window.opener.localStorage.setItem('matPrintOri', _ori);
+    window.opener.localStorage.setItem('matPrintYen', yen ? '1' : '0');
+  } catch (e) {}
+}
+window.onload = function(){
+  document.getElementById('cYen').checked = ${yen0 ? 'true' : 'false'};
+  setOri(_ori);
+};
+<\/script>
 </body></html>`);
   win.document.close();
 }

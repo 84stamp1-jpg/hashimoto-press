@@ -752,6 +752,21 @@
   - サイズと入荷予定日の範囲は、**値が空の行は対象外**(例: 入荷予定日なしの行は日付範囲では出ない)
   - 選択肢の生成は `matFillSel(id, vals, allLabel, extra)` に統一(`extra` は「入荷予定日なし」用)
 
+- **★材料費の印刷を作り直した (2026-12-07, v2026.12.07-2)**: 社長依頼。`printMaterials()` 全面書き換え
+  - **縦／横を選べる**。印刷用の別ウィンドウの上に操作バー(`.bar`・`@media print`で非表示)を置き、
+    **自動では刷らない**(選んでから［🖨 印刷］)。`<style id="pg">` の `@page size` を書き換える方式。
+    選んだ向きと金額の出し方は**本体の localStorage** に `matPrintOri` / `matPrintYen` で覚える
+    (`window.opener.localStorage`・try/catch)
+  - **品番 ＞ 工程 でまとめて見出しを上に出す**(`.ghd`)。同じ品番・品名・工程を毎行くり返さない。
+    分け方は画面の集計(`renderCostSummary`)と同じ `mold.partNo` × `matProcessOf()`。
+    見出しに件数・重量(・金額)を出す
+  - **仕入金額は既定で非表示**。`body:not(.yenon) .yen{display:none}` で列ごと消す。
+    チェックを入れたときだけ出る。合計行も同じ
+  - **▽▽を数字の上に**(材料依頼書と同じ)。X/Y/Zを別の列に分け、印の無い寸法は `.mksp` で
+    高さだけ空けて数字の位置をそろえる。`finishFaces()` を通すのでF列が空でも仕上記号から出る
+  - **余白 6mm**・本文 横11pt / 縦8.6pt・寸法の数字は1.25em。A4縦(198mm)でも横(285mm)でも
+    はみ出さないことを確認済み
+
 - **⚠️ 注意**: 本ファイルは `Desktop\Claude Codeシステムまとめ\` から
   リポジトリ(`hashimoto-press\mold_cost_system.html`)へ移設済み。編集はリポジトリ側で行い、
   pull→編集→push を守る(手動アップロード禁止)
