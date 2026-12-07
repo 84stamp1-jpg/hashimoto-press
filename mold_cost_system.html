@@ -255,6 +255,7 @@
 })();
 </script>
 <title>金型製作原価管理システム | 橋本工業</title>
+<!-- 金型原価 v2026.12.07-4 : ★<b>材料費の印刷で、ブラウザの印刷画面から縦・横を選べるようにした</b>（社長指摘）。-2で付けた画面上の［横］［縦］ボタンは <code>@page{size:A4 landscape}</code> を書き込む作りだったが、<b>@page に size を書くと、ブラウザの印刷画面から「レイアウト（縦／横）」と「用紙サイズ」の選びようが消えてしまう</b>。→ <b>@page は余白（6mm）だけにして、向きと用紙は印刷画面で選んでもらう</b>。画面上の縦横ボタンは外した。字の大きさは <code>@media print and (orientation:portrait)</code> で<b>縦を選んだときだけ自動で小さくする</b>（効かないブラウザ向けに紙の幅でも同じ判定を入れてある）。「仕入金額を出す」のチェックは今までどおり。 -->
 <!-- 金型原価 v2026.12.07-3 : ★<b>依頼品目リストで、チェックした行をまとめて消せるようにした</b>（社長依頼）。Excelから一括取込したあと、いらない行を<b>×で1行ずつ消すしかなかった</b>。リストの右上に<b>［🗑 チェックした行を削除（○件）］</b>を置き、押すと<b>何を消すのか（管理NO.と名称・先頭10件）を出してから</b>消す。★全部にチェックが入っているときは「リストの全部です」と出す。チェックは今までどおり「依頼書に含める」印で、<b>同じチェックを削除にも使う</b>（上の□で全解除してから、消したい行だけ入れるのが早い）。 -->
 <!-- 金型原価 v2026.12.07-2 : ★<b>材料費の印刷を作り直した</b>（社長依頼）。(1)<b>縦・横を選べる</b>ようにした。開いた画面の上に向きのボタンを置き、<b>すぐには刷らない</b>（選んでから［🖨 印刷］）。選んだ向きは次から覚えている。(2)<b>品番 ＞ 工程 でまとめ、見出しを上に置いた</b>。同じ品番・品名・工程を毎行くり返さないので字が減る。見出しには件数と重量も出す。(3)<b>仕入金額は既定で出さない</b>（出したいときだけ「仕入金額を出す」にチェック）。(4)<b>▽▽を数字の上に置いた</b>（材料依頼書と同じ見せ方）。X(長)・Y(幅)・Z(厚)を別の列に分け、F列が空でも仕上記号から▽を出す。(5)<b>余白を6mmに詰めて、そのぶん文字を大きくした</b>。 -->
 <!-- 金型原価 v2026.12.07-1 : ★<b>材料費を「入荷予定日の範囲・材質・仕上・材料サイズ」でも絞れるようにした</b>（社長依頼）。絞り込みの帯に<b>「🔎 細かく絞る」</b>を足し、押すと下に枠が開く。入荷予定日は<b>日にちの範囲</b>（片方だけでもよい）、材質と仕上は<b>いまあるデータから作った一覧</b>、材料サイズは X(長)・Y(幅)・Z(厚) それぞれ<b>以上〜以下</b>。いくつ使っているかはボタンに数で出る。★あわせて<b>画面・集計・印刷の絞り込みを1か所にまとめた</b>。これまで印刷だけ別に書いてあり、<b>入荷予定日のつもりが仕入日で絞っていた</b>うえ、手配先の絞り込みが効いていなかった。これで画面に出ているものが、そのまま刷られる。 -->
@@ -927,7 +928,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
     <div class="logo-mark">H</div>
     <div>
       <div class="logo-text">金型製作原価管理</div>
-      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.07-3</span></div>
+      <div class="logo-sub">HASHIMOTO KOGYO — MOLD COST SYSTEM &nbsp; <span style='font-size:9px;background:#334155;padding:1px 6px;border-radius:3px;letter-spacing:0.05em'>v2026.12.07-4</span></div>
     </div>
   </div>
   <div class="header-right">
@@ -4098,24 +4099,29 @@ function printMaterials() {
       + '</tr></thead><tbody>' + trs + '</tbody></table></div>';
   }).join('');
 
-  // 前に選んだ向き・金額の出し方を覚えている
-  let ori0 = 'landscape', yen0 = false;
-  try {
-    if (localStorage.getItem('matPrintOri') === 'portrait') ori0 = 'portrait';
-    yen0 = localStorage.getItem('matPrintYen') === '1';
-  } catch (e) {}
+  // 金額を出すかどうかは前に選んだものを覚えている。
+  // ★向きは覚えない。ブラウザの印刷画面の「レイアウト」で選んでもらう（2026-12-07 社長指摘）
+  let yen0 = false;
+  try { yen0 = localStorage.getItem('matPrintYen') === '1'; } catch (e) {}
 
   const win = window.open('', '_blank', 'width=1150,height=800');
   if (!win) { alert('印刷の画面を開けませんでした。ブラウザのポップアップの設定を見てください'); return; }
   win.document.write(`<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>材料費一覧</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
-<style id="pg">@page{ size:A4 ${ori0}; margin:6mm 6mm; }</style>
+<!-- ★@page に size（A4 landscape など）を書くと、ブラウザの印刷画面から
+     「レイアウト（縦／横）」と「用紙サイズ」の選びようが消えてしまう。
+     だから余白だけ指定して、向きと用紙は印刷画面で選んでもらう（2026-12-07 社長指摘） -->
+<style>@page{ margin:6mm 6mm; }</style>
 <style>
 *{ margin:0; padding:0; box-sizing:border-box; }
 body{ font-family:'Noto Sans JP','Meiryo UI','MS Gothic',sans-serif; color:#111827;
       font-size:11pt; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-body.portrait{ font-size:8.6pt; }
+/* ★縦を選んだときだけ字を小さくして、はみ出さないようにする。
+   印刷画面の「レイアウト」で選ばれた向きがそのまま効く。
+   orientation が使えないブラウザのために、紙の幅でも同じことをする */
+@media print and (orientation:portrait){ body{ font-size:8.6pt; } }
+@media print and (max-width:200mm)    { body{ font-size:8.6pt; } }
 /* 仕入金額は、チェックを入れたときだけ出す */
 body:not(.yenon) .yen{ display:none !important; }
 
@@ -4126,7 +4132,6 @@ body:not(.yenon) .yen{ display:none !important; }
 .bar b{ font-size:13px; }
 .bar button{ font-family:inherit; font-size:13px; padding:5px 14px; cursor:pointer;
              border:1px solid #94a3b8; background:#fff; border-radius:4px; }
-.bar button.on{ background:#1e293b; color:#fff; border-color:#1e293b; font-weight:700; }
 .bar .go{ background:#1d4ed8; color:#fff; border-color:#1d4ed8; font-weight:700; margin-left:auto; }
 .bar label{ display:flex; gap:5px; align-items:center; cursor:pointer; }
 .bar .memo{ color:#64748b; font-size:12px; width:100%; }
@@ -4167,14 +4172,11 @@ tbody tr:nth-child(even) td{ background:#f8fafc; }
       text-align:right; font-weight:700; font-size:1.05em; }
 @media screen{ body{ padding:0 10px 24px; } .bar{ margin:0 -10px 10px; } }
 @media print{ .bar{ display:none; } }
-</style></head><body class="${ori0}${yen0 ? ' yenon' : ''}">
+</style></head><body class="${yen0 ? 'yenon' : ''}">
 <div class="bar">
-  <b>向き</b>
-  <button id="bL" onclick="setOri('landscape')">横</button>
-  <button id="bP" onclick="setOri('portrait')">縦</button>
-  <label><input type="checkbox" id="cYen" onchange="setOri()"> 仕入金額を出す</label>
+  <label><input type="checkbox" id="cYen" onchange="setYen()"> 仕入金額を出す</label>
   <button class="go" onclick="window.print()">🖨 印刷</button>
-  <div class="memo">向きを選んでから［🖨 印刷］を押してください。印刷の画面でも「用紙の向き」が同じになっているか見てください。このバーは紙には出ません。</div>
+  <div class="memo">縦・横と用紙の大きさは、［🖨 印刷］を押したあとの印刷画面の「<b>詳細設定</b> → <b>レイアウト</b>」で選べます。縦を選ぶと字の大きさは自動で合わせます。このバーは紙には出ません。</div>
 </div>
 <div class="hd">
   <div class="hd-title">材料費一覧</div>
@@ -4183,22 +4185,14 @@ tbody tr:nth-child(even) td{ background:#f8fafc; }
 ${blocks}
 <div class="tot">全 ${entries.length} 件　重量 合計 ${kgFmt(totKg)} kg<span class="yen">　仕入金額 合計 ¥${fmtN(totYen)}</span></div>
 <script>
-var _ori = '${ori0}';
-function setOri(o){
-  if (o) _ori = o;
+function setYen(){
   var yen = document.getElementById('cYen').checked;
-  document.getElementById('pg').textContent = '@page{ size:A4 ' + _ori + '; margin:6mm 6mm; }';
-  document.body.className = _ori + (yen ? ' yenon' : '');
-  document.getElementById('bL').className = (_ori === 'landscape') ? 'on' : '';
-  document.getElementById('bP').className = (_ori === 'portrait')  ? 'on' : '';
-  try {
-    window.opener.localStorage.setItem('matPrintOri', _ori);
-    window.opener.localStorage.setItem('matPrintYen', yen ? '1' : '0');
-  } catch (e) {}
+  document.body.className = yen ? 'yenon' : '';
+  try { window.opener.localStorage.setItem('matPrintYen', yen ? '1' : '0'); } catch (e) {}
 }
 window.onload = function(){
   document.getElementById('cYen').checked = ${yen0 ? 'true' : 'false'};
-  setOri(_ori);
+  setYen();
 };
 <\/script>
 </body></html>`);

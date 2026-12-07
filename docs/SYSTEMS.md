@@ -753,10 +753,15 @@
   - 選択肢の生成は `matFillSel(id, vals, allLabel, extra)` に統一(`extra` は「入荷予定日なし」用)
 
 - **★材料費の印刷を作り直した (2026-12-07, v2026.12.07-2)**: 社長依頼。`printMaterials()` 全面書き換え
-  - **縦／横を選べる**。印刷用の別ウィンドウの上に操作バー(`.bar`・`@media print`で非表示)を置き、
-    **自動では刷らない**(選んでから［🖨 印刷］)。`<style id="pg">` の `@page size` を書き換える方式。
-    選んだ向きと金額の出し方は**本体の localStorage** に `matPrintOri` / `matPrintYen` で覚える
-    (`window.opener.localStorage`・try/catch)
+  - 印刷用の別ウィンドウの上に操作バー(`.bar`・`@media print`で非表示)を置き、
+    **自動では刷らない**(確かめてから［🖨 印刷］)。金額の出し方は**本体の localStorage**
+    `matPrintYen` に覚える(`window.opener.localStorage`・try/catch)
+  - **★縦／横はブラウザの印刷画面で選ぶ (v2026.12.07-4 で修正)**。-2 では画面上の［横］［縦］
+    ボタンで `@page{size:A4 landscape}` を書き込んでいたが、**`@page` に `size` を書くと
+    Chrome の印刷画面から「レイアウト(縦／横)」と「用紙サイズ」が消えてしまう**(社長指摘)。
+    → `@page{ margin:6mm }` だけにして向き・用紙は印刷画面に任せ、縦横ボタンは廃止。
+    字の大きさは `@media print and (orientation:portrait)` で自動。
+    orientation 非対応の保険に `@media print and (max-width:200mm)` も併記
   - **品番 ＞ 工程 でまとめて見出しを上に出す**(`.ghd`)。同じ品番・品名・工程を毎行くり返さない。
     分け方は画面の集計(`renderCostSummary`)と同じ `mold.partNo` × `matProcessOf()`。
     見出しに件数・重量(・金額)を出す
@@ -765,7 +770,7 @@
   - **▽▽を数字の上に**(材料依頼書と同じ)。X/Y/Zを別の列に分け、印の無い寸法は `.mksp` で
     高さだけ空けて数字の位置をそろえる。`finishFaces()` を通すのでF列が空でも仕上記号から出る
   - **余白 6mm**・本文 横11pt / 縦8.6pt・寸法の数字は1.25em。A4縦(198mm)でも横(285mm)でも
-    はみ出さないことを確認済み
+    はみ出さないことを確認済み(縦を11ptのまま刷ってもはみ出さず、詰まるだけ)
 
 - **★依頼品目リストの一括削除 (2026-12-07, v2026.12.07-3)**: 社長依頼。Excel一括取込のあと
   いらない行を×で1行ずつしか消せなかった。リスト右上に **［🗑 チェックした行を削除（N件）］**
