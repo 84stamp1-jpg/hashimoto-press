@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.08-2 :★「📅 技術の予定」に<b>定型業務</b>を入れられるようにした（実績入力・朝礼など、毎日やること）。ツールバーの「🔁 定型業務」で決めておくと、<b>毎日の予定に自動で出て、負荷の数字にも入る</b>。決めるのは「やること・誰が・曜日・1日の時間・工程」。誰かをひとつも選ばなければ<b>「予定に出す人ぜんぶ」</b>になる（人が増えても直さなくて済む）。★<b>持つのは決まりごとだけ</b>で、予定のカードは毎日その場で作る（dayPlans には入れないので、日が増えても太らない）。その日の<b>時間・✓済み・この日は外す</b>だけを rt 付きで持つ（新規日程表の nk と同じ考え方）。保存先は Firebase /moldRepairPlan/routines ＝会社で一つ。★<b>kintoneへは送らない</b>（実績入力そのものはApp61の作業内容に無いため）。 -->
 <!-- 技術ナビ v2026.12.08-1 :★<b>新規日程表にキントーンの新しい金型が出てこない</b>のを直した。真因は、この画面がキントーンを<b>「🔄 キントーン取得」を押したときだけ</b>読んでいたこと（改修計画表は起動時に自動で読んでいる）。押さないかぎり、画面はFirebaseに前回入れた一覧のままになる。直したのは4つ。①<b>開いたときに1回だけ自動で取りに行く</b>（Firebaseの中身が入ったあとで読む。先に読むと上書きで消えるため。つながらないときの受けとして4秒後にも呼ぶ）。②アプリIDを各PCで入れていなくても読めるよう<b>会社共通の既定値39</b>を入れた。③入ってきた金型を<b>黄色い帯で知らせる</b>（期限がまだ無い金型は期限順の並びでいちばん下に来るため、「その行へ」ボタンと枠を付けた）。④<b>自動取得では金型を消さない</b>（キントーンで完了になった金型は、黙って塗ったガントまで捨てないよう件数だけ知らせ、消すのは手で押したときだけ）。あわせて query の limit を100→500にした（いまは54件だが越えると古いものしか来なくなる）。 -->
 <!-- 技術ナビ v2026.12.07-7 :★「kintoneへ入れる分」で、<b>からの担当・作業内容をその場で選べる</b>ようにした。日程表の作業項目ごと消えてしまった行は、担当も工程も引けないので送れなかった。作業員は社員マスタの氏名が入っている人だけ、作業内容はkintoneの実績にある7つだけを出す。選んだ値はその日の記録に持たせ、作業項目側に担当が入っていないときの控えとしても使う。 -->
 <!-- 技術ナビ v2026.12.07-6 : ★カードの<b>「kintone 入力済み ✕」を押すと印をはずせる</b>ようにした。入れ先をまちがえて kintone 側で行を消したとき、技術ナビは「入力済み」のままなので送り直せなかった。押すと確認が出て、印だけはずす（<b>kintoneに入っている行はこれでは消えない</b>）。 -->
@@ -881,6 +882,21 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 .pl-meta{color:var(--text2);line-height:1.65}
 .pl-dl{color:#b91c1c;font-weight:700}
 .pl-dlch{color:#b45309;font-weight:700}
+/* 定型業務（2026-12-08） */
+.pl-card.rt{border-left:4px solid #8b5cf6;background:#faf5ff}
+.pl-card.rt.done{background:#dcfce7;border-left-color:#22c55e}
+.pl-card.rt.skip{background:#f8fafc;border-left-color:#cbd5e1;color:#94a3b8}
+.rt-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:14px}
+.rt-tbl th{background:#f1f5f9;border:1px solid var(--border);padding:5px 7px;text-align:left;font-weight:700}
+.rt-tbl td{border:1px solid var(--border);padding:5px 7px;vertical-align:middle}
+.rt-tbl tr.rt-off td{background:#fafafa;color:#94a3b8}
+.rt-form{background:#f8fafc;border:1px solid var(--border);border-radius:7px;padding:12px 14px}
+.rt-chks{display:flex;flex-wrap:wrap;gap:4px 12px}
+/* .pl-form label が display:block・input が width:100% なので、ここで戻す */
+.pl-form label.rt-chk{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:400;
+  color:var(--text);cursor:pointer;white-space:nowrap;margin:0}
+.pl-form .rt-chk input[type=checkbox]{width:auto;padding:0;margin:0}
+.rt-chk{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;white-space:nowrap}
 .pl-card.nm{border-left:4px solid #0ea5e9;background:#f0f9ff}
 .pl-card.nm.done{background:#dcfce7;border-left-color:#22c55e}
 .pl-nohr{color:#0369a1;font-weight:700}
@@ -902,7 +918,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 <body>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.08-1</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.08-2</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -1289,6 +1305,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
         style="width:54px;padding:2px 4px;border:1px solid var(--border);border-radius:4px;text-align:right"
         onchange="plRender()"> 時間
     </label>
+    <button class="btn btn-secondary btn-sm" onclick="rtOpen()" title="実績入力・朝礼など、毎日やることを決めておく">🔁 定型業務</button>
     <button class="btn btn-secondary btn-sm" onclick="plOpenKt()">🧾 kintoneへ入れる分 <b id="plKtCnt">0</b>件</button>
     <span class="act-legend">
       <span><i style="background:#dcfce7"></i>目安まで</span>
@@ -6840,7 +6857,9 @@ let plStart=null, plSel=null, plFbOn=false;
 
 function plEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function plH(n){const v=Math.round((+n||0)*10)/10;return (v%1===0)?String(v):v.toFixed(1);}
+function plH(n){const v=Math.round((+n||0)*100)/100;
+  if(v%1===0)return String(v);
+  return (Math.round(v*10)/10===v)?v.toFixed(1):v.toFixed(2);}   // 0.25h を 0.3h と出さない
 function plStd(){const el=document.getElementById('plStd');return Math.max(1,+(el&&el.value)||8);}
 function plIsBiz(d){const w=d.getDay();return w!==0&&w!==6;}   // 休みは土日だけ（祝日も出勤）
 function plBizList(from,n){const out=[];let d=new Date(from+'T00:00:00'),g=0;
@@ -6862,6 +6881,7 @@ function plHasAny(ds){
   try{ if((dayPlans[ds]||[]).length)return true; }catch(e){}
   try{ if(plNmCells(ds).length)return true; }catch(e){}
   try{ if(typeof getDate==='function'&&getDate(ds).length)return true; }catch(e){}
+  try{ if(plRt(ds).length)return true; }catch(e){}   // 土日に定型業務を入れてあるとき
   return false;
 }
 // 並べる日。営業日をn日ぶん。★土日でも何か入っていればその日も出す
@@ -6887,7 +6907,7 @@ function plAllDates(){
 function plGoDay(ds){plStart=plWeekTopOf(ds);plSel=ds;plRender();}
 
 // ===== データ =====
-function plList(ds){return (dayPlans[ds]||[]).filter(p=>!p.nk);}
+function plList(ds){return (dayPlans[ds]||[]).filter(p=>!p.nk&&!p.rt);}
 function plFind(id){let r=null;
   Object.keys(dayPlans).forEach(ds=>{(dayPlans[ds]||[]).forEach(p=>{if(p.id===id)r={p:p,ds:ds};});});
   return r;}
@@ -6976,7 +6996,104 @@ function plNm(ds){
   });
   return out;
 }
-function plRows(ds){return plList(ds).concat(plNm(ds)).concat(plKaishuu(ds));}
+// ───── 定型業務（毎日やること。実績入力・朝礼など）2026-12-08 社長指示 ─────────
+// 決まりごとは会社で1つ＝Firebase /moldRepairPlan/routines。
+// 予定カードは毎日その場で作る（dayPlans には入れない＝日が増えても太らない）。
+// その日の「時間・✓済み・この日は外す」だけを dayPlans に rt 付きで持つ。
+//   rt ＝ '決まりごとのid__担当者キー'。新規日程表の nk と同じ考え方。
+const RT_FB_PATH='/moldRepairPlan/routines';
+const RT_LS='repair_routines_v1';
+const RT_WJA=['日','月','火','水','木','金','土'];
+const RT_NAMES=['実績入力','朝礼','日常点検表','5S・片付け','メールの確認','週次チェックシート'];
+let plRoutines=[], rtFbOn=false, rtEditId=null;
+
+function rtLoad(){
+  try{const v=JSON.parse(localStorage.getItem(RT_LS)||'null');if(Array.isArray(v))plRoutines=v;}catch(e){}
+}
+function rtSave(){
+  try{localStorage.setItem(RT_LS,JSON.stringify(plRoutines));}catch(e){}
+  try{if(fbDb)fbDb.ref(RT_FB_PATH).set(plRoutines).catch(e=>console.log('定型業務の保存に失敗:',e));}catch(e){}
+  plRender(); rtRenderList();
+}
+function rtInitFb(){
+  if(rtFbOn)return;
+  try{
+    if(!fbDb)return;
+    rtFbOn=true;
+    fbDb.ref(RT_FB_PATH).on('value',snap=>{
+      const v=snap.val();
+      const a=Array.isArray(v)?v.filter(Boolean):(v?Object.keys(v).map(k=>v[k]):[]);
+      if(JSON.stringify(a)===JSON.stringify(plRoutines))return;
+      plRoutines=a;
+      try{localStorage.setItem(RT_LS,JSON.stringify(a));}catch(e){}
+      const pane=document.getElementById('tab-plan');
+      if(pane&&pane.classList.contains('active'))plRender();
+      rtRenderList();
+    });
+  }catch(e){console.log('定型業務の受信に失敗:',e);}
+}
+function rtDays(r){return (r&&r.days&&r.days.length)?r.days:[1,2,3,4,5];}
+function rtDayLab(r){
+  const d=rtDays(r).slice().sort();
+  if(d.join()==='1,2,3,4,5')return '平日はまいにち';
+  return d.map(x=>RT_WJA[x]).join('・')+'曜日';
+}
+// その決まりごとをやる人（空＝予定に出す人ぜんぶ）
+function rtWho(r){
+  const w=((r&&r.who)||[]).filter(Boolean);
+  return w.length?w:plWho();
+}
+function rtKey(rid,who){return rid+'__'+who;}
+function rtRec(ds,key,make){
+  let p=(dayPlans[ds]||[]).find(x=>x.rt===key);
+  if(!p&&make){p={id:'r_'+key+'_'+ds,rt:key,hours:'',done:false};
+               (dayPlans[ds]=dayPlans[ds]||[]).push(p);}
+  return p;
+}
+// その日の定型業務のカード（その場で作る）
+function plRt(ds){
+  const out=[];
+  let wd; try{wd=new Date(ds+'T00:00:00').getDay();}catch(e){return out;}
+  (plRoutines||[]).forEach(r=>{
+    if(!r||r.off)return;
+    if(r.from&&ds<r.from)return;                 // 決める前の日には出さない
+    if(rtDays(r).indexOf(wd)<0)return;
+    rtWho(r).forEach(k=>{
+      if(!k)return;
+      const key=rtKey(r.id,k), p=rtRec(ds,key,false);
+      out.push({id:'rt_'+key, rt:key, rid:r.id, src:'rt', ds:ds, who:k,
+        what:r.name||'定型業務', proc:r.proc||'', note:r.note||'', dayLab:rtDayLab(r),
+        hours:(p&&p.hours!==''&&p.hours!=null)?(+p.hours||0):(+r.hours||0),
+        skip:!!(p&&p.skip), done:!!(p&&p.done), doneH:p&&p.doneH, saved:!!p});
+    });
+  });
+  return out;
+}
+function rtHours(ds,key){
+  const cur=rtRec(ds,key,false);
+  const now=plRt(ds).find(x=>x.rt===key);
+  const v=prompt('この日にやる時間（h）を入れてください',plH((cur&&cur.hours!==''&&cur.hours!=null)?cur.hours:((now&&now.hours)||0.5)));
+  if(v===null)return;
+  const n=parseFloat(v);
+  if(!(n>=0)){alert('時間を数字で入れてください');return;}
+  rtRec(ds,key,true).hours=n; plSave();
+}
+function rtDone(ds,key){
+  const now=plRt(ds).find(x=>x.rt===key);
+  const v=prompt('実際にかかった時間（h）を入れてください',plH((now&&now.hours)||0.5));
+  if(v===null)return;
+  const n=parseFloat(v);
+  if(!(n>=0)){alert('時間を数字で入れてください');return;}
+  const p=rtRec(ds,key,true);
+  p.done=true; p.doneH=n;
+  if(p.hours===''||p.hours==null)p.hours=n;
+  plSave();
+}
+function rtUndone(ds,key){const p=rtRec(ds,key,false);if(!p)return;p.done=false;delete p.doneH;plSave();}
+function rtSkip(ds,key){rtRec(ds,key,true).skip=true;plSave();}
+function rtUnskip(ds,key){const p=rtRec(ds,key,false);if(p)delete p.skip;plSave();}
+
+function plRows(ds){return plList(ds).concat(plNm(ds)).concat(plKaishuu(ds)).concat(plRt(ds));}
 // 日程表から来る分（nk付き）は plNm が面倒を見るので、ここでは外す
 function plNmHours(ds,nk){
   const cur=plNmRec(ds,nk,false);
@@ -7058,7 +7175,7 @@ function plInit(){
     try{const v=JSON.parse(localStorage.getItem(PL_LS)||'null');if(v)dayPlans=v;}catch(e){}
     plStart=plWeekTop(); plSel=plBizNow();
   }
-  plInitFb(); ktLinkInitFb(); plRender();
+  rtLoad(); plInitFb(); rtInitFb(); ktLinkInitFb(); plRender();
 }
 
 // ===== 描画 =====
@@ -7192,6 +7309,26 @@ function plCard(r,ds,std){
     return '<div class="pl-card nm'+(r.done?' done':'')+'"><div class="pl-what">'+plEsc(r.what)+'</div>'
       +'<div class="pl-meta">'+m+'</div>'+a+'</div>';
   }
+  if(r.src==='rt'){
+    const q='\''+ds+'\',\''+r.rt+'\'';
+    if(r.skip){
+      return '<div class="pl-card rt skip"><div class="pl-what">🔁 '+plEsc(r.what)+'</div>'
+        +'<div class="pl-meta">この日は外しました</div>'
+        +'<div class="pl-acts"><button onclick="rtUnskip('+q+')">戻す</button></div></div>';
+    }
+    let m='';
+    if(r.proc)m+=plEsc(r.proc)+'　';
+    m+='この日 '+plH(r.hours)+'h';
+    if(r.note)m+='<br>'+plEsc(r.note);
+    m+='<br><span style="color:#6d28d9">定型業務　'+plEsc(r.dayLab)+'</span>';
+    if(r.done)m+='<br><b style="color:#166534">✓ 済み '+plH(r.doneH||r.hours)+'h</b>';
+    let a='<div class="pl-acts"><button onclick="rtHours('+q+')">時間を直す</button>';
+    a+=r.done?'<button onclick="rtUndone('+q+')">済みを戻す</button>'
+             :'<button onclick="rtDone('+q+')">✓ 済み</button>';
+    a+='<button onclick="rtSkip('+q+')">この日は外す</button></div>';
+    return '<div class="pl-card rt'+(r.done?' done':'')+'"><div class="pl-what">🔁 '+plEsc(r.what)+'</div>'
+      +'<div class="pl-meta">'+m+'</div>'+a+'</div>';
+  }
   if(r.ro){
     return '<div class="pl-card ro"><div class="pl-what">'+plEsc(r.what)+'</div>'
       +'<div class="pl-meta">'+plH(r.hours)+'h　'+plEsc(r.proc)
@@ -7319,6 +7456,117 @@ function plOpenEdit(id){
     +'</div></div>';
 }
 function plCloseEdit(){const o=document.getElementById('plEditModal');if(o)o.style.display='none';}
+
+// ===== 定型業務のきめごと（2026-12-08） =====
+function rtOpen(){
+  let o=document.getElementById('rtModal');
+  if(!o){o=document.createElement('div');o.id='rtModal';
+    o.setAttribute('style','position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center');
+    document.body.appendChild(o);}
+  o.style.display='flex';
+  rtEditId=null;
+  o.innerHTML='<div id="rtBox" class="pl-form" style="background:#fff;border-radius:10px;padding:18px 20px;'
+    +'width:min(820px,95vw);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:inherit"></div>';
+  rtRenderList();
+}
+function rtClose(){const o=document.getElementById('rtModal');if(o)o.style.display='none';rtEditId=null;}
+function rtEdit(id){rtEditId=id||null;rtRenderList();}
+function rtRenderList(){
+  const box=document.getElementById('rtBox'); if(!box)return;
+  const e=rtEditId?((plRoutines||[]).find(x=>x.id===rtEditId)||null):null;
+  const isNew=!e;
+  const who=(e&&e.who)||[];
+  const days=rtDays(e);
+  // ---- 一覧 ----
+  let list='';
+  if(!(plRoutines||[]).length){
+    list='<div style="padding:14px;color:#64748b;font-size:12px;background:#f8fafc;border-radius:6px">'
+      +'まだ決まりごとがありません。下の欄から足してください。</div>';
+  }else{
+    list='<table class="rt-tbl"><tr><th>やること</th><th>誰が</th><th>いつ</th><th>時間</th><th>工程</th><th></th></tr>';
+    plRoutines.forEach(r=>{
+      const w=((r.who||[]).filter(Boolean));
+      list+='<tr'+(r.off?' class="rt-off"':'')+'>'
+        +'<td><b>'+plEsc(r.name||'')+'</b>'+(r.off?'　<span style="color:#b91c1c">止めてあります</span>':'')
+          +(r.note?'<br><span style="color:#64748b;font-size:10.5px">'+plEsc(r.note)+'</span>':'')+'</td>'
+        +'<td>'+(w.length?w.map(k=>plEsc(plName(k))).join('・'):'<span style="color:#0369a1">予定に出す人ぜんぶ</span>')+'</td>'
+        +'<td>'+plEsc(rtDayLab(r))+'</td>'
+        +'<td style="text-align:right">'+plH(r.hours||0)+'h</td>'
+        +'<td>'+plEsc(r.proc||'—')+'</td>'
+        +'<td style="white-space:nowrap">'
+          +'<button class="btn btn-secondary btn-sm" onclick="rtEdit(\''+r.id+'\')">直す</button> '
+          +'<button class="btn btn-secondary btn-sm" onclick="rtDel(\''+r.id+'\')">消す</button></td></tr>';
+    });
+    list+='</table>';
+  }
+  // ---- 入れる欄 ----
+  const wAllK=plWho();
+  const chk=wAllK.map(k=>'<label class="rt-chk"><input type="checkbox" class="rtWho" value="'+k+'"'
+    +(who.indexOf(k)>=0?' checked':'')+'> '+plEsc(plName(k))+'</label>').join('');
+  const dchk=[1,2,3,4,5,6,0].map(d=>'<label class="rt-chk"><input type="checkbox" class="rtDay" value="'+d+'"'
+    +(days.indexOf(d)>=0?' checked':'')+'> '+RT_WJA[d]+'</label>').join('');
+  const etc=PL_PROCS_ETC.slice();
+  if(e&&e.proc&&PL_PROCS.indexOf(e.proc)<0)etc.push(e.proc);
+  const sel=x=>'<option'+(e&&e.proc===x?' selected':'')+'>'+plEsc(x)+'</option>';
+  const procs='<option value=""></option>'
+    +'<optgroup label="kintoneの実績になる">'+PL_PROCS_KT.map(sel).join('')+'</optgroup>'
+    +'<optgroup label="kintoneには入らない（予定だけ）">'+etc.map(sel).join('')+'</optgroup>';
+
+  box.innerHTML='<h3 style="margin:0 0 4px;font-size:16px">🔁 定型業務のきめごと</h3>'
+    +'<div style="font-size:11.5px;color:#64748b;margin-bottom:12px;line-height:1.7">'
+    +'実績入力や朝礼のように<b>毎日やること</b>を決めておくと、予定に自動で出て、負荷の数字にも入ります。<br>'
+    +'会社で1つの決まりごとです（どのPCでも同じ）。その日だけ要らないときは、カードの「この日は外す」を押してください。<br>'
+    +'<b>kintoneへは送りません</b>（実績入力そのものは kintone の作業内容ではないため）。</div>'
+    +list
+    +'<div class="rt-form">'
+    +'<h4 style="margin:0 0 8px;font-size:13px">'+(isNew?'＋ 新しく足す':'「'+plEsc(e.name||'')+'」を直す')+'</h4>'
+    +'<div><label>やること</label>'
+      +'<input id="rtName" list="rtNameList" value="'+plEsc(e?e.name:'')+'" placeholder="例: 実績入力">'
+      +'<datalist id="rtNameList">'+RT_NAMES.map(n=>'<option value="'+plEsc(n)+'">').join('')+'</datalist></div>'
+    +'<div><label>誰が</label><div class="rt-chks">'
+      +'<div style="font-size:11px;color:#64748b;margin-bottom:3px;width:100%">ひとつも選ばなければ<b>「予定に出す人ぜんぶ」</b>になります（人が増えても直さなくて済みます）</div>'
+      +chk+'</div></div>'
+    +'<div><label>いつ</label><div class="rt-chks">'+dchk+'</div></div>'
+    +'<div><label>1日の時間</label>'
+      +'<input type="number" id="rtHours" step="0.25" min="0" style="width:90px" value="'+(e?plH(e.hours||0):'0.5')+'"> 時間</div>'
+    +'<div><label>工程</label><select id="rtProc">'+procs+'</select></div>'
+    +'<div><label>メモ</label><input id="rtNote" value="'+plEsc(e?e.note:'')+'"></div>'
+    +'<div><label>止める</label><label class="rt-chk"><input type="checkbox" id="rtOff"'
+      +(e&&e.off?' checked':'')+'> しばらく出さない（消さずに止める）</label></div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">'
+      +(isNew?'':'<button class="btn btn-secondary btn-sm" onclick="rtEdit(null)">やめる</button>')
+      +'<button class="btn btn-primary btn-sm" onclick="rtSaveForm()">'+(isNew?'足す':'直す')+'</button></div>'
+    +'</div>'
+    +'<div style="display:flex;justify-content:flex-end;margin-top:12px">'
+      +'<button class="btn btn-secondary btn-sm" onclick="rtClose()">閉じる</button></div>';
+}
+function rtSaveForm(){
+  const name=(document.getElementById('rtName').value||'').trim();
+  if(!name){alert('やることを入れてください');return;}
+  const who=[...document.querySelectorAll('.rtWho:checked')].map(x=>x.value);
+  const days=[...document.querySelectorAll('.rtDay:checked')].map(x=>+x.value);
+  if(!days.length){alert('いつやるか（曜日）をひとつ以上えらんでください');return;}
+  const h=parseFloat(document.getElementById('rtHours').value);
+  if(!(h>=0)){alert('1日の時間を数字で入れてください');return;}
+  const o={name:name, who:who, days:days, hours:h,
+    proc:document.getElementById('rtProc').value||'',
+    note:(document.getElementById('rtNote').value||'').trim(),
+    off:document.getElementById('rtOff').checked};
+  const e=rtEditId?(plRoutines||[]).find(x=>x.id===rtEditId):null;
+  if(e)Object.assign(e,o);
+  else plRoutines.push(Object.assign({id:'rt'+Date.now(),from:todayStr()},o));
+  rtEditId=null;
+  rtSave();
+}
+function rtDel(id){
+  const r=(plRoutines||[]).find(x=>x.id===id); if(!r)return;
+  if(!confirm('「'+(r.name||'')+'」を消します。よろしいですか？\n\n'
+    +'（これまでに入れた時間・✓済みはそのまま残りますが、明日からは予定に出ません。\n'
+    +'　しばらく止めるだけなら「直す」→「止める」のほうが安全です）'))return;
+  plRoutines=(plRoutines||[]).filter(x=>x.id!==id);
+  if(rtEditId===id)rtEditId=null;
+  rtSave();
+}
 function plSaveEdit(id){
   const g=i=>document.getElementById(i);
   const ds=g('plfDate').value, who=g('plfWho').value, what=g('plfWhat').value.trim();
@@ -7441,6 +7689,7 @@ function plKtWaiting(){
   const out=[];
   Object.keys(dayPlans).sort().forEach(ds=>{plRows(ds).forEach(p=>{
     if(p.ro)return;                                   // 改修計画表の分は対象外
+    if(p.rt)return;                                   // 定型業務はkintoneの作業内容に無い
     if(p.done&&!p.ktSent)out.push({ds:ds,p:p});});});
   return out;}
 function plKtCount(){const el=document.getElementById('plKtCnt');if(el)el.textContent=plKtWaiting().length;}
