@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.09-1 :★<b>つながっていないことを画面に出すようにした</b>（社長指示）。12/09、App Check が「適用済み」になっていて<b>合言葉が取れず、中身があるのに0件で返っていた</b>。画面は空の表をそのまま出すので、現場からは<b>「入れた予定がぜんぶ消えた」</b>と見えた（データは無事だった）。これからは、読めていないときに<b>赤い帯</b>を出す。見るのは2つ。<b>回線（.info/connected）</b>と、<b>小さな値を1つ読んでみて許可が下りるか</b>（App Check・ルール）。1分ごとに見に行くが、読むのは真偽値1つだけなので転送量はほぼ増えない。帯には「開き直す」のボタンを付けた。★なお App Check は同日に<b>「適用済み」から「モニタリング」へ戻した</b>（ルールは効いたまま）。 -->
 <!-- 技術ナビ v2026.12.08-4 :★<b>新規日程表の自動取得をやめた</b>（社長指示）。12/08-1で「開いたときに1回だけキントーンを読む」ようにしたが、<b>一覧から消した金型が、次に開いたときに勝手に戻ってしまう</b>（キントーンに残っているため）。出したくない金型があるので、<b>読むのは「🔄 キントーン取得」を押したときだけ</b>に戻した。12/08-1で入れたもののうち、<b>アプリIDの既定値39・取得上限500件・新しく入った金型を知らせる黄色い帯・その行への枠とボタン・エラーの帯</b>はそのまま残している。 -->
 <!-- 技術ナビ v2026.12.08-3 :★期限を変えたときの知らせが<b>変更先の日付に読めてしまう</b>のを直した。「⚠ 当初の期限 12/11(金) から変更　<b>12/8(火)に変更</b>」の後ろの日付は<b>変えた日（操作した日）</b>で、新しい期限ではない。12/9に変えたのに12/8と出ている、と見えるため<b>「変えた日 12/8(火)」</b>という書き方にした（新しい期限はすぐ上の「最終期限」の欄に出ている）。★定型業務の「平日はまいにち」を<b>「平日は毎日」</b>に直した。 -->
 <!-- 技術ナビ v2026.12.08-2 :★「📅 技術の予定」に<b>定型業務</b>を入れられるようにした（実績入力・朝礼など、毎日やること）。ツールバーの「🔁 定型業務」で決めておくと、<b>毎日の予定に自動で出て、負荷の数字にも入る</b>。決めるのは「やること・誰が・曜日・1日の時間・工程」。誰かをひとつも選ばなければ<b>「予定に出す人ぜんぶ」</b>になる（人が増えても直さなくて済む）。★<b>持つのは決まりごとだけ</b>で、予定のカードは毎日その場で作る（dayPlans には入れないので、日が増えても太らない）。その日の<b>時間・✓済み・この日は外す</b>だけを rt 付きで持つ（新規日程表の nk と同じ考え方）。保存先は Firebase /moldRepairPlan/routines ＝会社で一つ。★<b>kintoneへは送らない</b>（実績入力そのものはApp61の作業内容に無いため）。 -->
@@ -919,8 +920,15 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 </head>
 <body>
 
+<!-- つながっていないことを知らせる帯（2026-12-09 社長指示）-->
+<div id="hhOffBar" style="display:none;position:sticky;top:0;z-index:9999;background:#fee2e2;border-bottom:2px solid #dc2626;color:#991b1b;font-size:13px;font-weight:700;padding:8px 12px;text-align:center">
+  ⚠ サーバーにつながっていません。<span style="font-weight:400">いま出ている予定・日程は正しくありません（入れたものが消えたわけではありません）。</span>
+  <button onclick="location.reload()" style="margin-left:10px;font-size:12px;padding:3px 10px;border:1px solid #dc2626;background:#fff;color:#991b1b;border-radius:4px;cursor:pointer">開き直す</button>
+  <span id="hhOffWhy" style="display:block;font-weight:400;font-size:11px;margin-top:2px;color:#b91c1c"></span>
+</div>
+
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.08-4</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.09-1</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -1882,6 +1890,39 @@ setInterval(wbRender, 60 * 1000);
 const FB_PATH='/moldRepairPlan/tasks';
 const FB_MANUAL_PATH='/moldRepairPlan/manualReqs'; // 続き・任意作業タスクのFirebase保存先
 let fbApp=null, fbDb=null, fbRef=null, fbListener=null;
+
+/* ===== つながっていないことを知らせる（2026-12-09 社長指示）=====================
+   2026-12-09、App Check が「適用済み」になっていて合言葉（トークン）が取れず、
+   中身があるのに 0 件で返っていた。画面は空の表をそのまま出すので、
+   現場からは「入れた予定がぜんぶ消えた」と見えた。
+   そうならないように、読めていないときは赤い帯を出す。
+   ・.info/connected  … 回線がつながっているか
+   ・小さな値を1つ読む … 読む許可が下りているか（App Check・ルール）
+   どちらかが駄目なら帯を出す。1分ごとに見に行く（読むのは真偽値1つだけ＝軽い）。 */
+let hhOff={net:false,perm:false};
+function hhOffShow(){
+  const b=document.getElementById('hhOffBar'); if(!b)return;
+  const on=hhOff.net||hhOff.perm;
+  b.style.display=on?'':'none';
+  const w=document.getElementById('hhOffWhy');
+  if(w)w.textContent=on?((hhOff.net?'回線が切れています。':'読む許可が下りていません（App Check・ルール）。')
+      +'　開き直しても直らないときは社長に知らせてください。'):'';
+}
+function hhOffSet(k,v){ if(hhOff[k]===v)return; hhOff[k]=v; hhOffShow(); }
+function hhWatchFb(){
+  try{
+    if(!fbDb){ setTimeout(hhWatchFb,3000); return; }
+    fbDb.ref('.info/connected').on('value',s=>hhOffSet('net',s.val()===false));
+    const probe=function(){
+      try{
+        fbDb.ref('/moldRepairPlan/wbgtShow').once('value')
+          .then(function(){ hhOffSet('perm',false); })
+          .catch(function(e){ console.log('読めません:',e&&e.code); hhOffSet('perm',true); });
+      }catch(e){}
+    };
+    probe(); setInterval(probe,60000);
+  }catch(e){}
+}
 let fbManualRef=null, _fbManualIgnoreNext=false;
 
 function initFirebase(){
@@ -5154,6 +5195,7 @@ requestAnimationFrame(()=>{
     renderManualList();
   }
   initFirebase();    // Firebase接続（リアルタイム同期）
+  hhWatchFb();       // つながっているかの見張り（2026-12-09）
   renderAttendanceBanner(); // 勤怠バナー初期表示
   loadKintone();     // kintoneからデータ取得
 });
