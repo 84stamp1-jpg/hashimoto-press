@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.09-3 : ★<b>ロス記録を「見ている日付の分だけ」読むようにした</b>（2026-12-09 社長指示）。Firebaseの転送量を見たところ、12月は8日間で <b>3.3GB／10GB（33.2%）</b> 使っており、このままだと月末で約12GB＝<b>無料枠の上限を超える</b>見込みだった。中身を測ると <code>lossHistory</code> が <b>587KB</b> あり、<b>ロス記録のタブを開くたび、誰の画面でも約100日ぶんをまるごと</b>落としていた。→ 日付のキーは <code>YYYY-MM-DD</code> なので、<code>orderByKey()＋startAt／endAt</code> で<b>期間の日だけ</b>読む。〔昨日〕なら1日ぶん、〔7日〕なら7日ぶん。※<b>「月ごと」は期間で切らずに残っている分を全部使う決まり</b>なので、ここだけは今までどおり全部読む。★あわせて<b>古い日の掃除を読まずにやる</b>ようにした。これまでは「まるごと読んで古い日を消す」やり方で、読むこと自体が重かった。これからは<b>窓（100日）から外へ出た日を狙って null を書く</b>（無い日に書いても何も起きない。ダウンロードは0）。1日1回・この端末で、念のため窓の外14日分。 -->
 <!-- H-Hub v2026.12.09-2 : ★<b>「画面を見ていなくても鳴らす」を、ぜんぶの端末で最初から入にした</b>（2026-12-09 社長指示「画面を見ていなくても鳴らしてほしいです」）。これまでは端末ごとの設定で、<b>既定は切</b>だった。→ ①何も決めていない端末の既定を<b>入</b>にする。②すでに「切」で保存されている端末（設定を一度でも触った端末）は既定では入らないので、<code>hhubCallAwakeOn20261209</code> を目印に<b>一度だけ入にする</b>。そのあと現場で「切」にすれば、二度と勝手には戻さない。③開いたときに<b>待ち受けの音を始めにいく</b>（これまでは最初のクリックまで始まらなかった）。※仕掛けはこれまでどおり＝<b>聞こえないほど小さい60Hzの音を流し続けて、Chromeにタブを止めさせない</b>。<b>タブに音符の印が出る＝効いている目印</b>。リモートデスクトップや他のアプリを全画面にしている間も鳴る。★ただし<b>画面を一度も触っていないと音そのものが出せない</b>ので、v2026.12.09-1の橙色の札〔🔊 音を出せるようにする〕を押すこと。 -->
 <!-- H-Hub v2026.12.09-1 : ★<b>呼び出しが鳴らないパソコンがある</b>のを直した（2026-12-09 社長報告「何回か読み込み直したり、品質チェックのところを開いたりしていると鳴り始める」）。ブラウザは<b>画面を一度も触っていないページに音を出させない</b>（自動再生の制限）。H-Hubは開いただけでは誰も触っていないので、<code>AudioContext</code> が <b>suspended</b> のままになり、チャイムも読み上げも鳴らない。品質チェックを開くと鳴り始めるのは、<b>そのクリックが制限をはずしていた</b>ため。これまでは黙って無音だったので、鳴らないことに気づけなかった。→ <b>開いた時点で音を出せるかどうかを見て、出せないときは「呼ぶ」ボタンの上に橙色の札を出す</b>（〔🔊 音を出せるようにする〕を押すと鳴るようになる）。5秒ごとに見張り、<b>スリープや別タブから戻ったとき（visibilitychange）も resume する</b>。何か一度クリックすれば札は自分で消える。※この端末を「鳴らさない」設定にしているときは出さない。 -->
 <!-- H-Hub v2026.12.08-1 : ★<b>終品確認の呼び出しを「計画」ではなく「見込み」の時刻で出すようにした</b>（2026-12-08 社長報告「計画に対して遅れているときに、まだ始まってもいないのに終品確認のバーが上段に出てしまう」）。これまで終品確認は<b>計画の生産終了時刻の30分前</b>で固定だった（<code>_ssShuhinAll()</code>）。ラインが遅れていると計画の時刻だけが先に来るので、<b>その品番がまだ始まってもいないのに鳴る</b>。そこで消してしまうと、<b>本当の終品のタイミングでは鳴らない</b>（呼び出しの鍵は「日付＋ライン＋品番」で、一度作ると同じ日は二度作らないため）。→ <b>進捗ボードの「見込み完了時刻」を作っているのと同じ計算</b>（<code>calcLineRate()</code>）に<b>品番ごとの見込み終了</b>を持たせ、終品確認は<b>その30分前</b>で鳴らす。遅れたぶんだけ呼び出しも後ろへずれるので、<b>画面の見込み完了時刻と食い違わない</b>。★決めごとは変えていない＝30分前・作業時間で逆算（休憩は飛ばす）・同じ品番が割れていれば最後の1回だけ・30分に満たない生産は開始と同時・1品番1回・休みの日は鳴らさない。★<b>見込みが取れないとき（実績がまだ無い・計算できない）と、もう終わっている品番は、これまでどおり計画の時刻</b>で見る。★<b>止まったまま見込みから30分以上すぎているものは鳴らさない</b>（古い呼び出しが突然出るのを防ぐ）。★<b>紙（段取り準備シート）の ※ は計画のまま</b>＝朝に刷る予定表なので、計画の時刻でよい。 -->
@@ -16516,7 +16517,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.09-2';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.09-3';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
@@ -19079,7 +19080,7 @@ window.qcPrintHinpyo = function(){
 <!-- ===== 進捗管理ボード JS ===== -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, onValue, set, update, get, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, update, get, serverTimestamp, runTransaction, query, orderByKey, startAt, endAt } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken as _acGetToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js";
 
 const cfg={apiKey:"AIzaSyCvh4rDrk6ljWhNBJc-Kt_YFpvEevLxb6o",authDomain:"hashimoto-press.firebaseapp.com",databaseURL:"https://hashimoto-press-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"hashimoto-press",storageBucket:"hashimoto-press.firebasestorage.app",messagingSenderId:"508495109760",appId:"1:508495109760:web:53d266bb4483ab04a29065"};
@@ -20757,6 +20758,22 @@ window.lhSaveToday=function(){
   if(b) b.textContent='今日の分を保存しました（'+new Date().toLocaleTimeString('ja-JP')+'）';
   setTimeout(lhLoad,700);
 };
+/* 古い日の掃除。★これまでは「まるごと読んで、古い日を消す」やり方だったが、
+   読むこと自体が重かった（587KB）。日付のキーは YYYY-MM-DD と分かっているので、
+   <b>窓から外へ出た日を、読まずに狙って消す</b>。
+   無い日に null を書いても何も起きない（通信はごくわずか・ダウンロードは0）。
+   1日1回だけ、この端末で動かす。念のため窓の外14日分をまとめて消す（連休や休み明け用）。 */
+function lhSweepOld(){
+  try{
+    const today=_lhDay();
+    if(localStorage.getItem('hhubLhSweep')===today) return;   // 今日はもうやった
+    localStorage.setItem('hhubLhSweep', today);
+    for(let i=0;i<14;i++){
+      const d=new Date(); d.setDate(d.getDate()-LH_KEEP_DAYS-i);
+      set(ref(db,'lossHistory/'+_lhDay(d)), null);
+    }
+  }catch(e){}
+}
 window.lhLoad=async function(){
   // ★ラインはあとから届くことがある（開いた時点では lines が空）。表示のたびに並べ直す
   lhRenderLineBtns();
@@ -20779,12 +20796,24 @@ window.lhLoad=async function(){
   })();
   const body=document.getElementById('lhBody');
   body.innerHTML='<div style="color:#bbb;font-size:12px;padding:10px 0;">読み込み中...</div>';
+  /* ★2026-12-09 社長指示「ロス記録を日付の分だけ読むように」。
+     これまでは lossHistory を<b>まるごと</b>読んでいた（約100日ぶん・587KB）。
+     ロス記録のタブを開くたび、誰の画面でも毎回これだけ落ちていた。
+     → 日ごと・品番ごとは <b>見ている期間の日付だけ</b>を読む（キーがYYYY-MM-DDなので範囲で切れる）。
+     ※「月ごと」は期間で切らずに残っている分を全部使う決まりなので、ここだけは今までどおり全部読む。 */
   let all={};
-  try{ const snap=await get(ref(db,'lossHistory')); all=snap.val()||{}; }
+  try{
+    let q;
+    if(mode==='month' || (!from && !to)){
+      q = ref(db,'lossHistory');                                  // 月ごと＝全部いる
+    }else{
+      const a = from || '0000-00-00', b = to || '9999-99-99';
+      q = query(ref(db,'lossHistory'), orderByKey(), startAt(a), endAt(b));
+    }
+    const snap=await get(q); all=snap.val()||{};
+  }
   catch(e){ body.innerHTML='<div style="color:#c0392b;font-size:12px;">読み込めませんでした：'+_lhEsc(e.message)+'</div>'; return; }
-  // 古い日を掃除（約3か月）
-  const cut=new Date(); cut.setDate(cut.getDate()-LH_KEEP_DAYS); const cutS=_lhDay(cut);
-  Object.keys(all).forEach(d=>{ if(d<cutS){ set(ref(db,'lossHistory/'+d),null); delete all[d]; } });
+  lhSweepOld();   // 古い日の掃除は読まずにやる（下）
   // 当日は保存前でも、いまの状態を見せる（帰る前に確認できるように）
   const today=_lhDay();
   if((!from||today>=from)&&(!to||today<=to)){
