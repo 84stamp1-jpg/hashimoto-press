@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.09-7 : ★<b>「kintoneへ入れる分」で、入れたいものを選べる</b>ようにした（2026-12-09 社長指示「キントーンへの入力は個人でやると思うので、選択できた方がいい」）。これまでは金型ごとの〔kintoneへ送る〕で<b>そのまとまりを全部</b>送っていた。①上に<b>👤 作業員で絞る</b>を付けた（自分の分だけ出せる。選び方はその端末に覚える）。②<b>行ごとにチェック</b>を付けた。見出しのチェックでそのまとまりを全部入／切。ボタンは〔<b>チェックした分を送る</b>〕に変え、<b>チェックの付いた行だけ</b>を送る。チェックを外した行は何もせずそのまま残る。※送る前に中身を全部出して確かめるところ、入れたあと消せないところは今までどおり。 -->
 <!-- 技術ナビ v2026.12.09-6 :★<b>開いたときのホームを「技術の予定」にした</b>（社長指示）。これまでは改修計画表が先に出ていた。上のタブはそのままなので、改修計画表・新規日程表・実績入力チェックへは今までどおり押して移れる。 -->
 <!-- 技術ナビ v2026.12.09-5 :★「<b>この表に出ていない日にも予定があります</b>」に、<b>過ぎた日を出さない</b>ようにした（社長指示）。新規日程表の塗りは6月から残っているため、<b>6月〜10月の58日分・180件</b>が毎日ここに並んでいた。これからの日だけを出す。塗りそのものは日程表に残したまま（記録なので消さない）。 -->
 <!-- 技術ナビ v2026.12.09-4 :★<b>改修計画表も「触った日だけ書く」</b>ようにした（社長指示）。12.09-2（技術の予定）・12.09-3（新規日程表）と同じ直し。これで<b>3つとも丸ごと置き換えをやめた</b>。14日より前を落とすのはこれまでどおりで、<b>向こうに残っている古い日には null を書いて消す</b>（`fbSeen`）。知らない日には手を付けない。 -->
@@ -933,7 +934,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 </div>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.09-6</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.09-7</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -7873,16 +7874,52 @@ function ktKeyQuery(key){
   }catch(e){}
   return '';
 }
-// まとまりごとに分ける
+/* ★2026-12-09 社長指示「キントーンへの入力は個人でやると思うので、選択できた方がいい」。
+   これまでは金型ごとに〔kintoneへ送る〕で<b>そのまとまりを全部</b>送っていた。
+   各自が自分の分だけ入れるので、①<b>作業員で絞れる</b>ようにし、
+   ②<b>行ごとにチェックを付けて、入れたいものだけ送れる</b>ようにした。
+   絞り込みはこの端末にだけ覚えさせる（人ごとにパソコンが違うため）。 */
+const KT_FILT_LS='moldPlan_ktFilterWho';
+function ktFiltWho(){ try{ return localStorage.getItem(KT_FILT_LS)||''; }catch(e){ return ''; } }
+window.plKtFilt=function(v){ try{ localStorage.setItem(KT_FILT_LS,String(v||'')); }catch(e){} plOpenKt(); };
+// まとまりごとに分ける（作業員で絞ったあと）
 function ktGroups(){
-  const g={}, order=[];
+  const g={}, order=[], f=ktFiltWho();
   plKtWaiting().forEach(x=>{
+    if(f){ const w=String(x.p.who||''); if(f==='(none)'? w!=='' : w!==f) return; }
     const k=ktKey(x.p)||'(なし)';
     if(!g[k]){g[k]={key:k,label:ktKeyLabel(k,x.p),rows:[]};order.push(k);}
     g[k].rows.push(x);
   });
   return order.map(k=>g[k]);
 }
+// 絞り込みの選択欄（待っている分に出てくる人だけ出す）
+function ktFiltSelect(){
+  const seen={}, none={v:false};
+  plKtWaiting().forEach(x=>{ const w=String(x.p.who||''); if(w) seen[w]=true; else none.v=true; });
+  const f=ktFiltWho();
+  let h='<select onchange="plKtFilt(this.value)" style="font-size:12px;padding:3px 6px">'
+    +'<option value=""'+(f===''?' selected':'')+'>すべての作業員</option>';
+  Object.keys(seen).forEach(function(w){
+    h+='<option value="'+plEsc(w)+'"'+(f===w?' selected':'')+'>'+plEsc(plName(w))+'</option>';
+  });
+  if(none.v) h+='<option value="(none)"'+(f==='(none)'?' selected':'')+'>（担当がいません）</option>';
+  return h+'</select>';
+}
+// 選んだ行だけ送る。チェックは画面から読む（開き直すと全部に付いた状態に戻る）
+function ktChecked(key){
+  const out={};
+  document.querySelectorAll('.ktck').forEach(function(c){
+    if(c.getAttribute('data-g')!==key) return;
+    if(c.checked) out[c.getAttribute('data-ds')+'|'+c.getAttribute('data-id')]=true;
+  });
+  return out;
+}
+window.plKtAll=function(el,key){
+  document.querySelectorAll('.ktck').forEach(function(c){
+    if(c.getAttribute('data-g')===key) c.checked=el.checked;
+  });
+};
 
 // ===== 画面 =====
 function plOpenKt(){
@@ -7899,14 +7936,16 @@ function plOpenKt(){
     const rid=ktRid(g.key), rpc=ktProc(g.key);
     const head='<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;'
       +'background:#f1f5f9;padding:6px 8px;border-radius:6px;margin-top:12px">'
-      +'<b style="font-size:13px">'+plEsc(g.label)+'</b>'
+      +'<label style="display:flex;align-items:center;gap:5px;cursor:pointer">'
+      +'<input type="checkbox" checked onchange="plKtAll(this,\''+plEsc(g.key)+'\')" title="このまとまりを全部">'
+      +'<b style="font-size:13px">'+plEsc(g.label)+'</b></label>'
       +(rid?'<span style="font-size:11px;color:#166534">kintone プロジェクトNo <b>'+plEsc(rid)+'</b>'+(rpc?'（工程 '+plEsc(rpc)+'）':'')+'</span>'
            :'<span style="font-size:11px;color:#b91c1c">kintoneの金型が未設定</span>')
       +'<span style="margin-left:auto;display:flex;gap:6px">'
       +'<button style="font-size:11px;padding:3px 8px;cursor:pointer" onclick="plKtPick(\''+plEsc(g.key)+'\')">'
         +(rid?'金型を選び直す':'kintoneの金型を選ぶ')+'</button>'
       +'<button style="font-size:11px;padding:3px 10px;cursor:pointer;background:#2563eb;color:#fff;'
-        +'border:1px solid #1d4ed8;border-radius:4px" onclick="plKtSend(\''+plEsc(g.key)+'\')">kintoneへ送る</button>'
+        +'border:1px solid #1d4ed8;border-radius:4px" onclick="plKtSend(\''+plEsc(g.key)+'\')">チェックした分を送る</button>'
       +'</span></div>';
     const rows=g.rows.map(x=>{
       const nm=ktName(x.p.who), wk=(x.p.proc||'').trim();
@@ -7929,6 +7968,8 @@ function plOpenKt(){
           +PL_PROCS_KT.map(v=>'<option value="'+plEsc(v)+'">'+plEsc(v)+'</option>').join('')
           +'</select>';
       return '<tr style="border-bottom:1px solid #eee">'
+        +'<td style="padding:4px 2px 4px 6px;width:22px"><input type="checkbox" class="ktck" checked'
+          +' data-g="'+plEsc(g.key)+'" data-id="'+plEsc(x.p.id)+'" data-ds="'+plEsc(x.ds)+'"></td>'
         +'<td style="padding:4px 6px;white-space:nowrap">'+plEsc(x.ds)+'</td>'
         +'<td style="padding:4px 6px;white-space:nowrap">'+whoCell+'</td>'
         +'<td style="padding:4px 6px;white-space:nowrap">'+workCell+'</td>'
@@ -7942,7 +7983,8 @@ function plOpenKt(){
           +'onclick="plKtDone(\''+plEsc(x.p.id)+'\',\''+plEsc(x.ds)+'\')">手で入れた</button></td></tr>';
     }).join('');
     body+=head+'<table style="width:100%;border-collapse:collapse;font-size:12px">'
-      +'<tr style="background:#f8fafc;font-weight:700"><td style="padding:5px 6px">日付</td>'
+      +'<tr style="background:#f8fafc;font-weight:700"><td style="padding:5px 2px 5px 6px"></td>'
+      +'<td style="padding:5px 6px">日付</td>'
       +'<td style="padding:5px 6px">作業員</td><td style="padding:5px 6px">作業内容</td>'
       +'<td style="padding:5px 6px">やったこと</td><td style="padding:5px 6px;text-align:right">時間</td>'
       +'<td style="padding:5px 6px"></td><td></td></tr>'+rows+'</table>';
@@ -7955,9 +7997,15 @@ function plOpenKt(){
     +'<span style="margin-left:auto;display:flex;gap:6px">'
     +'<button class="btn btn-secondary btn-sm" onclick="plKtNames()">👤 作業員の名前</button>'
     +'<button class="btn btn-secondary btn-sm" onclick="plKtCfg()">⚙ 書き込みの設定</button></span></div>'
-    +'<div style="font-size:12px;color:#666;line-height:1.8;margin:6px 0 2px">'
+    +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px;'
+    +'background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px">'
+    +'<b style="font-size:12px;color:#334155">👤 作業員で絞る</b>'+ktFiltSelect()
+    +'<span style="font-size:11px;color:#94a3b8">自分の分だけ出しておくと入れやすくなります'
+    +'（この選び方は、このパソコンに覚えさせます）</span></div>'
+    +'<div style="font-size:12px;color:#666;line-height:1.8;margin:4px 0 2px">'
     +'✓済みにしたもののうち、まだ kintone に入れていない分です。金型ごとに分けてあります。<br>'
-    +'<b>［kintoneへ送る］</b>を押すと、送る中身をぜんぶ出してから確かめます。'
+    +'<b>入れたい行にチェックを付けて</b>、<b>［チェックした分を送る］</b>を押してください。'
+    +'送る中身をぜんぶ出してから確かめます。'
     +'入れたあとに消すことはできません。間違えたら kintone 側で消してください。</div>'
     +body
     +'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">'
@@ -8032,8 +8080,14 @@ async function plKtSend(key){
   const rid=ktRid(key);
   if(!rid){alert('先に「kintoneの金型を選ぶ」を押して、プロジェクトNoを決めてください');return;}
 
+  /* ★チェックした行だけ送る（2026-12-09 社長指示）。
+     チェックを外した行は何もせず、そのまま残す（送らないだけ） */
+  const pick=ktChecked(key);
+  const picked=g.rows.filter(x=>pick[x.ds+'|'+x.p.id]);
+  if(!picked.length){ alert('送る行にチェックが付いていません。\n\n入れたい行の左のチェックを付けてから、もう一度押してください。'); return; }
+
   const rows=[], ng=[];
-  g.rows.forEach(x=>{
+  picked.forEach(x=>{
     const nm=ktName(x.p.who), wk=(x.p.proc||'').trim(), h=+(x.p.doneH||x.p.hours)||0;
     const no=ktNg(x.p.who);
     if(no){ng.push(x.ds+'　'+plName(x.p.who)+'：'+no);return;}
