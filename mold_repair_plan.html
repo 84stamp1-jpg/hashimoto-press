@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.09-4 :★<b>改修計画表も「触った日だけ書く」</b>ようにした（社長指示）。12.09-2（技術の予定）・12.09-3（新規日程表）と同じ直し。これで<b>3つとも丸ごと置き換えをやめた</b>。14日より前を落とすのはこれまでどおりで、<b>向こうに残っている古い日には null を書いて消す</b>（`fbSeen`）。知らない日には手を付けない。 -->
 <!-- 技術ナビ v2026.12.09-3 :★<b>新規日程表も「触ったところだけ書く」</b>ようにした（社長指示）。12.09-2で技術の予定は直したが、日程表はまだ<b>丸ごと置き換え</b>だった。これからは<b>最後に受け取った中身</b>を覚えておき、変わったところだけ書く。<b>塗りはマス1つずつ</b>（gantt/金型id__作業項目id__日）。消したマスには null を書く。金型一覧・付せん・凡例・担当は、中身が変わったときだけ書く。<b>他の人が塗った分を巻き込まなくなる</b>。変わったところが無いときは書き込み自体をしない（転送量も減る）。 -->
 <!-- 技術ナビ v2026.12.09-2 :★<b>他の人・他の日の予定が消える</b>のを直した（社長指示）。12/8に入力した<b>12/9の予定（遠藤・根間・松本み ほか）が消えた</b>。原因は保存の書き方で、これまでは<b>その画面が持っている中身で丸ごと置き換えて</b>いた（set）。読み込みが終わる前や、古い控えのまま何か触った画面が1つあると、<b>全員分がその中身に置き換わる</b>。①<b>Firebaseの中身を一度も受け取っていないうちは保存しない</b>（技術の予定・新規日程表・改修計画表の3つとも）。②技術の予定は<b>触った日だけ書く</b>ようにした（update。知らない日には手を付けない）。③保存できなかったときは<b>赤い帯</b>を出す。 -->
 <!-- 技術ナビ v2026.12.09-1 :★<b>つながっていないことを画面に出すようにした</b>（社長指示）。12/09、App Check が「適用済み」になっていて<b>合言葉が取れず、中身があるのに0件で返っていた</b>。画面は空の表をそのまま出すので、現場からは<b>「入れた予定がぜんぶ消えた」</b>と見えた（データは無事だった）。これからは、読めていないときに<b>赤い帯</b>を出す。見るのは2つ。<b>回線（.info/connected）</b>と、<b>小さな値を1つ読んでみて許可が下りるか</b>（App Check・ルール）。1分ごとに見に行くが、読むのは真偽値1つだけなので転送量はほぼ増えない。帯には「開き直す」のボタンを付けた。★なお App Check は同日に<b>「適用済み」から「モニタリング」へ戻した</b>（ルールは効いたまま）。 -->
@@ -930,7 +931,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 </div>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.09-3</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.09-4</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -1895,7 +1896,7 @@ let fbApp=null, fbDb=null, fbRef=null, fbListener=null;
 // Firebase の中身を一度でも受け取ったか。受け取る前に保存すると、
 // その画面が持っている中身で全部が置き換わり、他の人・他の日の予定まで消える（2026-12-09）
 let fbGot=false, plFbGot=false, nmFbGot=false;
-let plFbSeen=[];   // 最後に受け取ったときに入っていた日
+let plFbSeen=[], fbSeen=[];   // 最後に受け取ったときに入っていた日
 
 /* ===== つながっていないことを知らせる（2026-12-09 社長指示）=====================
    2026-12-09、App Check が「適用済み」になっていて合言葉（トークン）が取れず、
@@ -1941,6 +1942,7 @@ function initFirebase(){
     fbRef.on('value', snap=>{
       fbGot=true;
       const data = snap.val() || {}; // nullの場合は空オブジェクト
+      fbSeen=Object.keys(data);      // いま向こうに入っている日（2026-12-09）
       const cutoff=fmt(addDays(new Date(),-14));
       let changed=false;
 
@@ -2165,17 +2167,21 @@ function saveTasksToFirebase(){
     try{localStorage.setItem(STORAGE_KEY,JSON.stringify(tasksByDate));}catch(e){}
     try{hhOffSet('perm',true);}catch(e){}; return; }
   // 14日以内のみ保存（先週の実績を他PCでも参照できるようにするため）
+  /* 書くのは触った日だけ（2026-12-09 社長指示）
+     これまでは set() で /tasks を丸ごと置き換えていた。読み込みが終わる前や、
+     古い控えのまま何か触った画面が1つあると、他の日の配置までその中身に置き換わって消えた。
+     14日より前を落とすのはこれまでどおり（向こうに残っている古い日は null を書いて消す）。 */
   const cutoff=fmt(addDays(new Date(),-14));
-  const filtered={};
-  Object.keys(tasksByDate).forEach(ds=>{
-    if(ds>=cutoff){
-      // Firebaseは空配列をnullとして扱い削除するため、空の場合は番兵値を使う
-      filtered[ds]=tasksByDate[ds]&&tasksByDate[ds].length>0 ? tasksByDate[ds] : null;
-    }
-  });
   tasksByDate=Object.fromEntries(Object.entries(tasksByDate).filter(([ds])=>ds>=cutoff));
-  fbRef.set(filtered).catch(e=>console.log('Firebase保存失敗:',e));
+  const up={};
+  Object.keys(tasksByDate).forEach(ds=>{
+    // Firebaseは空配列をnullとして扱い削除するため、空の場合は番兵値を使う
+    up[ds]=(tasksByDate[ds]||[]).length>0 ? tasksByDate[ds] : null;
+  });
+  fbSeen.forEach(ds=>{ if(!(ds in tasksByDate))up[ds]=null; });   // 消した日・14日より前
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(tasksByDate)); }catch(e){}
+  if(!Object.keys(up).length)return;
+  fbRef.update(up).catch(e=>console.log('Firebase保存失敗:',e));
 }
 
 const GAS_URL='https://script.google.com/macros/s/AKfycbyVyBCDB--oV8YUQhBIM-PoS9MMkUheYinHAl_GXArNWyoe9JXJG8MR0XVdNrf7SvaPZQ/exec';
