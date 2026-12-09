@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.09-2 :★<b>他の人・他の日の予定が消える</b>のを直した（社長指示）。12/8に入力した<b>12/9の予定（遠藤・根間・松本み ほか）が消えた</b>。原因は保存の書き方で、これまでは<b>その画面が持っている中身で丸ごと置き換えて</b>いた（set）。読み込みが終わる前や、古い控えのまま何か触った画面が1つあると、<b>全員分がその中身に置き換わる</b>。①<b>Firebaseの中身を一度も受け取っていないうちは保存しない</b>（技術の予定・新規日程表・改修計画表の3つとも）。②技術の予定は<b>触った日だけ書く</b>ようにした（update。知らない日には手を付けない）。③保存できなかったときは<b>赤い帯</b>を出す。 -->
 <!-- 技術ナビ v2026.12.09-1 :★<b>つながっていないことを画面に出すようにした</b>（社長指示）。12/09、App Check が「適用済み」になっていて<b>合言葉が取れず、中身があるのに0件で返っていた</b>。画面は空の表をそのまま出すので、現場からは<b>「入れた予定がぜんぶ消えた」</b>と見えた（データは無事だった）。これからは、読めていないときに<b>赤い帯</b>を出す。見るのは2つ。<b>回線（.info/connected）</b>と、<b>小さな値を1つ読んでみて許可が下りるか</b>（App Check・ルール）。1分ごとに見に行くが、読むのは真偽値1つだけなので転送量はほぼ増えない。帯には「開き直す」のボタンを付けた。★なお App Check は同日に<b>「適用済み」から「モニタリング」へ戻した</b>（ルールは効いたまま）。 -->
 <!-- 技術ナビ v2026.12.08-4 :★<b>新規日程表の自動取得をやめた</b>（社長指示）。12/08-1で「開いたときに1回だけキントーンを読む」ようにしたが、<b>一覧から消した金型が、次に開いたときに勝手に戻ってしまう</b>（キントーンに残っているため）。出したくない金型があるので、<b>読むのは「🔄 キントーン取得」を押したときだけ</b>に戻した。12/08-1で入れたもののうち、<b>アプリIDの既定値39・取得上限500件・新しく入った金型を知らせる黄色い帯・その行への枠とボタン・エラーの帯</b>はそのまま残している。 -->
 <!-- 技術ナビ v2026.12.08-3 :★期限を変えたときの知らせが<b>変更先の日付に読めてしまう</b>のを直した。「⚠ 当初の期限 12/11(金) から変更　<b>12/8(火)に変更</b>」の後ろの日付は<b>変えた日（操作した日）</b>で、新しい期限ではない。12/9に変えたのに12/8と出ている、と見えるため<b>「変えた日 12/8(火)」</b>という書き方にした（新しい期限はすぐ上の「最終期限」の欄に出ている）。★定型業務の「平日はまいにち」を<b>「平日は毎日」</b>に直した。 -->
@@ -928,7 +929,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 </div>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.09-1</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.09-2</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn active" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -1890,6 +1891,10 @@ setInterval(wbRender, 60 * 1000);
 const FB_PATH='/moldRepairPlan/tasks';
 const FB_MANUAL_PATH='/moldRepairPlan/manualReqs'; // 続き・任意作業タスクのFirebase保存先
 let fbApp=null, fbDb=null, fbRef=null, fbListener=null;
+// Firebase の中身を一度でも受け取ったか。受け取る前に保存すると、
+// その画面が持っている中身で全部が置き換わり、他の人・他の日の予定まで消える（2026-12-09）
+let fbGot=false, plFbGot=false, nmFbGot=false;
+let plFbSeen=[];   // 最後に受け取ったときに入っていた日
 
 /* ===== つながっていないことを知らせる（2026-12-09 社長指示）=====================
    2026-12-09、App Check が「適用済み」になっていて合言葉（トークン）が取れず、
@@ -1933,6 +1938,7 @@ function initFirebase(){
     // リアルタイム受信
     let fbInitialized=false;
     fbRef.on('value', snap=>{
+      fbGot=true;
       const data = snap.val() || {}; // nullの場合は空オブジェクト
       const cutoff=fmt(addDays(new Date(),-14));
       let changed=false;
@@ -2153,6 +2159,10 @@ function renderAttList(){
 function saveTasksToFirebase(){
   if(!fbRef){ console.log('Firebase未接続 - localStorage のみ保存');
     try{localStorage.setItem(STORAGE_KEY,JSON.stringify(tasksByDate));}catch(e){}; return; }
+  // まだ受け取っていないうちは書かない（丸ごと置き換えで他の日が消えるため）2026-12-09
+  if(!fbGot){ console.log('まだ受け取っていないので保存しません（改修計画表）');
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(tasksByDate));}catch(e){}
+    try{hhOffSet('perm',true);}catch(e){}; return; }
   // 14日以内のみ保存（先週の実績を他PCでも参照できるようにするため）
   const cutoff=fmt(addDays(new Date(),-14));
   const filtered={};
@@ -5761,6 +5771,9 @@ function nmSaveMasters(){
 }
 function nmPushToFirebase(){
   if(!nmFbRef)return;
+  // まだ受け取っていないうちは書かない（丸ごと置き換えで塗りが消えるため）2026-12-09
+  if(!nmFbGot){ console.log('まだ受け取っていないので保存しません（新規日程表）');
+                nmSetSyncStatus('error'); try{hhOffSet('perm',true);}catch(e){}; return; }
   nmSetSyncStatus('saving');
   const payload={
     molds:nmMolds, gantt:nmGantt, note:nmNote,
@@ -5785,6 +5798,7 @@ function nmInitFirebase(){
     const db=firebase.database(fbEnsureApp());
     nmFbRef=db.ref(NM_FB_PATH);
     nmFbRef.on('value',snap=>{
+      nmFbGot=true;
       const data=snap.val();
       if(!data)return;
       // 自分の送信のエコーはセッションIDで識別してスキップ
@@ -7181,15 +7195,36 @@ function plTrim(){const cut=fmt(addDays(new Date(),-90)),o={};
   return o;}
 function plSave(){
   try{localStorage.setItem(PL_LS,JSON.stringify(dayPlans));}catch(e){}
-  try{if(fbDb)fbDb.ref(PL_FB_PATH).set(plTrim()).catch(e=>console.log('予定の保存に失敗:',e));}catch(e){}
+  plPush();
   plRender();}
+/* 保存の書き方（2026-12-09 社長指示）
+   これまでは set() で /dayPlans を丸ごと置き換えていた。読み込みが終わる前や、
+   古い控えのまま何か触った画面が1つあると、他の人・他の日の予定までその中身で
+   上書きされて消えた（12/8に入力した12/9の予定が消えた）。
+   ・受け取る前は書かない
+   ・書くのは触った日だけ（update）。知らない日は手を付けない */
+function plPush(){
+  try{
+    if(!fbDb)return;
+    if(!plFbGot){ console.log('まだ受け取っていないので保存しません（技術の予定）');
+                  try{hhOffSet('perm',true);}catch(e){}; return; }
+    const cut=fmt(addDays(new Date(),-90)), up={};
+    Object.keys(dayPlans).forEach(ds=>{ if(ds>=cut)
+      up[ds]=(dayPlans[ds]||[]).length?dayPlans[ds]:null; });
+    plFbSeen.forEach(ds=>{ if(!(ds in dayPlans)&&ds>=cut)up[ds]=null; });   // 消した日は消す
+    if(!Object.keys(up).length)return;
+    fbDb.ref(PL_FB_PATH).update(up).catch(e=>console.log('予定の保存に失敗:',e));
+  }catch(e){console.log('予定の保存に失敗:',e);}
+}
 function plInitFb(){
   if(plFbOn)return;
   try{
     if(!fbDb)return;
     plFbOn=true;
     fbDb.ref(PL_FB_PATH).on('value',snap=>{
+      plFbGot=true;
       const v=snap.val()||{};
+      plFbSeen=Object.keys(v);
       if(JSON.stringify(v)===JSON.stringify(dayPlans))return;
       dayPlans=v;
       try{localStorage.setItem(PL_LS,JSON.stringify(v));}catch(e){}
