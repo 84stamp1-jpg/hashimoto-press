@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.09-1 : ★<b>呼び出しが鳴らないパソコンがある</b>のを直した（2026-12-09 社長報告「何回か読み込み直したり、品質チェックのところを開いたりしていると鳴り始める」）。ブラウザは<b>画面を一度も触っていないページに音を出させない</b>（自動再生の制限）。H-Hubは開いただけでは誰も触っていないので、<code>AudioContext</code> が <b>suspended</b> のままになり、チャイムも読み上げも鳴らない。品質チェックを開くと鳴り始めるのは、<b>そのクリックが制限をはずしていた</b>ため。これまでは黙って無音だったので、鳴らないことに気づけなかった。→ <b>開いた時点で音を出せるかどうかを見て、出せないときは「呼ぶ」ボタンの上に橙色の札を出す</b>（〔🔊 音を出せるようにする〕を押すと鳴るようになる）。5秒ごとに見張り、<b>スリープや別タブから戻ったとき（visibilitychange）も resume する</b>。何か一度クリックすれば札は自分で消える。※この端末を「鳴らさない」設定にしているときは出さない。 -->
 <!-- H-Hub v2026.12.08-1 : ★<b>終品確認の呼び出しを「計画」ではなく「見込み」の時刻で出すようにした</b>（2026-12-08 社長報告「計画に対して遅れているときに、まだ始まってもいないのに終品確認のバーが上段に出てしまう」）。これまで終品確認は<b>計画の生産終了時刻の30分前</b>で固定だった（<code>_ssShuhinAll()</code>）。ラインが遅れていると計画の時刻だけが先に来るので、<b>その品番がまだ始まってもいないのに鳴る</b>。そこで消してしまうと、<b>本当の終品のタイミングでは鳴らない</b>（呼び出しの鍵は「日付＋ライン＋品番」で、一度作ると同じ日は二度作らないため）。→ <b>進捗ボードの「見込み完了時刻」を作っているのと同じ計算</b>（<code>calcLineRate()</code>）に<b>品番ごとの見込み終了</b>を持たせ、終品確認は<b>その30分前</b>で鳴らす。遅れたぶんだけ呼び出しも後ろへずれるので、<b>画面の見込み完了時刻と食い違わない</b>。★決めごとは変えていない＝30分前・作業時間で逆算（休憩は飛ばす）・同じ品番が割れていれば最後の1回だけ・30分に満たない生産は開始と同時・1品番1回・休みの日は鳴らさない。★<b>見込みが取れないとき（実績がまだ無い・計算できない）と、もう終わっている品番は、これまでどおり計画の時刻</b>で見る。★<b>止まったまま見込みから30分以上すぎているものは鳴らさない</b>（古い呼び出しが突然出るのを防ぐ）。★<b>紙（段取り準備シート）の ※ は計画のまま</b>＝朝に刷る予定表なので、計画の時刻でよい。 -->
 <!-- H-Hub v2026.11.26-3 : 配置表の印刷で<b>1枚に収まるかの見積りを正直にした</b>。「この日の計画」の高さを画面の実物から測るとき、<b>紙に出さない行（ロボットライン・組立）ぶんを引く</b>ようにした。引かないと余分に高く見えて、担当者の行を無駄に落としてしまう。 -->
 <!-- H-Hub v2026.11.26-2 : ★<b>配置表の「この日の計画」から、画面でも組立の行を外した</b>（2026-11-26 社長指示「配置表の画面でも組立は非表示にしてください。名前のもの」）。組立は<b>人の名前がそのままライン名</b>（例「坂田」）なので、配置表（担当者はプレス係だけ）には使えない行だった。判定は既存の <code>isAssyLine()</code>＝頭がA/B/Cでもロボットラインでもないもの。<b>ロボットラインは今までどおり画面に出る</b>。組立の予定しか無い日は「プレスの予定はありません」と出す。※<b>紙はもっと狭く、A〜Cラインだけ</b>（印刷の <code>SETUP_LINE_RE</code>）。ここは前から変わらない。 -->
@@ -16514,7 +16515,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.08-1';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.09-1';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
@@ -25854,6 +25855,7 @@ function _callAudioCtx(){
   window.addEventListener(ev, function(){
     _callAudioCtx();
     if(_callCfg.awake) keepAwakeApply();   /* ★待ち受けの音もここで始める（自動再生の制限ばらし） */
+    try{ setTimeout(callSndBar, 300); }catch(e){}
   }, {once:false, passive:true});
 });
 /* ★画面を見ていなくても音だけは鳴らす（2026-11-20 社長指示
@@ -25911,6 +25913,40 @@ setInterval(function(){
   if(!_awakeNode) keepAwakeOn();
   keepAwakeMsg();
 }, 30000);
+
+/* ★音を出せる状態かどうかを見張って、出せないときは画面に出す（2026-12-09 社長報告）。
+   AudioContext は、ページを開いてから一度もクリック／キー操作がないと suspended のまま。
+   その間はチャイムも読み上げも鳴らないが、これまで何も出していなかったので
+   「鳴らないパソコン」に見えていた。品質チェックを開いたりすると鳴り始めるのは、
+   そのクリックが自動再生の制限をはずしていたため。 */
+function callSndWanted(){
+  if(_callCfg.mute) return false;                  // この端末は鳴らさない設定
+  if(_callCfg.ring === null) return true;          // 未設定＝全部鳴らす
+  return _callCfg.ring.length > 0;
+}
+function callSndBar(){
+  const el = document.getElementById('callSndBar');
+  if(!el) return;
+  const ready = _callAC && _callAC.state === 'running';
+  el.style.display = (!ready && callSndWanted()) ? '' : 'none';
+}
+window.callSndFix = function(){
+  const C = _callAudioCtx();                       // このクリック自体が制限をはずす
+  if(C && C.state === 'suspended'){ try{ C.resume(); }catch(e){} }
+  if(_callCfg.awake) keepAwakeApply();
+  setTimeout(callSndBar, 400);
+};
+try{
+  _callAudioCtx();                                 // 開いた時点で作って、出せるかどうかを見る
+  setTimeout(callSndBar, 1500);
+  setInterval(callSndBar, 5000);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible'){
+      try{ if(_callAC && _callAC.state === 'suspended') _callAC.resume(); }catch(e){}
+      setTimeout(callSndBar, 400);
+    }
+  });
+}catch(e){}
 
 function _callChime(){
   try{
@@ -26445,6 +26481,17 @@ setInterval(_callRender, 10000);
 <!-- ══ 呼び出し（試作）2026-09-29 ══ -->
 <style>@keyframes callBlink { 0%,60%{opacity:1} 61%,100%{opacity:.45} }</style>
 <div id="callBanner" style="display:none;position:fixed;left:0;right:0;top:0;z-index:10000;"></div>
+<!-- ★2026-12-09 社長報告「呼び出しが鳴らないPCがある。何回か読み込み直したり品質チェックを開いたりしていると鳴り始める」。
+     ブラウザは、画面を一度も触っていないページに音を出させない（自動再生の制限）。
+     これまでは黙って無音のままだったので、鳴らないことに気づけなかった。ここに出す。 -->
+<div id="callSndBar" style="display:none;position:fixed;right:14px;bottom:132px;z-index:9997;
+     max-width:300px;background:#fef3c7;border:2px solid #d97706;border-radius:10px;
+     padding:9px 11px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:12.5px;color:#92400e;line-height:1.5;">
+  <div style="font-weight:800;margin-bottom:5px;">🔇 呼び出しの音が出せません</div>
+  <div style="font-weight:400;margin-bottom:7px;">このパソコンは、画面を一度も触っていないため、ブラウザが音を止めています。</div>
+  <button onclick="callSndFix()" style="border:none;background:#d97706;color:#fff;border-radius:7px;
+     padding:8px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;width:100%;">🔊 音を出せるようにする</button>
+</div>
 <button id="callFab" onclick="callOpen()" title="リフト・技術を呼ぶ"
   style="position:fixed;right:14px;bottom:26px;z-index:9998;width:96px;height:96px;border-radius:50%;
          border:none;cursor:pointer;background:#dc2626;color:#fff;font-size:15px;font-weight:800;
