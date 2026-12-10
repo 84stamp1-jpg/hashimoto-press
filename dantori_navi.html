@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.11-3 : ★<b>レイアウトの札を押すと、担当者を決める窓が出るようにした</b>（2026-12-11 社長「この画面から人を担当者に追加したいです。品番の入ったボードを触ると担当者が出てくるような感じ、配置表のような感じにしたいです」）。★出るのは<b>配置表のバーを押したときとまったく同じ窓</b>（<code>rtOpenEntryEdit</code>）。新しく作っていないので、作業者を先に決める形も、〔＋ その他〕も、保存のしかたも同じ。保存すると <code>renderKanban()</code> が走るので、<b>レイアウトもその場で直る</b>。★<b>待機の札は「次」の工程</b>を開く（待機の札を押すのは、次の担当を決めたいときのはずなので）。★<b>品番と名前は今までどおり</b>＝品番は品番検索へ、名前はその人の1日の予定へ。人をつかんでいるときは、今までどおり<b>そのラインへ入れる</b>動きが先。★押せる札は<b>指のかたちになり、重ねると青い枠</b>が出る。 -->
 <!-- H-Hub v2026.12.11-2 : ★<b>絵の横幅を画面に合わせて決めるようにした＋プレスAを広げた</b>（2026-12-11 社長「余白にまだ少し余裕があるので、プレスaのところをもう少し広げられませんか？余裕があれば他のところも広げてください」）。★横幅を<b>1200で決め打ち</b>にしていたので、人の重なりの帯が出ている日など、上の帯の高さによって<b>左右が余ったり足りなかったり</b>していた。→ <code>fmapFit()</code> が<b>残りの場所を測って、ちょうど埋まる横幅</b>を出す（1.05〜1.45倍のあいだ）。高さは変えないので<b>文字の大きさは変わらず、札の幅だけ広がる</b>。★あわせて<b>1列目（プレスA・B1）を 250→270 に広げ</b>、はみ出さないように<b>3列目（プレスC／プレスD・組立）を 454→434 に縮めた</b>。2列目は幅そのままで右へ20。★数字を1つずつ書き換えるのではなく、<b>列ごとに引き伸ばす</b>（<code>fmapCol()</code>）ようにしたので、機械の箱も札も注記も同じ割合で動く＝書き漏らしが起きない。★もとの寸法は <code>_bx</code>/<code>_bw</code> に控え、倍率を変えるたびに<b>もとの寸法×倍率</b>で出し直す（かけ算を重ねない）。 -->
 <!-- H-Hub v2026.12.11-1 : ★<b>レイアウトを横いっぱいに広げ、札の文字を大きくした</b>（2026-12-11 社長「左右に余白があるなら、全体的に横に広げられませんか？そうすれば中の文字も大きくできるし、たくさん表示できると思います」）。★昨日1画面に収めたとき、<b>絵の縦横の比（1000×490）が画面より縦長</b>だったので、高さに合わせると<b>左右が余っていた</b>。→ <b>絵の横だけ1.2倍</b>（1000→1200）にして画面の横幅を使い切る。縦は変えないので高さに合わせたときの大きさは同じまま、<b>札が2割広くなる</b>。そのうえで<b>札の中の文字を1〜1.5ptずつ大きくした</b>（ライン名 10.5→12・品番 10.5→12・人の名前 10.5→11.5・次の工程 8.5→9.5 など）。★座標は3つの表（<code>FMAP_ZN</code>／<code>FMAP_CH</code>／<code>FMAP_CD</code>）にしか無いので、読み込んだところで<b>一度だけ x と幅を掛ける</b>。矢印・札の位置・重なりの判定はこの表から計算しているので、ここだけ直せば全部ついてくる。 -->
 <!-- H-Hub v2026.12.10-23 : ★<b>レイアウトを1画面に収めた</b>（2026-12-10 社長「ラインの枠の中の文字がもう少し小さくてもいいので、1画面に全体が入るようにしてください」）。これまで絵は<b>横幅いっぱい</b>に広げていたので、縦が画面からはみ出し、下の段（プレスB B1・タンデムライン・プレスD・組立）が隠れていた。→ 絵はSVGなので<b>横幅を決めれば、中の札も文字も同じだけ小さくなる</b>。<code>fmapFit()</code> が<b>絵の上までに使った高さを測り</b>、画面の下までに収まる横幅を出す。窓の大きさを変えたときも入れ直す。★小さくしすぎると字が読めないので<b>700pxで止める</b>（そこから先は今までどおり縦に送る）。 -->
@@ -504,6 +505,9 @@ html, body {
 .fm-svgbox{overflow-x:auto;text-align:center;}
 .fm-svg{width:100%;min-width:0;height:auto;display:inline-block;}
 .fkw{width:100%;height:100%;box-sizing:border-box;}
+/* 押すと担当者を決める窓が出る札（2026-12-11） */
+.fkw.can{cursor:pointer;}
+.fkw.can:hover .fk{outline:2px solid #93c5fd;outline-offset:-2px;border-radius:6px;}
 .fk{width:100%;height:100%;box-sizing:border-box;padding:3px 5px;display:flex;flex-direction:column;
   gap:1px;overflow:hidden;font-family:inherit;}
 .fk.sm .fk-h b{font-size:11px;}
@@ -12999,6 +13003,7 @@ ja:{
  shortN:'%1〜%2 は %3人（ほかは%4人）',
  next:'次 ', noOne:'⚠ 担当なし',
  nameT:'押すとこの人の1日の予定と、進行・品質の係を決める窓が出ます。つかんで別のラインの枠へ落とすと移せます',
+ cardT:'押すと担当者を決める窓が出ます（配置表のバーを押したときと同じ）',
  kumi:'組立・検査', kumiNone:'この時刻の計画はありません',
  kumiNote:'※組立の計画は「組立・検査」のタブで組みます',
  kProd:'生産', kSetup:'段取り', kMount:'取付', kFirst:'初品', kQc:'品質',
@@ -13050,6 +13055,7 @@ en:{
  shortN:'%1-%2: %3 people (%4 at other times)',
  next:'Next ', noOne:'⚠ No one assigned',
  nameT:'Tap to see this person\u2019s whole day and set the facilitator / quality roles. Drag onto another line box to move them.',
+ cardT:'Tap to set who works on this job (same window as the roster)',
  kumi:'Assembly / Inspection', kumiNone:'Nothing planned at this time',
  kumiNote:'* Assembly is planned on the \u201cAssembly / Inspection\u201d tab',
  kProd:'Production', kSetup:'Setup', kMount:'Die set', kFirst:'1st pc', kQc:'Quality',
@@ -13269,13 +13275,31 @@ function fmapCard(cd, sts, tl, t){
                         : '　<b style="color:#dc2626;">'+fmT('noOne')+'</b>')+'</div>';
   }
   inner += '</div>';
+  /* ★2026-12-11 社長「この画面から人を担当者に追加したいです。品番の入ったボードを
+     触ると担当者が出てくるような感じ、配置表のような感じにしたいです」。
+     いま流している工程があればそれを、無ければ「次」の工程を開く
+     （待機の札は、次の工程の担当を決めたいときに押すはずなので）。 */
+  var eid = g.cur ? (g.cur.d._id || '') : (g.nexts.length ? (g.nexts[0].d._id || '') : '');
   return '<g><rect x="'+cd.x+'" y="'+cd.y+'" width="'+cd.w+'" height="'+cd.h+'" rx="6" fill="'+bg
        + '" stroke="'+(on?col:'#cbd5e1')+'" stroke-width="'+(on?2:1)+'"/>'
        + '<foreignObject x="'+(cd.x+1)+'" y="'+(cd.y+1)+'" width="'+(cd.w-2)+'" height="'+(cd.h-2)+'">'
-       + '<div xmlns="http://www.w3.org/1999/xhtml" class="fkw'+(FMAP_DRAG && FMAP_DRAG.line!==cd.line ? ' drop' : '')+'"'
+       + '<div xmlns="http://www.w3.org/1999/xhtml" class="fkw'+(FMAP_DRAG && FMAP_DRAG.line!==cd.line ? ' drop' : '')
+       + (eid ? ' can' : '')+'"'
+       + (eid ? ' title="'+fmapEsc(fmT('cardT'))+'"' : '')
        + ' ondragover="event.preventDefault()"'
        + ' ondrop="fmapDrop(\'' + fmapJs(cd.line) + '\',event)"'
-       + ' onclick="if(FMAP_DRAG) fmapDrop(\'' + fmapJs(cd.line) + '\',event)">'+inner+'</div></foreignObject></g>';
+       + ' onclick="fmapCardClick(\'' + fmapJs(cd.line) + '\',\'' + fmapJs(eid) + '\',event)">'
+       + inner+'</div></foreignObject></g>';
+}
+/* ★札を押したときの振り分け（2026-12-11）。
+   配置表のバーを押したときと<b>同じ窓</b>（rtOpenEntryEdit）を出す。
+   新しく作っていないので、出てくる中身も保存のしかたもまったく同じ。 */
+function fmapCardClick(lineId, entryId, ev){
+  if(FMAP_DRAG){ fmapDrop(lineId, ev); return; }      // 人をつかんでいるときは入れる
+  /* 品番は品番検索へ、名前はその人の1日の予定へ。それぞれ自前の動きがあるので何もしない */
+  try{ if(ev && ev.target && ev.target.closest && ev.target.closest('[data-search-part]')) return; }catch(e){}
+  if(!entryId) return;
+  if(typeof rtOpenEntryEdit === 'function') rtOpenEntryEdit(entryId, ev);
 }
 function fmapKumi(cd, tl, t){
   var press = {};
@@ -13818,6 +13842,8 @@ function fmapLegend(){
     + '<span><b>Machine box</b> filled = running / pale yellow = setup / white = idle</span>'
     + '<span><b>Names</b> blue = production / yellow = setup (die set, 1st pc, quality)</span>'
     + '<span>📣 Facilitator　✅ Quality \u2013 measure　📝 Quality \u2013 record (set in the Briefing)</span>'
+    + '<span><b>Tap a card</b> (the box with the part number) to set <b>who works on that job</b> '
+    + '\u2013 the same window as the roster. An idle line opens its <b>next</b> job</span>'
     + '<span><b>Tap a name</b> to see that person\u2019s <b>whole day</b>, including the free gaps. '
     + 'You can also set the <b>📣 / ✅ / 📝</b> roles there (same place as the Briefing), '
     + 'and press [\u270b Hold this person to move them]</span>'
@@ -13843,6 +13869,8 @@ function fmapLegend(){
     + '<span><b>機械の箱</b> 塗りつぶし＝生産中／薄い黄＝段取り中／白＝待機</span>'
     + '<span><b>名前</b> 青＝生産／黄＝段取り（取付・初品・品質）</span>'
     + '<span>📣 進行　✅ 品質 測定　📝 品質 確認（ブリーフィングで入れた人）</span>'
+    + '<span><b>札を押す</b>（品番の入った箱）と<b>担当者を決める窓</b>が出ます＝配置表のバーを'
+    + '押したときと同じ窓です。<b>待機の札は「次」の工程</b>が開きます</span>'
     + '<span><b>名前を押す</b>とその人の<b>1日の予定</b>が出ます（空いている時間も）。'
     + 'そこで<b>📣進行・✅品質測定・📝品質確認</b>の係も決められます（ブリーフィングと同じ所に入ります）。'
     + '〔✋ この人をつかんで移す〕も押せます</span>'
@@ -18287,7 +18315,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.11-2';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.11-3';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
