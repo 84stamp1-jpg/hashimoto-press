@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.10-13 : ★<b>レイアウトの上で人をつかんで別のラインへ移せるようにした</b>（2026-12-10 社長「レイアウトの表から人の移動や追加などをドラッグ＆ドロップではできませんか？」「落とした後に何時から何時までという設定ができればいい」「他の予定と重複しているようならエラーを出してください」「時間選択の時に、その後のその人の予定が分かれば、入れる前に分かると思います」）。★つかみ方は2とおり＝<b>名前をドラッグして枠へ落とす</b>／<b>名前を押してから枠を押す</b>（指でも使えるように）。★落とすと窓が出て<b>何時から何時まで</b>を決める。既定は「いま見ている時刻〜その工程の生産終了」。★窓の中に<b>その人のこの日の予定をぜんぶ出す</b>ので、入れる前に空いている時間が分かる。指定した時間に<b>かかる予定は赤く光る</b>。★<b>ほかの予定と重なるときは〔入れる〕を押せない</b>＝重なっている相手（ライン・品番・時刻）を出す。<b>つかんだ元のラインと入れ先は数えない</b>（移すのだから当たり前のため）。★<b>つかんだ元のラインからは、その時間ぶんを外す</b>（移動＝入れると外すがひと組）。取付・初品・品質は段取りの枠にひもづくので<b>工程ごと外れる</b>。★<b>入れるのは「作業者」だけ</b>。取付などに入れたいときは配置表のバーを押して直す。★<b>時刻は計画の時刻</b>で指定する＝実績で動かしていても、直すのは計画のほう。生産時間の外は入れられない。保存は<code>saveDantoriToFirebase()</code>＋読み直しで、配置表にもすぐ出る。 -->
 <!-- H-Hub v2026.12.10-12 : ★<b>レイアウトを進捗ボードの実績で動かせるようにし、人の重なり（ダブり）と担当なしを出すようにした</b>（2026-12-10 社長指示）。これまでレイアウトは<b>段取り計画の時刻だけ</b>で動いていた＝<b>計画どおりに進んでいる前提</b>で、遅れていても計画の時刻になれば次の品番と次の人に切り替わっていた。→ 帯に〔<b>📈 実績で動かす</b>〕を足した（既定は入・今日だけ・localStorageに覚える）。<b>見込みの時刻は進捗ボードの「見込み完了時刻」とまったく同じ計算</b>（<code>calcLineRate()</code> の <code>jobFins</code>）を使うので、<b>ボードと数字が食い違わない</b>。始まっている品番は<b>実績の開始時刻</b>、これからの品番は<b>見込み開始</b>。ずれたぶんだけ<b>段取りも途中交代（shiftChanges）も一緒に動かす</b>。カードには「<b>遅れ37分（計画 15:46〜20:10）</b>」と添える。★<b>人の重なり</b>＝遅れたラインの人が次のラインの時刻に間に合わず<b>同じ時間に2か所へ出る</b>のを拾い、上に赤い帯で「<b>マット 17:10〜17:40 Bライン と Cライン①</b>」と出す（押すとその時刻へ飛ぶ）。カードの名前も<b>黄色＋「重なり」</b>の印になり、下に「⚠ 同じ時間に別のラインにも入っています」と出る。同じラインの中の取付→生産は重なりに数えない。5分未満も見ない。★<b>人が足りない</b>ほうは、これまでどおりカードの「⚠ 担当が入っていません」と、次の工程の「⚠ 担当なし」で分かる。★実績は今日ぶんしか無いので、<b>別の日を見ているときは計画のまま</b>（帯にその旨を出す）。 -->
 <!-- H-Hub v2026.12.10-11 : 2026-12-10 社長指示で<b>機械の箱の見せ方</b>を変えた。<b>機械の名前（A2・B2・C1…）を箱の中へ入れ</b>、いままでトン数が入っていたくらいの大きさ（16px）にした。<b>トン数は小さく（10px）してその下へ</b>。★<b>何の数字か分からなくなるので、うしろに t を付けた</b>（150t・300t＝設備能力）。ロボットラインの4台は名前を持たないので、トン数だけを真ん中に出す。あわせて、名前が箱の上から中へ移ったので、<b>人の動きの札が箱の上12pxを避ける必要がなくなった</b>（置き場所が広がる）。 -->
 <!-- H-Hub v2026.12.10-10 : 2026-12-10 社長から3件。★①<b>「次」の担当者を、その工程に入っている人だけにした</b>（「次 15:40 18185MLZ とあるが予定にはありません」）。前は<b>時間帯で拾っていた</b>ので、同じラインの<b>別の品番に入っている人</b>まで並び、誰の予定か分からなかった。→ その工程の <code>roles</code>（金型取付・初品出し・品質確認・作業者＋途中交代）から取る。<b>誰も入っていなければ「⚠ 担当なし」</b>と出す。★これが大事で、<b>配置表は人ごとの表</b>なので、<b>担当が空の工程はどこにも帯が出ず、見えないまま計画に残る</b>。レイアウトの「次」は<b>ラインごと</b>に見るので、そういう行が表に出る。★②<b>その日休みの人には矢印を引かないようにした</b>（「人の移動の見原一彦は残っています」）。休みの人は動かないため。札のほうには赤い取り消し線で残す（計画から外し忘れに気づけるように）。★③<b>右上のひと押しに〔🏭 レイアウト〕を足した</b>（「レイアウトのタブを上部の右上に」）。朝礼の〔📍配置表〕〔📉ロス記録〕と並べた。ブックマークは <code>#レイアウト</code>。 -->
@@ -524,6 +525,37 @@ html, body {
 .fm-wb{font-size:10.5px;font-weight:700;color:#991b1b;background:#fff;border:1px solid #fca5a5;
   border-radius:6px;padding:3px 8px;cursor:pointer;}
 .fm-wb:hover{background:#fee2e2;}
+/* つかんでいる人の帯・落とし先 */
+.fm-hold{margin-top:6px;font-size:11.5px;color:#1e40af;background:#eff6ff;border:1.5px solid #93c5fd;
+  border-radius:7px;padding:6px 9px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.fm-hold .fm-wb{color:#1e40af;border-color:#93c5fd;}
+.fm-hold .fm-wb:hover{background:#dbeafe;}
+.fkw.drop{outline:2px dashed #60a5fa;outline-offset:-2px;border-radius:5px;cursor:copy;}
+.fk-n span{cursor:grab;}
+.fk-n span.held{background:#1d4ed8 !important;border-color:#1d4ed8 !important;color:#fff !important;}
+/* 人を入れる窓 */
+.fmv-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:10050;display:flex;
+  align-items:flex-start;justify-content:center;padding:calc(var(--callh,0px) + 24px) 12px 24px;overflow:auto;}
+.fmv-win{background:#fff;border-radius:12px;width:min(460px,96vw);box-shadow:0 18px 50px rgba(0,0,0,.3);overflow:hidden;}
+.fmv-hd{background:#1d4ed8;color:#fff;font-size:14px;font-weight:700;padding:11px 14px;}
+.fmv-bd{padding:12px 14px;font-size:12.5px;color:#334155;}
+.fmv-tg{background:#f1f5f9;border-radius:7px;padding:7px 10px;margin-bottom:9px;}
+.fmv-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-weight:700;}
+.fmv-row input{font-size:14px;padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:6px;}
+.fmv-note{font-size:11.5px;color:#64748b;margin-bottom:7px;}
+.fmv-err{font-size:12px;font-weight:700;color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;
+  border-radius:6px;padding:5px 8px;margin-bottom:6px;}
+.fmv-ttl{font-size:11.5px;font-weight:700;color:#475569;margin:10px 0 4px;}
+.fmv-list{max-height:170px;overflow:auto;border:1px solid #e2e8f0;border-radius:7px;}
+.fmv-li{font-size:11.5px;padding:4px 8px;border-bottom:1px solid #f1f5f9;}
+.fmv-li:last-child{border-bottom:none;}
+.fmv-li.own{color:#94a3b8;}
+.fmv-li.mine{background:#eff6ff;color:#1d4ed8;font-weight:700;}
+.fmv-li.hit{background:#fef2f2;color:#b91c1c;font-weight:700;}
+.fmv-ft{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;background:#f8fafc;border-top:1px solid #e2e8f0;}
+.fmv-b1{background:#1d4ed8;color:#fff;border:none;border-radius:7px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;}
+.fmv-b1:disabled{background:#cbd5e1;cursor:not-allowed;}
+.fmv-b2{background:#fff;color:#475569;border:1.5px solid #cbd5e1;border-radius:7px;padding:8px 16px;font-size:13px;cursor:pointer;}
 .fk-n{display:flex;flex-wrap:wrap;gap:2px 3px;margin-top:1px;}
 .fk-n span{display:inline-flex;align-items:center;gap:2px;background:#eff6ff;border:1px solid #bfdbfe;
   color:#1e3a8a;border-radius:999px;padding:1px 6px;font-size:10.5px;font-weight:700;line-height:1.45;
@@ -12461,6 +12493,8 @@ var FMAP_CD = [
 
 function fmapEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
   .replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+/* onclick="..." の中へ名前を入れるためのエスケープ（名前に ' が入っても壊れない） */
+function fmapJs(v){ return fmapEsc(String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
 function fmapHM(m){
   if(m==null) return '';
   var h=Math.floor(m/60), i=m%60;
@@ -12648,10 +12682,10 @@ function fmapClashAt(cl, t){
 
 function fmapTimelines(allEntries){
   var tl = {};
-  var add = function(nm, s, e, lineId, kind, partNo){
+  var add = function(nm, s, e, lineId, kind, partNo, id){
     nm = String(nm||'').trim();
     if(!nm || s==null) return;
-    (tl[nm] = tl[nm] || []).push({s:s, e:(e==null? s+60 : e), lineId:lineId, kind:kind, part:partNo||''});
+    (tl[nm] = tl[nm] || []).push({s:s, e:(e==null? s+60 : e), lineId:lineId, kind:kind, part:partNo||'', id:id||null});
   };
   (allEntries||[]).forEach(function(d){
     var r = d.roles || {}, lid = d.lineId, pn = d.partNo || '';
@@ -12660,15 +12694,15 @@ function fmapTimelines(allEntries){
     if(s0==null && ps!=null){ var std = parseInt(d.stdSetupMin,10)||0; if(std>0) s0 = ps - std; }
     if(s0!=null && !d.noSetup){
       var e0 = (ps!=null ? ps : s0+60);
-      (r.金型取付||'').split(/[,、]/).forEach(function(n){ add(n, s0, e0, lid, '取付', pn); });
-      add(r.初品出し, s0, e0, lid, '初品', pn);
-      add(r.品質確認, s0, e0, lid, '品質', pn);
+      (r.金型取付||'').split(/[,、]/).forEach(function(n){ add(n, s0, e0, lid, '取付', pn, d._id); });
+      add(r.初品出し, s0, e0, lid, '初品', pn, d._id);
+      add(r.品質確認, s0, e0, lid, '品質', pn, d._id);
     }
     if(ps!=null){
       try{
         buildShiftRanges(d).forEach(function(rg){
           if(rg.start==null) return;
-          (rg.workers||[]).forEach(function(n){ add(n, rg.start, (rg.end==null? rg.start+60 : rg.end), lid, '生産', pn); });
+          (rg.workers||[]).forEach(function(n){ add(n, rg.start, (rg.end==null? rg.start+60 : rg.end), lid, '生産', pn, d._id); });
         });
       }catch(e){}
     }
@@ -12784,7 +12818,12 @@ function fmapCard(cd, sts, tl, t){
       var cz = (FMAP_CLASH && FMAP_CLASH[x.name]) || null;
       var co = cz ? cz.filter(function(v){ return v !== cd.line; }) : [];
       if(co.length) dups.push(x.name + '（' + co.join('・') + '）');
-      inner += '<span class="'+(of ? 'of' : (co.length ? 'dup' : (x.b.kind!=='生産'?'sv':'')))+'">'
+      var held = (FMAP_DRAG && FMAP_DRAG.name===x.name && FMAP_DRAG.line===cd.line);
+      inner += '<span class="'+(of ? 'of' : (co.length ? 'dup' : (x.b.kind!=='生産'?'sv':'')))+(held?' held':'')+'"'
+            + ' draggable="true"'
+            + ' ondragstart="fmapDragStart(\'' + fmapJs(x.name) + '\',\'' + fmapJs(cd.line) + '\',\'' + fmapJs(x.b.id||'') + '\',\'' + fmapJs(x.b.kind) + '\',event)"'
+            + ' onclick="fmapPick(\'' + fmapJs(x.name) + '\',\'' + fmapJs(cd.line) + '\',\'' + fmapJs(x.b.id||'') + '\',\'' + fmapJs(x.b.kind) + '\',event)"'
+            + ' title="つかんで別のラインの枠へ落とすと、何時から何時までを決めて移せます">'
             + (x.b.kind!=='生産' ? '<i class="rl">'+fmapEsc(x.b.kind)+'</i>' : '')
             + fmapEsc(x.name) + (of ? '<i class="ofb">'+fmapEsc(of)+'</i>' : '')
             + (co.length ? '<i class="dupb">重なり</i>' : '')
@@ -12821,7 +12860,10 @@ function fmapCard(cd, sts, tl, t){
   return '<g><rect x="'+cd.x+'" y="'+cd.y+'" width="'+cd.w+'" height="'+cd.h+'" rx="6" fill="'+bg
        + '" stroke="'+(on?col:'#cbd5e1')+'" stroke-width="'+(on?2:1)+'"/>'
        + '<foreignObject x="'+(cd.x+1)+'" y="'+(cd.y+1)+'" width="'+(cd.w-2)+'" height="'+(cd.h-2)+'">'
-       + '<div xmlns="http://www.w3.org/1999/xhtml" class="fkw">'+inner+'</div></foreignObject></g>';
+       + '<div xmlns="http://www.w3.org/1999/xhtml" class="fkw'+(FMAP_DRAG && FMAP_DRAG.line!==cd.line ? ' drop' : '')+'"'
+       + ' ondragover="event.preventDefault()"'
+       + ' ondrop="fmapDrop(\'' + fmapJs(cd.line) + '\',event)"'
+       + ' onclick="if(FMAP_DRAG) fmapDrop(\'' + fmapJs(cd.line) + '\',event)">'+inner+'</div></foreignObject></g>';
 }
 function fmapKumi(cd, tl, t){
   var press = {};
@@ -12850,6 +12892,211 @@ function fmapKumi(cd, tl, t){
        + (here.length?'#db2777':'#cbd5e1')+'" stroke-width="'+(here.length?2:1)+'"/>'
        + '<foreignObject x="'+(cd.x+1)+'" y="'+(cd.y+1)+'" width="'+(cd.w-2)+'" height="'+(cd.h-2)+'">'
        + '<div xmlns="http://www.w3.org/1999/xhtml" class="fkw">'+inner+'</div></foreignObject></g>';
+}
+
+
+/* ===== 人を別のラインへ移す（つかんで落とす）=========================
+   2026-12-10 社長指示「レイアウトの表から人の移動や追加などを
+   ドラッグ＆ドロップではできませんか？」「落とした後に何時から何時まで
+   という設定ができればいい」「他の予定と重複しているようならエラーを」
+   ★つかみ方は2とおり。名前をドラッグして枠へ落とす／名前を押してから
+     枠を押す（指でも使えるように）。
+   ★入れるのは「作業者」だけ。金型取付・初品出し・品質確認は段取りの枠に
+     ひもづくので、これまでどおり配置表のバーを押して直す。
+   ★時刻は計画の時刻で指定する（実績で動かしていても、直すのは計画）。 */
+var FMAP_DRAG = null;   // {name, line, id, kind}
+var FMAP_MV   = null;   // 入れる窓の中身
+
+function fmapPick(name, lineId, entryId, kind, ev){
+  if(ev){ ev.stopPropagation(); }
+  if(FMAP_DRAG && FMAP_DRAG.name === name && FMAP_DRAG.line === lineId){ FMAP_DRAG = null; }
+  else { FMAP_DRAG = {name:String(name||''), line:lineId, id:entryId||null, kind:kind||'生産'}; }
+  renderKanban();
+}
+function fmapDragStart(name, lineId, entryId, kind, ev){
+  FMAP_DRAG = {name:String(name||''), line:lineId, id:entryId||null, kind:kind||'生産'};
+  try{ ev.dataTransfer.setData('text/plain', name); ev.dataTransfer.effectAllowed = 'move'; }catch(e){}
+}
+function fmapDragCancel(){ FMAP_DRAG = null; renderKanban(); }
+function fmapDrop(lineId, ev){
+  if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+  if(!FMAP_DRAG) return;
+  var d = FMAP_DRAG; FMAP_DRAG = null;
+  if(d.line === lineId){ renderKanban(); return; }       // 同じ枠に落としたら何もしない
+  fmapMoveOpen(d, lineId);
+}
+
+/* その人の、この日の予定（計画の時刻）。入れる前に見られるように出す */
+function fmapDayRows(name){
+  var out = [];
+  (dantoriSchedule||[]).forEach(function(e){
+    if(!e) return;
+    var lbl = (typeof getLineDisplayName==='function') ? getLineDisplayName(e.lineId) : e.lineId;
+    try{
+      buildShiftRanges(e).forEach(function(r){
+        if(r.start==null || r.end==null) return;
+        if((r.workers||[]).indexOf(name) < 0) return;
+        out.push({id:e._id, line:lbl, part:e.partNo||'', s:r.start, e:r.end, kind:'生産'});
+      });
+    }catch(x){}
+    var sm = rt_toMin(e.setupStart), ps = rt_toMin(e.prodStart);
+    if(sm!=null && ps!=null && ps>sm){
+      var r2 = e.roles || {};
+      var who = (r2.金型取付||'').split(/[,、]/).concat([r2.品質確認, r2.初品出し]);
+      if(who.map(function(x){return String(x||'').trim();}).indexOf(name) >= 0)
+        out.push({id:e._id, line:lbl, part:e.partNo||'', s:sm, e:ps, kind:'段取り'});
+    }
+  });
+  out.sort(function(a,b){ return a.s-b.s; });
+  return out;
+}
+
+function fmapMoveOpen(d, lineId){
+  /* 入れ先の工程＝そのラインで、いま見ている時刻にかかっているもの。
+     無ければ、そのあと最初に始まるもの。 */
+  var t = fmapMin(), cur = null, nxt = null;
+  (dantoriSchedule||[]).forEach(function(e){
+    if(!e || e.lineId !== lineId) return;
+    var ps = rt_toMin(e.prodStart), pe = rt_toMin(e.prodEnd);
+    if(ps==null || pe==null) return;
+    if(t>=ps && t<pe){ if(!cur) cur = e; }
+    else if(ps>t && (!nxt || ps < rt_toMin(nxt.prodStart))) nxt = e;
+  });
+  var tg = cur || nxt;
+  if(!tg){ alert(lineId + ' には、この日の生産の計画がありません。\n先に〔＋ 追加〕で品番を入れてください。'); renderKanban(); return; }
+  var ps = rt_toMin(tg.prodStart), pe = rt_toMin(tg.prodEnd);
+  var from = Math.max(ps, Math.min(t, pe-5));
+  FMAP_MV = {name:d.name, from:d.line, fromId:d.id, fromKind:d.kind,
+             to:lineId, toId:tg._id, s:_m2t(from), e:_m2t(pe)};
+  fmapMoveDraw();
+}
+function fmapMoveClose(){ FMAP_MV = null; var b=document.getElementById('fmv-box'); if(b) b.remove(); renderKanban(); }
+function fmapMoveSet(which, v){ if(!FMAP_MV) return; FMAP_MV[which] = v; fmapMoveDraw(); }
+
+function fmapMoveDraw(){
+  var m = FMAP_MV; if(!m) return;
+  var tg = (dantoriSchedule||[]).find(function(e){ return e && e._id === m.toId; });
+  var sr = (dantoriSchedule||[]).find(function(e){ return e && e._id === m.fromId; });
+  if(!tg){ fmapMoveClose(); return; }
+  var ps = rt_toMin(tg.prodStart), pe = rt_toMin(tg.prodEnd);
+  var s  = rt_toMin(m.s), e = rt_toMin(m.e);
+  var err = [], rows = fmapDayRows(m.name);
+  if(s==null || e==null)        err.push('時刻を入れてください。');
+  else if(e <= s)               err.push('終わりは始まりより後にしてください。');
+  else if(s < ps || e > pe)     err.push('この工程の生産時間（' + tg.prodStart + '〜' + tg.prodEnd + '）の中で指定してください。');
+  /* 重なりの見張り：入れ先と、外す元は数えない */
+  var cf = [];
+  if(!err.length){
+    rows.forEach(function(r){
+      if(r.id === m.toId || r.id === m.fromId) return;
+      if(r.e <= s || r.s >= e) return;
+      cf.push(r.line + '（' + (r.part||'品番なし') + '）' + _m2t(r.s) + '〜' + _m2t(r.e) + ' ' + r.kind);
+    });
+  }
+  var ok = !err.length && !cf.length;
+  var h = '<div class="fmv-hd">' + fmapEsc(m.name) + ' を <b>' + fmapEsc(m.to) + '</b> へ入れる</div>'
+    + '<div class="fmv-bd">'
+    + '<div class="fmv-tg"><b>' + fmapEsc(tg.partNo||'品番なし') + '</b>　生産 ' + fmapEsc(tg.prodStart||'') + '〜' + fmapEsc(tg.prodEnd||'') + '</div>';
+  if(FMAP_ACT && m._shifted)
+    h += '<div class="fmv-note">※ 実績で動かしているので画面の時刻とずれます。<b>直すのは計画</b>なので、計画の時刻で入れてください。</div>';
+  h += '<div class="fmv-row">何時から <input type="time" value="' + fmapEsc(m.s) + '" onchange="fmapMoveSet(\'s\', this.value)">'
+    + '　何時まで <input type="time" value="' + fmapEsc(m.e) + '" onchange="fmapMoveSet(\'e\', this.value)"></div>';
+  if(m.from && m.fromId)
+    h += '<div class="fmv-note">' + fmapEsc(m.from) + ' のこの時間からは外します'
+      +  (m.fromKind !== '生産' ? '（' + fmapEsc(m.fromKind) + 'は工程ごと外れます）' : '') + '。</div>';
+  err.forEach(function(x){ h += '<div class="fmv-err">⚠ ' + fmapEsc(x) + '</div>'; });
+  cf.forEach(function(x){ h += '<div class="fmv-err">⚠ 重なります：' + fmapEsc(x) + '</div>'; });
+  h += '<div class="fmv-ttl">' + fmapEsc(m.name) + ' のこの日の予定（計画）</div><div class="fmv-list">';
+  if(!rows.length) h += '<div class="fmv-li">（予定なし）</div>';
+  rows.forEach(function(r){
+    /* ★赤くするのは「ほかの予定とぶつかるとき」だけ。つかんだ元と入れ先は青
+       （＝移すのだから当たり前で、赤くすると入れられないように見えてしまう） */
+    var own = (r.id===m.toId || r.id===m.fromId);
+    var hit = !err.length && s!=null && e!=null && r.e>s && r.s<e;
+    h += '<div class="fmv-li' + (own ? ' own' : '') + (hit ? (own ? ' mine' : ' hit') : '') + '">'
+      +  _m2t(r.s) + '〜' + _m2t(r.e) + '　' + fmapEsc(r.line) + '　' + fmapEsc(r.part||'') + '　' + r.kind + '</div>';
+  });
+  h += '</div></div><div class="fmv-ft">'
+    + '<button class="fmv-b2" onclick="fmapMoveClose()">取り消し</button>'
+    + '<button class="fmv-b1" ' + (ok ? '' : 'disabled') + ' onclick="fmapMoveApply()">入れる</button>'
+    + '</div>';
+  var box = document.getElementById('fmv-box');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'fmv-box'; box.className = 'fmv-ov';
+    box.onclick = function(ev){ if(ev.target === box) fmapMoveClose(); };
+    document.body.appendChild(box);
+  }
+  box.innerHTML = '<div class="fmv-win">' + h + '</div>';
+}
+
+/* 1人1行 → roles.作業者 と shiftChanges（workerRowsToRoles の画面を使わない版） */
+function fmapRowsToRoles(rows, ps, pe){
+  var base = [], ch = [];
+  (rows||[]).forEach(function(r){
+    var from = (r.s==null) ? ps : r.s, to = (r.e==null) ? pe : r.e;
+    if(from==null || to==null || to<=from) return;
+    if(ps!=null && from<=ps){ if(base.indexOf(r.name)<0) base.push(r.name); }
+    else ch.push({time:_m2t(from), outWorker:'', inWorker:r.name, endTime:''});
+    if(pe!=null && to<pe) ch.push({time:_m2t(to), outWorker:r.name, inWorker:'', endTime:''});
+  });
+  ch.sort(function(a,b){ return a.time.localeCompare(b.time); });
+  return {workers: base.join('、'), shiftChanges: ch};
+}
+/* その人の行から [s,e) を切り取る */
+function fmapCut(rows, name, s, e){
+  var out = [];
+  (rows||[]).forEach(function(r){
+    if(r.name !== name || r.e<=s || r.s>=e){ out.push(r); return; }
+    if(r.s < s) out.push({name:name, s:r.s, e:s});
+    if(r.e > e) out.push({name:name, s:e,   e:r.e});
+  });
+  return out;
+}
+function fmapToRows(entry){
+  var ps = rt_toMin(entry.prodStart || entry.setupStart), pe = rt_toMin(entry.prodEnd);
+  return entryToWorkerRows(entry).map(function(w){
+    return {name:w.name, s:(w.start ? rt_toMin(w.start) : ps), e:(w.end ? rt_toMin(w.end) : pe)};
+  });
+}
+
+async function fmapMoveApply(){
+  var m = FMAP_MV; if(!m) return;
+  var tg = (dantoriSchedule||[]).find(function(e){ return e && e._id === m.toId; });
+  if(!tg) return;
+  var s = rt_toMin(m.s), e = rt_toMin(m.e);
+  /* ① 入れ先に足す */
+  var tps = rt_toMin(tg.prodStart), tpe = rt_toMin(tg.prodEnd);
+  var rows = fmapCut(fmapToRows(tg), m.name, s, e);   // 同じ人の古い行は重ねない
+  rows.push({name:m.name, s:s, e:e});
+  var got = fmapRowsToRoles(rows, tps, tpe);
+  tg.roles = Object.assign({}, tg.roles||{}, {作業者: got.workers});
+  tg.shiftChanges = got.shiftChanges;
+  /* ② 元から外す */
+  var sr = (dantoriSchedule||[]).find(function(x){ return x && x._id === m.fromId; });
+  if(sr){
+    if(m.fromKind === '生産'){
+      var sps = rt_toMin(sr.prodStart), spe = rt_toMin(sr.prodEnd);
+      var g2 = fmapRowsToRoles(fmapCut(fmapToRows(sr), m.name, s, e), sps, spe);
+      sr.roles = Object.assign({}, sr.roles||{}, {作業者: g2.workers});
+      sr.shiftChanges = g2.shiftChanges;
+    } else {
+      /* 取付・初品・品質は段取りの枠にひもづくので、工程ごと外す */
+      var r3 = sr.roles || {};
+      ['金型取付','初品出し','品質確認'].forEach(function(k){
+        r3[k] = String(r3[k]||'').split(/[,、]/).map(function(x){return x.trim();})
+                 .filter(function(x){ return x && x !== m.name; }).join('、');
+      });
+      sr.roles = r3;
+    }
+  }
+  FMAP_MV = null;
+  var box = document.getElementById('fmv-box'); if(box) box.remove();
+  try{
+    await saveDantoriToFirebase();
+    await loadDantoriSchedule();
+  }catch(x){ console.warn('fmap move save error', x); alert('保存できませんでした。もう一度お試しください。'); }
+  renderKanban();
 }
 
 /* ===== 人の動きの矢印 =====
@@ -12998,6 +13245,12 @@ function renderFactoryMap(allEntries){
   } else {
     h += '<div class="fm-note">📈 実績で動かす：<b>切</b>。段取り計画の時刻（計画どおりに進んでいる前提）で出しています。</div>';
   }
+  /* つかんでいる人 */
+  if(FMAP_DRAG){
+    h += '<div class="fm-hold"><b>✋ '+fmapEsc(FMAP_DRAG.name)+'</b> をつかんでいます。'
+      +  '<b>入れたいラインの枠</b>を押すと、何時から何時までを決める窓が出ます。'
+      +  '<button class="fm-wb" onclick="fmapDragCancel()">やめる</button></div>';
+  }
   /* 人の重なり */
   if(cl.length){
     h += '<div class="fm-warn"><b>⚠ 人の重なり '+cl.length+'件</b>'
@@ -13034,6 +13287,9 @@ function renderFactoryMap(allEntries){
     + '<span><b>↷ 矢印</b> 次に別のラインへ移る人。<b>●＝いまいる場所／矢じり＝行く先</b>。札は「<b>フン→B1 17:10</b>」＝誰が・どこへ・向こうで始まる時刻（2人以上なら人数）</span>'
     + '<span><b style="color:#b91c1c;">赤い取り消し線</b> その日休みの人（〔🏖 今日の休み〕で入れたもの）</span>'
     + '<span><b style="color:#b45309;">黄色＋重なり</b> 同じ時間に2か所へ出ている人。遅れると起きやすい</span>'
+    + '<span><b>✋ 人を移す</b> 名前を<b>つかんで別のラインの枠へ落とす</b>（押してから枠を押してもよい）。'
+    + '何時から何時までを決めて入れる。<b>ほかの予定と重なるときは入れられない</b>（その予定を出します）。'
+    + '入れるのは<b>作業者</b>だけ＝取付・初品・品質は配置表のバーを押して直す</span>'
     + '<span><b>📈 実績で動かす</b> 進捗ボードの実績から作った見込みの時刻で動かす（今日だけ）。'
     + '切ると段取り計画の時刻＝計画どおりに進んでいる前提</span>'
     + '<span style="color:#94a3b8;">品番を押すと品番検索へ飛びます</span>'
@@ -17412,7 +17668,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.10-12';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.10-13';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
