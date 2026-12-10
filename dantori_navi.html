@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.10-1 : ★<b>段取り指示に「🏭 レイアウト」を足した</b>（2026-12-10 社長指示「配置表は作業者ごとの時間割なので、どこの機械に誰が配置されているかがパッと見で分からない」）。工場レイアウトの形のまま、<b>ラインの枠に担当者の名前を出す</b>。★枠は<b>ラインの単位</b>（A1／A2／B1／B2／Bライン／Cライン①／Cライン②／ロボットライン）。機械1台ずつ（C1〜C11など）には分けていない＝<b>どの品番がどの機械を使うかの登録が無い</b>ため（社長判断）。★<b>時刻を動かせる</b>（◀▶・スライダー・次の変わり目⏭）ので、いまやっているものと、そのあとやるものを同じ画面で見られる。既定は「いま」で30秒ごとに自動で進む。★<b>ブリーフィングで入れた 📣進行／✅測定／📝確認</b> の印が名前に付く。★<b>人の動き</b>＝その人が次に別のラインへ移るなら、名前の右に「→ B2 13:00」と出す。★札の色は<b>青＝生産／黄＝段取り</b>（取付・初品・品質）。★<b>新しい登録は要らない</b>＝データは配置表とまったく同じ（<code>getAllDantoriEntries()</code>／<code>buildShiftRanges()</code>）を読み替えているだけ。<b>配置表はそのまま残している</b>。 -->
 <!-- H-Hub v2026.12.09-3 : ★<b>ロス記録を「見ている日付の分だけ」読むようにした</b>（2026-12-09 社長指示）。Firebaseの転送量を見たところ、12月は8日間で <b>3.3GB／10GB（33.2%）</b> 使っており、このままだと月末で約12GB＝<b>無料枠の上限を超える</b>見込みだった。中身を測ると <code>lossHistory</code> が <b>587KB</b> あり、<b>ロス記録のタブを開くたび、誰の画面でも約100日ぶんをまるごと</b>落としていた。→ 日付のキーは <code>YYYY-MM-DD</code> なので、<code>orderByKey()＋startAt／endAt</code> で<b>期間の日だけ</b>読む。〔昨日〕なら1日ぶん、〔7日〕なら7日ぶん。※<b>「月ごと」は期間で切らずに残っている分を全部使う決まり</b>なので、ここだけは今までどおり全部読む。★あわせて<b>古い日の掃除を読まずにやる</b>ようにした。これまでは「まるごと読んで古い日を消す」やり方で、読むこと自体が重かった。これからは<b>窓（100日）から外へ出た日を狙って null を書く</b>（無い日に書いても何も起きない。ダウンロードは0）。1日1回・この端末で、念のため窓の外14日分。 -->
 <!-- H-Hub v2026.12.09-2 : ★<b>「画面を見ていなくても鳴らす」を、ぜんぶの端末で最初から入にした</b>（2026-12-09 社長指示「画面を見ていなくても鳴らしてほしいです」）。これまでは端末ごとの設定で、<b>既定は切</b>だった。→ ①何も決めていない端末の既定を<b>入</b>にする。②すでに「切」で保存されている端末（設定を一度でも触った端末）は既定では入らないので、<code>hhubCallAwakeOn20261209</code> を目印に<b>一度だけ入にする</b>。そのあと現場で「切」にすれば、二度と勝手には戻さない。③開いたときに<b>待ち受けの音を始めにいく</b>（これまでは最初のクリックまで始まらなかった）。※仕掛けはこれまでどおり＝<b>聞こえないほど小さい60Hzの音を流し続けて、Chromeにタブを止めさせない</b>。<b>タブに音符の印が出る＝効いている目印</b>。リモートデスクトップや他のアプリを全画面にしている間も鳴る。★ただし<b>画面を一度も触っていないと音そのものが出せない</b>ので、v2026.12.09-1の橙色の札〔🔊 音を出せるようにする〕を押すこと。 -->
 <!-- H-Hub v2026.12.09-1 : ★<b>呼び出しが鳴らないパソコンがある</b>のを直した（2026-12-09 社長報告「何回か読み込み直したり、品質チェックのところを開いたりしていると鳴り始める」）。ブラウザは<b>画面を一度も触っていないページに音を出させない</b>（自動再生の制限）。H-Hubは開いただけでは誰も触っていないので、<code>AudioContext</code> が <b>suspended</b> のままになり、チャイムも読み上げも鳴らない。品質チェックを開くと鳴り始めるのは、<b>そのクリックが制限をはずしていた</b>ため。これまでは黙って無音だったので、鳴らないことに気づけなかった。→ <b>開いた時点で音を出せるかどうかを見て、出せないときは「呼ぶ」ボタンの上に橙色の札を出す</b>（〔🔊 音を出せるようにする〕を押すと鳴るようになる）。5秒ごとに見張り、<b>スリープや別タブから戻ったとき（visibilitychange）も resume する</b>。何か一度クリックすれば札は自分で消える。※この端末を「鳴らさない」設定にしているときは出さない。 -->
@@ -458,6 +459,60 @@ html, body {
   max-width:100% !important;
   overflow-x:hidden;
 }
+
+
+/* ===== 🏭 レイアウト（kp5）2026-12-10 社長指示 =====
+   作業者ごとの時間割（配置表）を、工場の形のまま「どの機械に誰がいるか」で見る。 */
+.fm-wrap{padding:6px 2px 18px;}
+.fm-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;
+  border-radius:8px;padding:7px 10px;margin-bottom:9px;}
+.fm-bar button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:4px 9px;font-size:12px;
+  cursor:pointer;font-family:inherit;color:#334155;}
+.fm-bar button:hover{background:#eff6ff;border-color:#93c5fd;}
+.fm-bar button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-weight:700;}
+.fm-clock{font-size:21px;font-weight:800;color:#0f172a;min-width:74px;text-align:center;}
+.fm-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;}
+.fm-tag.now{background:#dcfce7;color:#15803d;}
+.fm-tag.oth{background:#fef3c7;color:#92400e;}
+.fm-sl{flex:1 1 200px;min-width:150px;accent-color:#1d4ed8;}
+.fm-map{display:grid;gap:7px;grid-template-columns:1.05fr 1.05fr 1.5fr .62fr;
+  grid-template-areas:"za zb zc zk" "b1 zb zd zk";}
+@media(max-width:1060px){.fm-map{grid-template-columns:1fr 1fr;
+  grid-template-areas:"za zb" "b1 zb" "zc zc" "zd zk";}}
+.fm-zone{border-radius:10px;padding:5px 6px 6px;border:2px solid;display:flex;flex-direction:column;gap:5px;min-width:0;}
+.fm-zt{font-size:10.5px;font-weight:800;letter-spacing:.4px;}
+.fm-zt span{font-weight:600;opacity:.75;}
+.fm-za{grid-area:za;background:#eff6ff;border-color:#60a5fa;}  .fm-za .fm-zt{color:#1e40af;}
+.fm-zb{grid-area:zb;background:#f0fdf4;border-color:#4ade80;}  .fm-zb .fm-zt{color:#15803d;}
+.fm-zb1{grid-area:b1;background:#f0fdf4;border-color:#4ade80;} .fm-zb1 .fm-zt{color:#15803d;}
+.fm-zc{grid-area:zc;background:#fffbeb;border-color:#fbbf24;}  .fm-zc .fm-zt{color:#92400e;}
+.fm-zd{grid-area:zd;background:#fefce8;border-color:#facc15;}  .fm-zd .fm-zt{color:#713f12;}
+.fm-zk{grid-area:zk;background:#fdf2f8;border-color:#f472b6;}  .fm-zk .fm-zt{color:#9d174d;}
+.fm-row{display:flex;gap:6px;flex:1;min-width:0;}
+.fm-row>*{flex:1;min-width:0;}
+.fm-cell{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:5px 7px 6px;
+  display:flex;flex-direction:column;gap:3px;min-height:118px;min-width:0;}
+.fm-cell.run{border-color:#93c5fd;box-shadow:inset 0 0 0 2px rgba(29,78,216,.10);}
+.fm-cell.setup{background:#fffcf2;border-color:#fcd34d;box-shadow:inset 0 0 0 2px rgba(217,119,6,.10);}
+.fm-cell.idle{background:#f8fafc;}
+.fm-ch{display:flex;align-items:center;gap:5px;}
+.fm-ln{font-size:13px;font-weight:800;white-space:nowrap;}
+.fm-st{font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:999px;color:#fff;margin-left:auto;white-space:nowrap;}
+.fm-part{font-size:12.5px;font-weight:700;color:#0f172a;line-height:1.25;word-break:break-all;cursor:pointer;}
+.fm-part:hover{text-decoration:underline;color:#1d4ed8;}
+.fm-time{font-size:10px;color:#64748b;}
+.fm-ppl{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 1px;}
+.fm-p{display:inline-flex;align-items:center;gap:3px;background:#eff6ff;border:1px solid #bfdbfe;
+  color:#1e3a8a;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700;line-height:1.5;}
+.fm-p.sv{background:#fef3c7;border-color:#fcd34d;color:#78350f;}
+.fm-p .mv{font-size:9.5px;font-weight:700;color:#be185d;white-space:nowrap;}
+.fm-p .mk{font-size:10.5px;letter-spacing:-1px;}
+.fm-no{font-size:11px;color:#dc2626;font-weight:700;}
+.fm-nx{border-top:1px dashed #e2e8f0;padding-top:3px;margin-top:auto;font-size:10px;color:#475569;line-height:1.5;}
+.fm-nx b{color:#0f172a;font-size:10.5px;}
+.fm-nx .nm{color:#1e3a8a;}
+.fm-leg{margin-top:9px;font-size:11px;color:#64748b;display:flex;gap:7px 16px;flex-wrap:wrap;align-items:center;}
+.fm-leg b{color:#334155;}
 
 /* ===== LAYOUT ===== */
 .app{max-width:100%;margin:0;display:flex;flex-direction:column;min-height:100vh;}
@@ -2639,6 +2694,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
       <button class="kanban-tab"        data-page="kp2" onclick="switchKanbanPage('kp2')">C・Dライン</button>
       <button class="kanban-tab"        data-page="kp3" onclick="switchKanbanPage('kp3')">組立・検査</button>
       <button class="kanban-tab active" data-page="kp4" onclick="switchKanbanPage('kp4')">📍 配置表</button>
+      <button class="kanban-tab"        data-page="kp5" onclick="switchKanbanPage('kp5')">🏭 レイアウト</button>
     </div>
     <span id="dantoriSyncStatus" style="font-size:10px;color:#888;white-space:nowrap;"></span>
     <button class="btn" style="padding:5px 10px;font-size:11px;" onclick="refreshDantori()">↻ 更新</button>
@@ -8307,6 +8363,10 @@ const KANBAN_PAGES = [
   },
   {
     id:'kp4', label:'配置表', type:'press'
+  },
+  {
+    /* ★2026-12-10 社長指示：工場の形のまま「どの機械に誰がいるか」を見る */
+    id:'kp5', label:'レイアウト', type:'layout'
   }
 ];
 let kanbanPage = 'kp4';   // ★2026-10-08：開いたらまず配置表
@@ -9933,6 +9993,11 @@ function renderKanban(){
   const page       = KANBAN_PAGES.find(p=>p.id===kanbanPage) || KANBAN_PAGES[0];
   if(page.id === 'kp4'){
     list.innerHTML = renderPressTimeline(allEntries);  // プレス作業者Gantt
+    return;
+  }
+  if(page.id === 'kp5'){
+    list.innerHTML = renderFactoryMap(allEntries);     // ★工場レイアウトに担当者を乗せる
+    fmapStart();
     return;
   }
   const colsHtml   = page.cols.map(col=>renderKanbanCol(col, allEntries)).join('');
@@ -12178,6 +12243,335 @@ window.rtLabelPrint = function(){
   win.focus();
 };
 
+
+// ===== kp5：🏭 レイアウト（どの機械に誰がいるか）2026-12-10 社長指示 =====
+//
+// 配置表（作業者×時間）は自分がどこへ行くかは分かるが、
+// 「いまどの機械に誰がいるか」が一目で分からない、という社長の指摘から作った。
+// ・枠は<b>ラインの単位</b>（A1/A2/B1/B2/Bライン/Cライン①/Cライン②/ロボットライン）。
+//   機械1台ずつ（C1〜C11など）には分けない＝どの品番がどの機械を使うかの登録が無いため（社長判断）。
+// ・並びは工場レイアウトのとおり。プレスA・B1・プレスB・プレスC・プレスD・組立。
+// ・時刻を動かせる＝「今からやるもの」と「そのあと」を同じ画面で見る。
+// ・ブリーフィングで入れた 進行📣／測定✅／確認📝 の印を名前に付ける。
+// ・人の動き＝その人が次に別のラインへ移るなら「→ B2 13:00」と名前の右に出す。
+//
+// データは配置表とまったく同じ（getAllDantoriEntries／buildShiftRanges）。新しい登録は要らない。
+
+var FMAP_TIME  = null;   // 表示している時刻（分）。null＝いま
+var FMAP_BRIEF = null;   // その日のブリーフィング（品番→{shikai,qc,qc2}）
+var FMAP_TIMER = null;
+
+/* 工場の並び。ゾーン＝工場レイアウトの色枠、行＝その中の機械の並び */
+var FMAP_ZONES = [
+  {cls:'fm-za',  name:'プレスA',  sub:'PRG・コイルカット（100〜150t）', rows:[['A1','A2']]},
+  {cls:'fm-zb',  name:'プレスB',  sub:'PRG(300t)・タンデム（100〜300t）', rows:[['B2'],['Bライン']]},
+  {cls:'fm-zc',  name:'プレスC',  sub:'タンデムライン（55〜150t）',     rows:[['Cライン①','Cライン②']]},
+  {cls:'fm-zb1', name:'プレスB',  sub:'B1（300t）',                     rows:[['B1']]},
+  {cls:'fm-zd',  name:'プレスD',  sub:'ロボットライン（100〜150t）',    rows:[['ロボットライン']]},
+  {cls:'fm-zk',  name:'組立',     sub:'スポット・MAG溶接',              rows:[['__kumitate']]}
+];
+
+function fmapEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmapHM(m){
+  if(m==null) return '';
+  var h=Math.floor(m/60), i=m%60;
+  return ('0'+h).slice(-2)+':'+('0'+i).slice(-2);
+}
+function fmapIsToday(){
+  try{ return (typeof isDantoriToday==='function') ? isDantoriToday() : true; }catch(e){ return true; }
+}
+/* いま何分か。別の日を見ているときは 8:00 から始める */
+function fmapMin(){
+  if(FMAP_TIME!=null) return FMAP_TIME;
+  if(!fmapIsToday()) return RT_START;
+  var d=new Date(); return d.getHours()*60+d.getMinutes();
+}
+
+/* ===== その日のブリーフィング（進行・測定・確認）を読む =====
+   保存先は brfSave と同じ dantori/{日付}Briefing/{品番}。
+   ブリーフィングは今日の分しか作らないので、別の日は空になる（それでよい）。 */
+function fmapLoadBrief(){
+  var day;
+  try{ day = (typeof getDantoriDatePath==='function') ? getDantoriDatePath() : brfYmdPath(); }
+  catch(e){ return; }
+  fetch(brfFb()+'/dantori/'+day+'Briefing.json')
+    .then(function(r){ return r.json(); })
+    .then(function(v){ FMAP_BRIEF = v || {}; if(kanbanPage==='kp5') renderKanban(); })
+    .catch(function(){ FMAP_BRIEF = {}; });
+}
+/* 配置表の品番とブリーフィングの品番は書き方が違うことがある（例 計画「18121-5MS」／
+   品番検索「18121-5MS-0000-PR」）。brfMembers と同じ順で当てる＝丸ごと→頭から→製品品番。 */
+function fmapBriefFor(pn){
+  if(!FMAP_BRIEF || !pn) return null;
+  var nz = function(v){ return (typeof _pnNorm==='function') ? _pnNorm(v) : String(v||'').toUpperCase(); };
+  var k = nz(pn); if(!k) return null;
+  var a = Object.keys(FMAP_BRIEF).map(function(x){ return FMAP_BRIEF[x]; })
+                .filter(function(v){ return v && v.part; });
+  var h = null, i;
+  for(i=0;i<a.length;i++){ if(nz(a[i].part)===k){ h=a[i]; break; } }
+  if(!h) for(i=0;i<a.length;i++){ var t=nz(a[i].part); if(t && (k.indexOf(t)===0||t.indexOf(k)===0)){ h=a[i]; break; } }
+  if(!h && typeof moldBase==='function'){
+    var hb = moldBase(pn);
+    if(hb) for(i=0;i<a.length;i++){ if(moldBase(a[i].part)===hb){ h=a[i]; break; } }
+  }
+  return h;
+}
+function fmapMarks(nm, pn){
+  var b = fmapBriefFor(pn); if(!b) return '';
+  var s = '';
+  if((b.shikai||'').trim()===nm) s += '📣';
+  if((b.qc    ||'').trim()===nm) s += '✅';
+  if((b.qc2   ||'').trim()===nm) s += '📝';
+  return s ? '<span class="mk" title="ブリーフィングの担当">'+s+'</span>' : '';
+}
+
+/* ===== 人ごとの一日（どのラインに何時から何時までいるか）=====
+   配置表の棒と同じ中身を、ラインから引けるように作り直すだけ。 */
+function fmapTimelines(allEntries){
+  var tl = {};
+  var add = function(nm, s, e, lineId, kind, partNo){
+    nm = String(nm||'').trim();
+    if(!nm || s==null) return;
+    (tl[nm] = tl[nm] || []).push({s:s, e:(e==null? s+60 : e), lineId:lineId, kind:kind, part:partNo||''});
+  };
+  (allEntries||[]).forEach(function(d){
+    var r = d.roles || {}, lid = d.lineId, pn = d.partNo || '';
+    var sm = rt_toMin(d.setupStart), ps = rt_toMin(d.prodStart), pe = rt_toMin(d.prodEnd);
+    /* 段取り（金型取付・初品出し・品質確認）。開始が空なら標準段取り時間で逆算する
+       ＝配置表の点線の帯と同じ考え方（2026-10-10） */
+    var s0 = sm;
+    if(s0==null && ps!=null){ var std = parseInt(d.stdSetupMin,10)||0; if(std>0) s0 = ps - std; }
+    if(s0!=null && !d.noSetup){
+      var e0 = (ps!=null ? ps : s0+60);
+      (r.金型取付||'').split(/[,、]/).forEach(function(n){ add(n, s0, e0, lid, '取付', pn); });
+      add(r.初品出し, s0, e0, lid, '初品', pn);
+      add(r.品質確認, s0, e0, lid, '品質', pn);
+    }
+    /* 生産（途中交代も含めて区間に開いてある） */
+    if(ps!=null){
+      try{
+        buildShiftRanges(d).forEach(function(rg){
+          if(rg.start==null) return;
+          (rg.workers||[]).forEach(function(n){ add(n, rg.start, (rg.end==null? rg.start+60 : rg.end), lid, '生産', pn); });
+        });
+      }catch(e){}
+    }
+  });
+  Object.keys(tl).forEach(function(k){ tl[k].sort(function(a,b){ return a.s-b.s; }); });
+  return tl;
+}
+/* その人が次に移る先（いまと違うライン）。無ければ null */
+function fmapNextMove(tl, nm, blk){
+  var a = tl[nm] || [];
+  for(var i=0;i<a.length;i++){
+    if(a[i].s >= blk.e && a[i].lineId !== blk.lineId) return a[i];
+  }
+  return null;
+}
+/* 画面の時刻が変わる「次の節目」＝どこかのラインで人か品番が入れ替わる時刻 */
+function fmapNextChange(tl, t){
+  var best = null;
+  Object.keys(tl).forEach(function(nm){
+    (tl[nm]||[]).forEach(function(b){
+      [b.s, b.e].forEach(function(x){ if(x>t && (best===null || x<best)) best = x; });
+    });
+  });
+  return best;
+}
+
+/* ===== ラインの枠ひとつ ===== */
+function fmapCell(lineId, allEntries, tl, t){
+  if(lineId === '__kumitate') return fmapKumitate(allEntries, tl, t);
+  var col = (typeof LINE_COLORS_MAP!=='undefined' && LINE_COLORS_MAP[lineId]) || '#64748b';
+  /* いまその枠にいる人 */
+  var here = [];
+  Object.keys(tl).forEach(function(nm){
+    (tl[nm]||[]).forEach(function(b){
+      if(b.lineId===lineId && t>=b.s && t<b.e) here.push({name:nm, b:b});
+    });
+  });
+  /* いま流している工程・次の工程 */
+  var mine = (allEntries||[]).filter(function(e){ return e.lineId===lineId; });
+  var cur = null, nexts = [];
+  mine.forEach(function(d){
+    var ps = rt_toMin(d.prodStart), pe = rt_toMin(d.prodEnd), sm = rt_toMin(d.setupStart);
+    var st = (sm!=null && (ps==null || sm<ps)) ? sm : ps;
+    if(st==null) return;
+    var en = (pe!=null ? pe : (ps!=null ? ps+60 : st+60));
+    if(t>=st && t<en) cur = {d:d, st:st, en:en, ps:ps, sm:sm, pe:pe};
+    else if(st>t)     nexts.push({d:d, st:st, ps:ps, pe:pe, sm:sm});
+  });
+  nexts.sort(function(a,b){ return a.st-b.st; });
+
+  var state = 'idle', label = '待機', bg = '#94a3b8';
+  if(cur){
+    var seg = (cur.ps!=null && t>=cur.ps) ? '生産' : '段取';
+    if(seg==='生産'){ state='run';   label='生産中'; bg=col; }
+    else            { state='setup'; label='段取中'; bg='#b45309'; }
+  }
+  var h = '<div class="fm-cell '+state+'">';
+  h += '<div class="fm-ch"><span class="fm-ln" style="color:'+col+';">'+fmapEsc(lineId)+'</span>'
+     + '<span class="fm-st" style="background:'+bg+';">'+label+'</span></div>';
+
+  if(cur){
+    var pn = cur.d.partNo || '';
+    h += '<div class="fm-part" data-search-part="'+fmapEsc(pn)+'" title="押すと品番検索へ">'+fmapEsc(pn||'—')+'</div>';
+    var tt = (cur.sm!=null ? '🔧'+fmapHM(cur.sm)+'〜 ' : '')
+           + (cur.ps!=null ? fmapHM(cur.ps) : '') + (cur.pe!=null ? '〜'+fmapHM(cur.pe) : '');
+    h += '<div class="fm-time">'+fmapEsc(tt)+'</div>';
+  }else{
+    h += '<div class="fm-part" style="color:#94a3b8;cursor:default;">—</div>';
+  }
+
+  /* 名前の札 */
+  if(here.length){
+    /* 生産の人を先に、段取りの人をあとに。同じ人が両方なら生産を残す */
+    var seen = {}, list = [];
+    here.sort(function(a,b){ return (a.b.kind==='生産'?0:1)-(b.b.kind==='生産'?0:1); });
+    here.forEach(function(x){ if(!seen[x.name]){ seen[x.name]=1; list.push(x); } });
+    h += '<div class="fm-ppl">';
+    list.forEach(function(x){
+      var mv = fmapNextMove(tl, x.name, x.b);
+      var sv = (x.b.kind !== '生産');
+      h += '<span class="fm-p'+(sv?' sv':'')+'" title="'+fmapEsc(x.name+'　'+x.b.kind+'　'+fmapHM(x.b.s)+'〜'+fmapHM(x.b.e))+'">'
+         + (sv ? '<span class="mk">'+fmapEsc(x.b.kind)+'</span>' : '')
+         + fmapEsc(x.name) + fmapMarks(x.name, x.b.part)
+         + (mv ? '<span class="mv">→'+fmapEsc(mv.lineId)+' '+fmapHM(mv.s)+'</span>' : '')
+         + '</span>';
+    });
+    h += '</div>';
+  }else if(cur){
+    /* ★段取り中に誰もいない＝段取りの担当が入っていない。
+       そのあと生産に入る人は分かるので、薄く添えておく（2026-12-10） */
+    var soon = [];
+    if(cur.ps!=null){
+      Object.keys(tl).forEach(function(nm){
+        (tl[nm]||[]).forEach(function(b){
+          if(b.lineId===lineId && b.kind==='生産' && b.s>=t && b.s<cur.en && soon.indexOf(nm)<0) soon.push(nm);
+        });
+      });
+    }
+    var isSetup = (cur.ps!=null && t<cur.ps);
+    h += '<div class="fm-no">⚠ ' + (isSetup ? '段取りの担当が入っていません' : '担当が入っていません') + '</div>';
+    if(soon.length){
+      h += '<div class="fm-time">' + fmapHM(cur.ps) + 'から　' + fmapEsc(soon.join('・')) + '</div>';
+    }
+  }
+
+  /* 次にやるもの */
+  if(nexts.length){
+    h += '<div class="fm-nx">';
+    nexts.slice(0,2).forEach(function(n, i){
+      var who = [];
+      Object.keys(tl).forEach(function(nm){
+        (tl[nm]||[]).forEach(function(b){
+          if(b.lineId===lineId && b.s>=n.st && b.s<(n.pe!=null?n.pe:n.st+1) && who.indexOf(nm)<0) who.push(nm);
+        });
+      });
+      h += '<div>'+(i===0?'<b>次 ':'その後 ')+fmapHM(n.st)+(i===0?'</b>':'')+' '+fmapEsc(n.d.partNo||'—')
+         + (who.length ? ' <span class="nm">'+fmapEsc(who.join('・'))+'</span>' : ' <span style="color:#dc2626;">担当なし</span>')
+         + '</div>';
+    });
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+
+/* 組立の枠。組立は「ラインが人の名前」なので、その日の計画に入っている人を並べるだけ */
+function fmapKumitate(allEntries, tl, t){
+  var press = {};
+  try{ if(typeof PRESS_LINE_MASTER!=='undefined') press = PRESS_LINE_MASTER; }catch(e){}
+  var here = [];
+  Object.keys(tl).forEach(function(nm){
+    (tl[nm]||[]).forEach(function(b){
+      if(press[b.lineId]) return;                 // プレスのラインは除く
+      if(t>=b.s && t<b.e && here.indexOf(nm)<0) here.push(nm);
+    });
+  });
+  var mem = [];
+  try{ mem = (KUMITATE_MEMBERS||[]).slice(); }catch(e){}
+  var h = '<div class="fm-cell '+(here.length?'run':'idle')+'">';
+  h += '<div class="fm-ch"><span class="fm-ln" style="color:#9d174d;">組立・検査</span></div>';
+  if(here.length){
+    h += '<div class="fm-ppl">';
+    here.forEach(function(nm){ h += '<span class="fm-p" style="background:#fdf2f8;border-color:#f9a8d4;color:#9d174d;">'+fmapEsc(nm)+'</span>'; });
+    h += '</div>';
+  }else if(mem.length){
+    h += '<div class="fm-time">この時刻の計画はありません</div>';
+    h += '<div class="fm-ppl">';
+    mem.forEach(function(nm){ h += '<span class="fm-p" style="background:#f8fafc;border-color:#e2e8f0;color:#94a3b8;">'+fmapEsc(nm)+'</span>'; });
+    h += '</div>';
+  }
+  h += '<div class="fm-nx">※組立の計画は「組立・検査」のタブで組みます</div>';
+  return h + '</div>';
+}
+
+/* ===== 画面を作る ===== */
+function renderFactoryMap(allEntries){
+  if(FMAP_BRIEF === null){ FMAP_BRIEF = {}; fmapLoadBrief(); }
+  var t  = fmapMin();
+  var tl = fmapTimelines(allEntries);
+  var live = (FMAP_TIME==null && fmapIsToday());
+
+  var h = '<div class="fm-wrap"><div class="fm-bar">'
+    + '<button onclick="fmapShift(-30)" title="30分もどす">◀◀</button>'
+    + '<button onclick="fmapShift(-10)" title="10分もどす">◀</button>'
+    + '<span class="fm-clock">'+fmapHM(t)+'</span>'
+    + '<button onclick="fmapShift(10)" title="10分すすめる">▶</button>'
+    + '<button onclick="fmapShift(30)" title="30分すすめる">▶▶</button>'
+    + '<button onclick="fmapNow()" class="'+(live?'on':'')+'">いま</button>'
+    + '<button onclick="fmapJump()" title="どこかのラインで人か品番が入れ替わる次の時刻へ">次の変わり目 ⏭</button>'
+    + (live ? '<span class="fm-tag now">いまの配置（30秒ごとに自動更新）</span>'
+            : '<span class="fm-tag oth">'+fmapHM(t)+' の配置を見ています</span>')
+    + '<input type="range" class="fm-sl" min="'+RT_START+'" max="'+RT_END+'" step="5" value="'+t+'" '
+    + 'oninput="fmapSlide(this.value)">'
+    + '</div><div class="fm-map">';
+
+  FMAP_ZONES.forEach(function(z){
+    h += '<div class="fm-zone '+z.cls+'"><div class="fm-zt">'+fmapEsc(z.name)+' <span>'+fmapEsc(z.sub)+'</span></div>';
+    z.rows.forEach(function(row){
+      h += '<div class="fm-row">';
+      row.forEach(function(lineId){ h += fmapCell(lineId, allEntries, tl, t); });
+      h += '</div>';
+    });
+    h += '</div>';
+  });
+
+  h += '</div><div class="fm-leg">'
+    + '<span><b>印</b></span>'
+    + '<span>📣 進行（司会）</span><span>✅ 品質 測定</span><span>📝 品質 確認</span>'
+    + '<span style="color:#94a3b8;">…ブリーフィングで入れた人に付きます</span>'
+    + '<span><b>札の色</b> 青＝生産／黄＝段取り（取付・初品・品質）</span>'
+    + '<span><b>→</b> その人が次に移るライン</span>'
+    + '<span style="color:#94a3b8;">品番を押すと品番検索へ飛びます</span>'
+    + '</div></div>';
+  return h;
+}
+
+function fmapShift(d){
+  var t = fmapMin() + d;
+  FMAP_TIME = Math.max(RT_START, Math.min(RT_END, t));
+  renderKanban();
+}
+function fmapSlide(v){ FMAP_TIME = parseInt(v,10); renderKanban(); }
+function fmapNow(){ FMAP_TIME = null; renderKanban(); }
+function fmapJump(){
+  var tl = fmapTimelines(getAllDantoriEntries());
+  var n  = fmapNextChange(tl, fmapMin());
+  if(n==null) return;
+  FMAP_TIME = Math.max(RT_START, Math.min(RT_END, n));
+  renderKanban();
+}
+/* 「いま」を見ているあいだだけ、30秒ごとに描き直す */
+function fmapTick(){
+  if(kanbanPage!=='kp5'){ clearInterval(FMAP_TIMER); FMAP_TIMER=null; return; }
+  if(FMAP_TIME==null && fmapIsToday()) renderKanban();
+}
+function fmapStart(){
+  if(FMAP_TIMER) return;
+  FMAP_TIMER = setInterval(fmapTick, 30000);
+}
 
 // ===== kp4：配置表の印刷 =====
 // position:fixed や sticky はChromeの印刷で崩れるため、別ウィンドウへ複製して印刷する
@@ -16517,7 +16911,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.09-3';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.10-1';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
