@@ -28,7 +28,7 @@ from reportlab.platypus import (BaseDocTemplate, Frame, PageBreak, PageTemplate,
                                 Paragraph, Spacer, Table, TableStyle)
 
 REV = "Rev.1.6"
-EFFECTIVE = {"ja": "2026年12月8日", "en": "December 8, 2026"}
+EFFECTIVE = {"ja": "2026年12月14日", "en": "December 14, 2026"}
 
 # ---------------------------------------------------------------- fonts
 FONT = FONT_B = None
