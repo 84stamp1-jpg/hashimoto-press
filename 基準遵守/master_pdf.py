@@ -27,8 +27,8 @@ from reportlab.pdfgen import canvas as _canvas
 from reportlab.platypus import (BaseDocTemplate, Frame, PageBreak, PageTemplate,
                                 Paragraph, Spacer, Table, TableStyle)
 
-REV = "Rev.1.5"
-EFFECTIVE = {"ja": "2026年12月3日", "en": "December 3, 2026"}
+REV = "Rev.1.6"
+EFFECTIVE = {"ja": "2026年12月8日", "en": "December 8, 2026"}
 
 # ---------------------------------------------------------------- fonts
 FONT = FONT_B = None
@@ -89,6 +89,8 @@ VERIFY = {
     "patrol": ("巡回", "Inspection", AMBER),
     "kintone": ("キントーン", "Kintone", BLUE),
     "board": ("進捗ボード", "Progress Board", RED),
+    "plan": ("生産準備計画書", "Prod-Prep Plan", BLUE),
+    "ipro": ("i-PRO", "i-PRO", BLUE),
 }
 
 # 波及範囲
@@ -188,10 +190,16 @@ COMMON = [
       20, "A", "solo", "witness", "ga"),
     I(13, "records", "週次チェック・減点記録シートの記入漏れ・Kintone未入力／入力間違え　1件",
       "Weekly check sheet: omission, or not entered / entered incorrectly in Kintone, 1 occurrence",
-      10, "A", "solo", "witness", "ga", new=True),
+      10, "A", "solo", "witness", "ga"),
     I(14, "response", "他部署からの要望放置（合意した期限を超えた場合）",
       "Ignoring a request from another department (beyond agreed deadline)",
       20, "A", "solo", "kintone", "sup"),
+    I(15, "submission", "生産準備計画書の帳票が期限を超過　1件<br/>"
+      "<font size=7.2>（期限＝計画書【日程】ガントの〇。作業標準書・荷姿申請書・工程品質管理表など、自分が出す帳票）</font>",
+      "A form of the production-preparation plan submitted after its deadline, 1 occurrence<br/>"
+      "<font size=7.2>(Deadline = the circle on the plan's [Schedule] Gantt chart. Applies to the forms you submit: "
+      "work standards, packaging application, process quality control sheet, etc.)</font>",
+      20, "A", "solo", "plan", "ga", new=True),
 ]
 
 # ---------------------------------------------------------------- ②プレス・組立・品質
@@ -229,6 +237,22 @@ PRESS = [
     I(11, "storage", "保留品・不良品　処置遅れ（3日以内）",
       "Delayed handling of held/defective items, within 3 days",
       20, "B", "qa", "kintone", "prod"),
+    I(12, "quality", "段取・セットのミス　1件<br/>"
+      "<font size=7.2>①型の向き違い　②リスタック位置の間違い　③型・材料・箱の取り違え　"
+      "④現品ラベルの取り違え　⑤段取り部品の準備もれ<br/>"
+      "※段取り時間の超過は No.3・No.4 で見る（重複して数えない）</font>",
+      "Setup / die-set mistake, 1 occurrence<br/>"
+      "<font size=7.2>(1) die mounted the wrong way round (2) wrong restack position "
+      "(3) wrong die, material or box (4) wrong item label (5) setup part not prepared<br/>"
+      "* Setup time overrun is covered by No.3 / No.4 (never counted twice)</font>",
+      20, "B", "press", "witness", "prod", new=True),
+    I(13, "records", "前日の加工実績入力（不良処置を含む）が当日9:00までに未完了　1件<br/>"
+      "<font size=7.2>※入力先は i-PRO。不良が出た日は、不良の処置（良品／不良／手直しの区分と数量）まで入れて完了とする</font>",
+      "Previous day's production results not entered by 9:00 the next morning "
+      "(incl. defect disposition), 1 occurrence<br/>"
+      "<font size=7.2>* Entered in i-PRO. With defects, also enter the disposition "
+      "(good / defective / rework + quantities)</font>",
+      10, "A", "solo", "ipro", "prod", new=True),
 ]
 
 # ---------------------------------------------------------------- ③技術
@@ -238,10 +262,10 @@ ENG = [
       50, "B", "eng", "witness", "eng"),
     I(2, "delivery", "メンテナンス完了の予定日超過（調整納期があればその日で判定）　1件",
       "Maintenance completion deadline overrun (judged against the adjusted due date if set), 1 occurrence",
-      30, "B", "eng", "kintone", "prod", new=True),
+      30, "B", "eng", "kintone", "prod"),
     I(3, "quality", "新規金型製作ミス（ミスによる作り直し）　1件",
       "New mold manufacturing error (rework required), 1 occurrence",
-      30, "A", "solo", "witness", "eng"),
+      30, "B", "solo_eng", "witness", "eng"),
     I(4, "quality", "メンテ後の金型不良（メンテ起因）　1件",
       "Mold defect after maintenance (caused by maintenance), 1 occurrence",
       30, "B", "solo_eng", "witness", "eng"),
@@ -399,6 +423,7 @@ T = {
     "lg_patrol": ("巡回＝5S／安全巡回チェックで判定", "Inspection = determined by the 5S / safety inspection"),
     "lg_kintone": ("キントーン＝kintoneの記録から判定", "Kintone = determined from kintone records"),
     "lg_board": ("進捗ボード＝プレス進捗ダッシュボード参照", "Progress Board = based on the Press Progress Dashboard"),
+    "lg_plan": ("生産準備計画書＝計画書【日程】ガントの〇で判定", "Prod-Prep Plan = judged by the circle on the plan's [Schedule] Gantt chart"),
     "lg_p": ("【パターン】", "[Pattern]"),
     "lg_a": ("A＝個人のみ", "A = Individual only"),
     "lg_b": ("B＝個人100%＋チーム×50%", "B = Individual 100% + Team x50%"),
@@ -447,6 +472,11 @@ def _cols(lang):
     return [x * USABLE / sum(w) for x in w]
 
 
+# 行の上下の余白。英語は文の数が多く、同じ余白だと4ページに収まらない
+# （2026-12-10 プレス No.13 を足したところ5ページに溢れた）。
+_PAD = {"ja": 2.5, "en": 1.5}
+
+
 def item_table(rows, lang):
     i18 = 0 if lang == "ja" else 1
     data = [[st_h(h) for h in t("cols", lang)]]
@@ -454,8 +484,8 @@ def item_table(rows, lang):
         ("BACKGROUND", (0, 0), (-1, 0), HDR),
         ("GRID", (0, 0), (-1, -1), 0.4, GRID),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 2.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+        ("TOPPADDING", (0, 0), (-1, -1), _PAD[lang]),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), _PAD[lang]),
         ("LEFTPADDING", (0, 0), (-1, -1), 3),
         ("RIGHTPADDING", (0, 0), (-1, -1), 3),
     ]
@@ -485,7 +515,8 @@ def legend(lang):
         t("lg_v", lang) + "　" + dot(RED) + t("lg_witness", lang) + "　"
         + dot(AMBER) + t("lg_patrol", lang) + "　"
         + dot(BLUE) + t("lg_kintone", lang) + "　"
-        + dot(RED) + t("lg_board", lang) + "<br/>"
+        + dot(RED) + t("lg_board", lang) + "　"
+        + dot(BLUE) + t("lg_plan", lang) + "<br/>"
         + t("lg_p", lang) + "　"
         + '<font color="%s"><b>A</b></font>' % hx(BLUE) + t("lg_a", lang)[1:] + "　"
         + '<font color="%s"><b>B</b></font>' % hx(AMBER) + t("lg_b", lang)[1:] + "　"
