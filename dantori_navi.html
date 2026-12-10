@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.10-21 : ★<b>レイアウトの画面に日英の切り替えを足した</b>（2026-12-10 社長指示「レイアウトの画面に英語の切り替えを追加してください」）。帯の〔<b>🌐 English</b>〕で切り替える。★言語は<b>ブリーフィングと同じ設定</b>（<code>BRF_LANG</code>／localStorage <code>brfLang</code>）を使う。画面ごとに別にすると実習生が毎回切り替えることになるため。ブリーフィングの窓が開いていれば、そちらも一緒に切り替わる。★英語にするのは<b>画面の言葉だけ</b>＝帯のボタン・状態（生産中／段取中／停止／待機）・遅れ／先行・重なりの帯・担当なし・人数が減る時間・進捗ボードの状態・1日の予定の窓・人を移す窓・下の読み方。★<b>人の名前・品番・ラインの名前は直さない</b>（現場で使っている呼び名そのものなので）。★役の名前はデータは日本語のまま、<b>出すときだけ</b>英語にする（<code>fmapKindLabel</code>＝生産/段取り/取付/初品/品質）。 -->
 <!-- H-Hub v2026.12.10-20 : ★<b>生産が始まっていない品番で終品確認が鳴っていたのを止めた</b>（2026-12-10 社長指摘「t6aは生産開始されていないのになぜ終品確認がはじまるのですか？」）。<b>真因</b>＝12-08に計画→<b>見込み</b>へ切り替えたが、見込みは<b>「この時刻に始まった前提」で先へ進む</b>。A2の18220-T6Aは<b>段取り中のまま一度も生産を始めていない</b>のに、見込みの終了22:07から30分前＝<b>21:37に鳴っていた</b>。★<code>_shuActual()</code> を足し、<b>その品番に生産開始（実績）が入っているか</b>を見る。入っていなければ<b>見送る</b>（<code>_shuTried</code> に入れないので、<b>始まれば次の30秒で鳴る</b>）。生産が始まっていない品番には終品＝最後の1個が無いので、鳴らす相手がいない。★決めごとは変えていない＝30分前・作業時間で逆算・同じ品番は最後の1回だけ・1品番1回・休みの日は鳴らさない・紙の ※ は計画のまま。 -->
 <!-- H-Hub v2026.12.10-19 : ★<b>レイアウトの「生産中」を、進捗ボードに合わせた</b>（2026-12-10 社長「Cラインのものは生産中になっているが、進捗管理では生産開始されていない」）。<b>真因</b>＝<code>fmapState</code> が<b>時計だけ</b>で決めていた。実績でずらしたあとの生産開始は、報告が入っていなければ<b>見込みの時刻</b>なのに、その時刻を過ぎると生産中にしていた。★<b>進捗ボードの状態（段取り中・生産中・待機中・停止）を先に取る</b>。品番が合うラインはボードの言うとおりにし、カードに理由を出す（例「⚠ 進捗ボードは『段取り中』です」）。★品番が合わないときの用心として、<b>生産開始が未報告なら生産中にしない</b>（「⚠ 生産開始の報告がまだです（見込み 21:07）」）。★<b>停止</b>の状態を足した（赤）。 -->
 <!-- H-Hub v2026.12.10-18 : ★<b>組立のラインに、仲田さん・見原さんを自動で入れないようにした</b>（2026-12-10 社長「永丘の組立の計画から仲田の名前を消してください」）。<b>真因</b>＝<code>_preassignSetupLeaders</code> が、段取り時間のある工程すべてにふたりを先に入れていた。<b>組立の工程にも段取り時間が入っている</b>ため組立にも入り、手で消しても<b>つぎの取り込みで戻って</b>いた（実測：消した30秒後に書き戻された）。組立のライン（<code>isAssyLine</code>）は対象から外す。あわせて、今日の永丘 GLB8-20030-000 の金型取付から仲田さんの名前を消した。 -->
@@ -565,6 +566,8 @@ html, body {
 .fmv-li.gap{background:#f0fdf4;color:#15803d;}
 .fmv-li.now{background:#fffbeb;font-weight:700;}
 .fwho-off{font-size:11px;background:#fff;color:#b91c1c;border-radius:8px;padding:1px 8px;}
+.fm-lang{font-weight:800;}
+.fm-lang.on{background:#1d4ed8!important;color:#fff!important;border-color:#1d4ed8!important;}
 .fk-w{font-size:11px;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;
   border-radius:6px;padding:3px 6px;margin:3px 0 0;line-height:1.35;}
 .fk.stop{--c:#ef4444;}
@@ -12483,13 +12486,14 @@ var FMAP_W = 1000, FMAP_H = 490;
    ③<b>機械の箱を低くして（46→40）、札を高くした（118→146）</b>
      ＝B2で「松本　利明」より下が見切れていたため。紙は 456→490 に高くした。 */
 var FMAP_ZN = [
-  {x:8,  y:8,   w:250, h:232, c:'#eff6ff', s:'#60a5fa', t:'#1e40af', n:'プレスA', sub:'PRG・コイルカット'},
-  {x:266,y:8,   w:264, h:232, c:'#dcfce7', s:'#4ade80', t:'#15803d', n:'プレスB', sub:'PRG 300t'},
-  {x:538,y:8,   w:454, h:232, c:'#ffedd5', s:'#fb923c', t:'#9a3412', n:'プレスC', sub:'タンデムライン 55〜150t'},
-  {x:8,  y:248, w:250, h:232, c:'#dcfce7', s:'#4ade80', t:'#15803d', n:'プレスB', sub:'B1'},
-  {x:266,y:248, w:264, h:232, c:'#dcfce7', s:'#4ade80', t:'#15803d', n:'プレスB', sub:'タンデムライン'},
-  {x:538,y:248, w:230, h:232, c:'#fef9c3', s:'#facc15', t:'#854d0e', n:'プレスD', sub:'ロボットライン'},
-  {x:776,y:248, w:216, h:232, c:'#fce7f3', s:'#f472b6', t:'#9d174d', n:'組立',   sub:'スポット・MAG溶接'}
+  /* n と sub は FM_TXT の鍵。's' で始まる sub だけ言い換える（B1・PRG 300t はそのまま） */
+  {x:8,  y:8,   w:250, h:232, c:'#eff6ff', s:'#60a5fa', t:'#1e40af', n:'zA', sub:'sCoil'},
+  {x:266,y:8,   w:264, h:232, c:'#dcfce7', s:'#4ade80', t:'#15803d', n:'zB', sub:'PRG 300t'},
+  {x:538,y:8,   w:454, h:232, c:'#ffedd5', s:'#fb923c', t:'#9a3412', n:'zC', sub:'sTan'},
+  {x:8,  y:248, w:250, h:232, c:'#dcfce7', s:'#4ade80', t:'#15803d', n:'zB', sub:'B1'},
+  {x:266,y:248, w:264, h:232, c:'#dcfce7', s:'#4ade80', t:'#15803d', n:'zB', sub:'sTan2'},
+  {x:538,y:248, w:230, h:232, c:'#fef9c3', s:'#facc15', t:'#854d0e', n:'zD', sub:'sRobo'},
+  {x:776,y:248, w:216, h:232, c:'#fce7f3', s:'#f472b6', t:'#9d174d', n:'zK', sub:'sWeld'}
 ];
 var FMAP_CH = (function(){
   var a = [
@@ -12666,8 +12670,8 @@ function fmapBoardNow(){
   return m;
 }
 function fmapBdLabel(st){
-  return st==='setup' ? '段取り中' : st==='stop' ? '停止'
-       : st==='waiting' ? '待機中' : st ? '生産中' : '';
+  return st==='setup' ? fmT('bdSetup') : st==='stop' ? fmT('bdStop')
+       : st==='waiting' ? fmT('bdWait') : st ? fmT('bdRun') : '';
 }
 
 /* 段取り計画の時刻を、見込みの時刻へ置き換える */
@@ -12833,8 +12837,146 @@ function fmapNextChange(tl, t){
 }
 
 /* ===== ラインの状態（いまの工程・次の工程・いる人）===== */
+
+/* ===== レイアウトの日英（2026-12-10 社長指示「レイアウトの画面に英語の切り替えを追加してください」）
+   ★言語はブリーフィングと同じ BRF_LANG（localStorage 'brfLang'）を使う。
+     画面ごとに別の設定にすると、実習生が毎回切り替えることになるため。
+   ★人の名前・品番・ラインの名前は直さない（現場で使っている呼び名そのもの）。 */
+var FM_TXT = {
+ja:{
+ b30b:'30分もどす', b10b:'10分もどす', b10f:'10分すすめる', b30f:'30分すすめる',
+ now:'いま', jump:'次の変わり目 ⏭',
+ jumpT:'どこかのラインで人か品番が入れ替わる次の時刻へ',
+ arrow:'↷ 人の動き', arrowT:'次に別のラインへ移る人を矢印で結ぶ',
+ tagNow:'いまの配置（30秒ごとに自動更新）', tagOth:'%1 の配置',
+ lang:'English', langT:'英語に切り替えます',
+ nOther:'この日は<b>段取り計画の時刻</b>で出しています（実績は今日ぶんしかありません）。',
+ nNoAct:'<b>まだ実績が入っていません</b>。いまは段取り計画の時刻（計画どおりに進んでいる前提）で出しています。',
+ nSame:'📈 <b>実績どおり</b>。計画からのずれはありません。',
+ nMoved:'📈 <b>実績の時刻</b>で出しています（%1件の品番を実績どおりにずらしました）。',
+ hold:'✋ <b>%1</b> をつかんでいます。<b>入れたいラインの枠</b>を押すと、何時から何時までを決める窓が出ます。',
+ cancel:'やめる',
+ clashN:'⚠ 人の重なり %1件',
+ clashSub:'いまの進みぐあいのままだと、同じ時間に2か所へ出ます。押すとその時刻へ飛びます。',
+ clNow:'いま　', clSoon:'このあと　', andW:' と ', more:'ほか%1件',
+ svgC:'※どの機械を使うかは品番ごとに変わるので、C1〜C11には色を付けていません',
+ svgB5a:'B5はBライン', svgB5b:'（下の枠）',
+ stRun:'生産中', stSetup:'段取中', stStop:'停止', stIdle:'待機',
+ bdSetup:'段取り中', bdStop:'停止', bdWait:'待機中', bdRun:'生産中',
+ whyBoard:'進捗ボードは「%1」です', whyNoStart:'生産開始の報告がまだです（見込み %1）',
+ late:'遅れ%1分', early:'先行%1分', planWas:'（計画 %1〜%2）',
+ offIn:'⚠ 休みの人が入っています：%1', dupIn:'⚠ 重なり：%1', dupBadge:'重なり',
+ noSetupStaff:'段取りの担当が入っていません', noStaff:'担当が入っていません',
+ shortN:'%1〜%2 は %3人（ほかは%4人）',
+ next:'次 ', noOne:'⚠ 担当なし',
+ nameT:'押すとこの人の1日の予定と、進行・品質の係を決める窓が出ます。つかんで別のラインの枠へ落とすと移せます',
+ kumi:'組立・検査', kumiNone:'この時刻の計画はありません',
+ kumiNote:'※組立の計画は「組立・検査」のタブで組みます',
+ kProd:'生産', kSetup:'段取り', kMount:'取付', kFirst:'初品', kQc:'品質',
+ oOther:'他作業', oOff:'休', oAm:'午前休', oPm:'午後休',
+ zA:'プレスA', zB:'プレスB', zC:'プレスC', zD:'プレスD', zK:'組立',
+ sCoil:'PRG・コイルカット', sTan:'タンデムライン 55〜150t', sTan2:'タンデムライン',
+ sRobo:'ロボットライン', sWeld:'スポット・MAG溶接',
+ whoHd:'%1 の1日の予定', whoClash:'⚠ いまの時刻（%1）に %2 で重なっています',
+ whoNote:'※ 画面に出ているとおりの時刻（実績でずらしたあと）です。空いている時間が、ほかのラインへ移せる時間です。',
+ whoNone:'（この日の予定はありません）', gap:'— 空き —',
+ roleTtl:'%1 の係', rLead:'📣 進行', rQc:'✅ 品質 測定', rQc2:'📝 品質 確認',
+ roleNote:'押すと %1 になります。もう一度押すと外れます。ブリーフィング（品番検索）と同じ所に入ります。',
+ close:'閉じる', grab:'✋ この人をつかんで移す', saveNg:'保存できませんでした。もう一度お試しください。',
+ mvHd:'%1 を <b>%2</b> へ入れる', mvNoPart:'品番なし', mvProd:'生産 ',
+ mvNote:'※ 時刻は<b>画面に出ているとおり</b>（実績でずらしたあと）で指定してください。計画には、遅れのぶんを戻して書き込みます。',
+ mvFrom:'何時から ', mvTo:'何時まで ',
+ mvOut:'%1 のこの時間からは外します%2。', mvOutKind:'（%1は工程ごと外れます）',
+ eTime:'時刻を入れてください。', eOrder:'終わりは始まりより後にしてください。',
+ eRange:'この工程の生産時間（%1〜%2）の中で指定してください。', eClash:'⚠ 重なります：%1',
+ mvList:'%1 のこの日の予定（計画）', mvNone:'（予定なし）',
+ mvCancel:'取り消し', mvOk:'入れる'
+},
+en:{
+ b30b:'Back 30 min', b10b:'Back 10 min', b10f:'Forward 10 min', b30f:'Forward 30 min',
+ now:'Now', jump:'Next change ⏭',
+ jumpT:'Jump to the next time a person or a part changes on any line',
+ arrow:'↷ Who moves', arrowT:'Draw an arrow to the line each person goes to next',
+ tagNow:'Now (updates every 30 s)', tagOth:'At %1',
+ lang:'日本語', langT:'Switch to Japanese',
+ nOther:'This day is shown with the <b>planned times</b> (actuals exist for today only).',
+ nNoAct:'<b>No actuals yet.</b> Showing the planned times (assuming everything is on plan).',
+ nSame:'📈 <b>On plan.</b> No difference from the plan.',
+ nMoved:'📈 Showing the <b>actual times</b> (%1 part(s) shifted to match the actuals).',
+ hold:'✋ Holding <b>%1</b>. Tap the <b>line box</b> you want them on, then set the from / to times.',
+ cancel:'Cancel',
+ clashN:'⚠ %1 person(s) needed in two places',
+ clashSub:'At the current pace, the same person is needed in two places at once. Tap to jump to that time.',
+ clNow:'Now　', clSoon:'Later　', andW:' and ', more:'%1 more',
+ svgC:'* Which machine is used changes with the part, so C1-C11 are not coloured',
+ svgB5a:'B5 is on B line', svgB5b:'(box below)',
+ stRun:'Running', stSetup:'Setup', stStop:'Stopped', stIdle:'Idle',
+ bdSetup:'in setup', bdStop:'stopped', bdWait:'waiting', bdRun:'running',
+ /* ★狭い札（A1・A2）でもはみ出さないよう短くする。くわしくは凡例に書いた */
+ whyBoard:'Board: %1', whyNoStart:'Start not reported (forecast %1)',
+ late:'%1 min late', early:'%1 min early', planWas:'(plan %1-%2)',
+ offIn:'⚠ Someone who is off today is assigned: %1',
+ dupIn:'⚠ Also needed at: %1', dupBadge:'2 places',
+ noSetupStaff:'No one is assigned to the setup', noStaff:'No one is assigned',
+ shortN:'%1-%2: %3 people (%4 at other times)',
+ next:'Next ', noOne:'⚠ No one assigned',
+ nameT:'Tap to see this person\u2019s whole day and set the facilitator / quality roles. Drag onto another line box to move them.',
+ kumi:'Assembly / Inspection', kumiNone:'Nothing planned at this time',
+ kumiNote:'* Assembly is planned on the \u201cAssembly / Inspection\u201d tab',
+ kProd:'Production', kSetup:'Setup', kMount:'Die set', kFirst:'1st pc', kQc:'Quality',
+ oOther:'other work', oOff:'off', oAm:'off (AM)', oPm:'off (PM)',
+ zA:'Press A', zB:'Press B', zC:'Press C', zD:'Press D', zK:'Assembly',
+ sCoil:'PRG / coil cut', sTan:'Tandem line 55-150t', sTan2:'Tandem line',
+ sRobo:'Robot line', sWeld:'Spot / MAG welding',
+ whoHd:'%1 \u2014 the whole day', whoClash:'⚠ Right now (%1) needed in both %2',
+ whoNote:'* Times are as shown on screen (shifted by the actuals). The free gaps are when this person can be moved to another line.',
+ whoNone:'(nothing planned today)', gap:'\u2014 free \u2014',
+ roleTtl:'Roles for %1', rLead:'📣 Facilitator', rQc:'✅ Quality \u2013 measure', rQc2:'📝 Quality \u2013 record',
+ roleNote:'Tap to set %1. Tap again to clear. This is the same place as the Briefing (part search).',
+ close:'Close', grab:'✋ Hold this person to move them', saveNg:'Could not save. Please try again.',
+ mvHd:'Put <b>%1</b> on <b>%2</b>', mvNoPart:'no part', mvProd:'Production ',
+ mvNote:'* Enter the times <b>as shown on screen</b> (shifted by the actuals). The delay is taken off again when it is written to the plan.',
+ mvFrom:'From ', mvTo:'To ',
+ mvOut:'They will be taken off %1 for this time%2.', mvOutKind:' (%1 is removed for the whole job)',
+ eTime:'Please enter the times.', eOrder:'The end must be after the start.',
+ eRange:'Choose a time inside this job\u2019s production time (%1-%2).', eClash:'⚠ Clashes with: %1',
+ mvList:'%1 \u2014 plan for the day', mvNone:'(nothing planned)',
+ mvCancel:'Cancel', mvOk:'Put in'
+}};
+function fmT(k){
+  var L = (typeof BRF_LANG !== 'undefined') ? BRF_LANG : 'ja';
+  return (FM_TXT[L] && FM_TXT[L][k]) || FM_TXT.ja[k] || '';
+}
+function fmTf(k){
+  var a = [].slice.call(arguments, 1);
+  return fmT(k).replace(/%(\d)/g, function(_, i){ return a[i-1]; });
+}
+function fmEn(){ return (typeof BRF_LANG !== 'undefined') && BRF_LANG === 'en'; }
+/* 役の名前（データは日本語のまま。出すときだけ英語にする） */
+/* 休みの出方（データは日本語のまま。出すときだけ英語にする） */
+function fmapOffLabel(v){
+  var m = {'他作業':'oOther','休':'oOff','午前休':'oAm','午後休':'oPm'};
+  return m[v] ? fmT(m[v]) : v;
+}
+function fmapKindLabel(k){
+  var m = {'生産':'kProd','段取り':'kSetup','取付':'kMount','初品':'kFirst','品質':'kQc'};
+  return m[k] ? fmT(m[k]) : k;
+}
+function fmapToggleLang(){
+  try{
+    BRF_LANG = (BRF_LANG === 'en') ? 'ja' : 'en';
+    localStorage.setItem('brfLang', BRF_LANG);
+  }catch(e){}
+  /* ブリーフィングの窓が開いていれば、そちらも合わせる */
+  try{ if(document.getElementById('brf-l-title')) brfApplyLang(); }catch(e){}
+  renderKanban();
+  try{ if(FMAP_WHO) fmapWhoOpen(FMAP_WHO.name, FMAP_WHO.line, FMAP_WHO.id, FMAP_WHO.kind, FMAP_WHO.part); }catch(e){}
+  try{ if(FMAP_MV) fmapMoveDraw(); }catch(e){}
+}
+
 function fmapStLabel(st){
-  return st==='run' ? '生産中' : st==='setup' ? '段取中' : st==='stop' ? '停止' : '待機';
+  return st==='run' ? fmT('stRun') : st==='setup' ? fmT('stSetup')
+       : st==='stop' ? fmT('stStop') : fmT('stIdle');
 }
 function fmapState(lineId, allEntries, tl, t){
   var cur = null, nexts = [];
@@ -12869,14 +13011,14 @@ function fmapState(lineId, allEntries, tl, t){
       else if(bd.status === 'waiting') { state = 'idle';  }
       else if(bd.status === 'stop')    { state = 'stop';  }
       else                             { state = 'run';   }
-      if(state !== 'run') why = '進捗ボードは「' + fmapBdLabel(bd.status) + '」です';
+      if(state !== 'run') why = fmTf('whyBoard', fmapBdLabel(bd.status));
     }
   }
   /* 進捗ボードのラインが見つからない（品番が違う）ときの用心。
      生産開始が報告されていないのに時刻だけ過ぎていたら、生産中にしない。 */
   if(state === 'run' && cur && cur.d._act && !cur.d._asReal){
     state = 'setup';
-    if(!why) why = '生産開始の報告がまだです（見込み ' + fmapHM(cur.ps) + '）';
+    if(!why) why = fmTf('whyNoStart', fmapHM(cur.ps));
   }
   return {state:state, cur:cur, nexts:nexts, here:here, why:why};
 }
@@ -12933,8 +13075,8 @@ function fmapCard(cd, sts, tl, t){
           +  (g.cur.ps!=null?fmapHM(g.cur.ps):'')+(g.cur.pe!=null?'〜'+fmapHM(g.cur.pe):'')
           /* ★実績で動かしているとき、計画からどれだけずれているかを添える */
           +  (g.cur.d._dly ? '<i class="fk-d'+(g.cur.d._dly>0?'':' e')+'">'
-                + (g.cur.d._dly>0 ? '遅れ'+g.cur.d._dly+'分' : '先行'+(-g.cur.d._dly)+'分')
-                + '（計画 '+fmapEsc(g.cur.d._planS||'')+'〜'+fmapEsc(g.cur.d._planE||'')+'）</i>' : '')
+                + (g.cur.d._dly>0 ? fmTf('late', g.cur.d._dly) : fmTf('early', -g.cur.d._dly))
+                + fmTf('planWas', fmapEsc(g.cur.d._planS||''), fmapEsc(g.cur.d._planE||''))+'</i>' : '')
           +  '</div>';
     /* ★なぜ生産中にしなかったのか、ひとことで出す */
     if(g.why) inner += '<div class="fk-w">⚠ '+fmapEsc(g.why)+'</div>';
@@ -12947,7 +13089,7 @@ function fmapCard(cd, sts, tl, t){
     g.here.forEach(function(x){
       var mv = fmapNextMove(tl, x.name, x.b);
       var of = (typeof offTextAt === 'function') ? offTextAt(x.name, x.b.s, x.b.e) : '';
-      if(of) offs.push(x.name + '（' + of + '）');
+      if(of) offs.push(x.name + '（' + fmapOffLabel(of) + '）');
       /* ★同じ時間に2か所へ出ている人（ダブり）。遅れると起きやすい */
       var cz = (FMAP_CLASH && FMAP_CLASH[x.name]) || null;
       var co = cz ? cz.filter(function(v){ return v !== cd.line; }) : [];
@@ -12957,26 +13099,26 @@ function fmapCard(cd, sts, tl, t){
             + ' draggable="true"'
             + ' ondragstart="fmapDragStart(\'' + fmapJs(x.name) + '\',\'' + fmapJs(cd.line) + '\',\'' + fmapJs(x.b.id||'') + '\',\'' + fmapJs(x.b.kind) + '\',event)"'
             + ' onclick="fmapNameClick(\'' + fmapJs(x.name) + '\',\'' + fmapJs(cd.line) + '\',\'' + fmapJs(x.b.id||'') + '\',\'' + fmapJs(x.b.kind) + '\',\'' + fmapJs(x.b.part||'') + '\',event)"'
-            + ' title="押すとこの人の1日の予定と、進行・品質の係を決める窓が出ます。つかんで別のラインの枠へ落とすと移せます">'
-            + (x.b.kind!=='生産' ? '<i class="rl">'+fmapEsc(x.b.kind)+'</i>' : '')
-            + fmapEsc(x.name) + (of ? '<i class="ofb">'+fmapEsc(of)+'</i>' : '')
-            + (co.length ? '<i class="dupb">重なり</i>' : '')
+            + ' title="'+fmT('nameT')+'">'
+            + (x.b.kind!=='生産' ? '<i class="rl">'+fmapEsc(fmapKindLabel(x.b.kind))+'</i>' : '')
+            + fmapEsc(x.name) + (of ? '<i class="ofb">'+fmapEsc(fmapOffLabel(of))+'</i>' : '')
+            + (co.length ? '<i class="dupb">'+fmT('dupBadge')+'</i>' : '')
             + fmapMarks(x.name, x.b.part)
             + (mv ? '<i class="mv">→'+fmapEsc(mv.lineId)+'</i>' : '') + '</span>';
     });
     inner += '</div>';
-    if(offs.length) inner += '<div class="fk-w">⚠ 休みの人が入っています：' + fmapEsc(offs.join('・')) + '</div>';
+    if(offs.length) inner += '<div class="fk-w">' + fmTf('offIn', fmapEsc(offs.join('・'))) + '</div>';
     /* 狭い札（A2・A1・B2）でもはみ出さないよう短く書く。くわしくは上の赤い帯に出す */
-    if(dups.length) inner += '<div class="fk-w">⚠ 重なり：' + fmapEsc(dups.join('・')) + '</div>';
+    if(dups.length) inner += '<div class="fk-w">' + fmTf('dupIn', fmapEsc(dups.join('・'))) + '</div>';
   }else if(g.cur){
     inner += '<div class="fk-w">⚠ '
-          + (g.state==='setup' ? '段取りの担当が入っていません' : '担当が入っていません') + '</div>';
+          + (g.state==='setup' ? fmT('noSetupStaff') : fmT('noStaff')) + '</div>';
   }
   if(g.cur){
     /* ★人数が減る時間（人を移したあとの穴）。「その時間までは移せない」の目印 */
     var sh = fmapShort(g.cur.d);
     if(sh.length) inner += '<div class="fk-s">⚠ ' + sh.slice(0,2).map(function(r){
-      return fmapHM(r.s)+'〜'+fmapHM(r.e)+' は '+r.n+'人（ほかは'+r.mx+'人）';
+      return fmTf('shortN', fmapHM(r.s), fmapHM(r.e), r.n, r.mx);
     }).join('／') + '</div>';
   }
   if(g.nexts.length){
@@ -12993,9 +13135,9 @@ function fmapCard(cd, sts, tl, t){
     };
     ['金型取付','初品出し','品質確認','作業者'].forEach(function(k){ addw(r2[k]); });
     try{ (buildShiftRanges(n.d)||[]).forEach(function(rg){ (rg.workers||[]).forEach(addw); }); }catch(e){}
-    inner += '<div class="fk-x">次 '+fmapHM(n.st)+'　'+fmapEsc(n.d.partNo||'—')
+    inner += '<div class="fk-x">'+fmT('next')+fmapHM(n.st)+'　'+fmapEsc(n.d.partNo||'—')
           + (who.length ? '　'+fmapEsc(who.join('・'))
-                        : '　<b style="color:#dc2626;">⚠ 担当なし</b>')+'</div>';
+                        : '　<b style="color:#dc2626;">'+fmT('noOne')+'</b>')+'</div>';
   }
   inner += '</div>';
   return '<g><rect x="'+cd.x+'" y="'+cd.y+'" width="'+cd.w+'" height="'+cd.h+'" rx="6" fill="'+bg
@@ -13018,17 +13160,17 @@ function fmapKumi(cd, tl, t){
   });
   var mem = []; try{ mem = (KUMITATE_MEMBERS||[]).slice(); }catch(e){}
   var inner = '<div class="fk '+(here.length?'run':'idle')+'" style="--c:#db2777;">'
-    + '<div class="fk-h"><b>組立・検査</b></div>';
+    + '<div class="fk-h"><b>'+fmT('kumi')+'</b></div>';
   if(here.length){
     inner += '<div class="fk-n">';
     here.forEach(function(nm){ inner += '<span>'+fmapEsc(nm)+'</span>'; });
     inner += '</div>';
   }else{
-    inner += '<div class="fk-t">この時刻の計画はありません</div><div class="fk-n off">';
+    inner += '<div class="fk-t">'+fmT('kumiNone')+'</div><div class="fk-n off">';
     mem.forEach(function(nm){ inner += '<span>'+fmapEsc(nm)+'</span>'; });
     inner += '</div>';
   }
-  inner += '<div class="fk-x">※組立の計画は「組立・検査」のタブで組みます</div></div>';
+  inner += '<div class="fk-x">'+fmT('kumiNote')+'</div></div>';
   return '<g><rect x="'+cd.x+'" y="'+cd.y+'" width="'+cd.w+'" height="'+cd.h+'" rx="6" fill="#fff" stroke="'
        + (here.length?'#db2777':'#cbd5e1')+'" stroke-width="'+(here.length?2:1)+'"/>'
        + '<foreignObject x="'+(cd.x+1)+'" y="'+(cd.y+1)+'" width="'+(cd.w-2)+'" height="'+(cd.h-2)+'">'
@@ -13092,7 +13234,7 @@ async function fmapSetBrief(role){
                        {method:'PUT', body: JSON.stringify(body)});
     /* ★Firebaseは断るときも例外を投げず401を返すので、ここを見ないと嘘をつく */
     if(!r.ok) throw new Error(r.status);
-  }catch(e){ alert('保存できませんでした。もう一度お試しください。'); return; }
+  }catch(e){ alert(fmT('saveNg')); return; }
   if(!FMAP_BRIEF) FMAP_BRIEF = {};
   /* 同じ品番の古い覚えが別の鍵で残っていると、そちらが先に当たって
      画面が新しくならない。入れ替える前に落としておく。 */
@@ -13111,22 +13253,21 @@ function fmapWhoOpen(name, lineId, entryId, kind, part){
   var rows = fmapDayRows(name);
   var off  = (typeof offTextAt === 'function') ? offTextAt(name, null, null) : '';
   var cz   = (FMAP_CLASH && FMAP_CLASH[name]) || [];
-  var h = '<div class="fmv-hd">' + fmapEsc(name) + ' の1日の予定'
-        + (off ? '　<span class="fwho-off">' + fmapEsc(off) + '</span>' : '') + '</div>'
+  var h = '<div class="fmv-hd">' + fmTf('whoHd', fmapEsc(name))
+        + (off ? '　<span class="fwho-off">' + fmapEsc(fmapOffLabel(off)) + '</span>' : '') + '</div>'
         + '<div class="fmv-bd">';
-  if(cz.length) h += '<div class="fmv-err">⚠ いまの時刻（' + fmapHM(t) + '）に '
-                  +  fmapEsc(cz.map(fmapLineLabel).join(' と ')) + ' で重なっています</div>';
-  h += '<div class="fmv-note">※ 画面に出ているとおりの時刻（実績でずらしたあと）です。'
-    +  '空いている時間が、ほかのラインへ移せる時間です。</div>'
+  if(cz.length) h += '<div class="fmv-err">'
+                  +  fmTf('whoClash', fmapHM(t), fmapEsc(cz.map(fmapLineLabel).join(fmT('andW')))) + '</div>';
+  h += '<div class="fmv-note">' + fmT('whoNote') + '</div>'
     +  '<div class="fmv-list">';
-  if(!rows.length) h += '<div class="fmv-li">（この日の予定はありません）</div>';
+  if(!rows.length) h += '<div class="fmv-li">'+fmT('whoNone')+'</div>';
   var prev = null;
   rows.forEach(function(r){
     if(prev !== null && r.s - prev >= 10)
-      h += '<div class="fmv-li gap">' + fmapHM(prev) + '〜' + fmapHM(r.s) + '　— 空き —</div>';
+      h += '<div class="fmv-li gap">' + fmapHM(prev) + '〜' + fmapHM(r.s) + '　' + fmT('gap') + '</div>';
     h += '<div class="fmv-li' + (t>=r.s && t<r.e ? ' now' : '') + '">'
       +  fmapHM(r.s) + '〜' + fmapHM(r.e) + '　<b>' + fmapEsc(fmapLineLabel(r.line)) + '</b>　'
-      +  fmapEsc(r.part||'') + '　' + r.kind + '</div>';
+      +  fmapEsc(r.part||'') + '　' + fmapEsc(fmapKindLabel(r.kind)) + '</div>';
     prev = (prev===null ? r.e : Math.max(prev, r.e));
   });
   h += '</div>';
@@ -13136,8 +13277,8 @@ function fmapWhoOpen(name, lineId, entryId, kind, part){
      品番検索のブリーフィング画面とまったく同じものになる。 */
   if(FMAP_WHO.part){
     var b  = fmapBriefFor(FMAP_WHO.part) || {};
-    var rl = [['shikai','📣 進行'], ['qc','✅ 品質 測定'], ['qc2','📝 品質 確認']];
-    h += '<div class="fmv-ttl">' + fmapEsc(FMAP_WHO.part) + ' の係</div>'
+    var rl = [['shikai',fmT('rLead')], ['qc',fmT('rQc')], ['qc2',fmT('rQc2')]];
+    h += '<div class="fmv-ttl">' + fmTf('roleTtl', fmapEsc(FMAP_WHO.part)) + '</div>'
       +  '<div class="fwho-rl">';
     rl.forEach(function(r){
       var cur = String(b[r[0]]||'').trim();
@@ -13145,12 +13286,11 @@ function fmapWhoOpen(name, lineId, entryId, kind, part){
       h += '<button class="fwho-rb' + (me ? ' on' : '') + '" onclick="fmapSetBrief(\'' + r[0] + '\')">'
         +  r[1] + (me ? '　✔' : (cur ? '　<i>' + fmapEsc(cur) + '</i>' : '')) + '</button>';
     });
-    h += '</div><div class="fmv-note">押すと ' + fmapEsc(name) + ' になります。'
-      +  'もう一度押すと外れます。ブリーフィング（品番検索）と同じ所に入ります。</div>';
+    h += '</div><div class="fmv-note">' + fmTf('roleNote', fmapEsc(name)) + '</div>';
   }
   h += '</div><div class="fmv-ft">'
-    + '<button class="fmv-b2" onclick="fmapWhoClose()">閉じる</button>'
-    + (entryId ? '<button class="fmv-b1" onclick="fmapWhoGrab()">✋ この人をつかんで移す</button>' : '')
+    + '<button class="fmv-b2" onclick="fmapWhoClose()">'+fmT('close')+'</button>'
+    + (entryId ? '<button class="fmv-b1" onclick="fmapWhoGrab()">'+fmT('grab')+'</button>' : '')
     + '</div>';
   var box = document.getElementById('fwho-box');
   if(!box){
@@ -13234,45 +13374,45 @@ function fmapMoveDraw(){
   var ps = rt_toMin(tg.prodStart), pe = rt_toMin(tg.prodEnd);
   var s  = rt_toMin(m.s), e = rt_toMin(m.e);
   var err = [], rows = fmapDayRows(m.name);
-  if(s==null || e==null)        err.push('時刻を入れてください。');
-  else if(e <= s)               err.push('終わりは始まりより後にしてください。');
-  else if(s < ps || e > pe)     err.push('この工程の生産時間（' + tg.prodStart + '〜' + tg.prodEnd + '）の中で指定してください。');
+  if(s==null || e==null)        err.push(fmT('eTime'));
+  else if(e <= s)               err.push(fmT('eOrder'));
+  else if(s < ps || e > pe)     err.push(fmTf('eRange', tg.prodStart, tg.prodEnd));
   /* 重なりの見張り：入れ先と、外す元は数えない */
   var cf = [];
   if(!err.length){
     rows.forEach(function(r){
       if(r.id === m.toId || r.id === m.fromId) return;
       if(r.e <= s || r.s >= e) return;
-      cf.push(fmapLineLabel(r.line) + '（' + (r.part||'品番なし') + '）' + _m2t(r.s) + '〜' + _m2t(r.e) + ' ' + r.kind);
+      cf.push(fmapLineLabel(r.line) + '（' + (r.part||fmT('mvNoPart')) + '）' + _m2t(r.s) + '〜' + _m2t(r.e) + ' ' + fmapKindLabel(r.kind));
     });
   }
   var ok = !err.length && !cf.length;
-  var h = '<div class="fmv-hd">' + fmapEsc(m.name) + ' を <b>' + fmapEsc(m.to) + '</b> へ入れる</div>'
+  var h = '<div class="fmv-hd">' + fmTf('mvHd', fmapEsc(m.name), fmapEsc(m.to)) + '</div>'
     + '<div class="fmv-bd">'
-    + '<div class="fmv-tg"><b>' + fmapEsc(tg.partNo||'品番なし') + '</b>　生産 ' + fmapEsc(tg.prodStart||'') + '〜' + fmapEsc(tg.prodEnd||'') + '</div>';
+    + '<div class="fmv-tg"><b>' + fmapEsc(tg.partNo||fmT('mvNoPart')) + '</b>　' + fmT('mvProd')
+    + fmapEsc(tg.prodStart||'') + '〜' + fmapEsc(tg.prodEnd||'') + '</div>';
   if(m.dT || m.dS)
-    h += '<div class="fmv-note">※ 時刻は<b>画面に出ているとおり</b>（実績でずらしたあと）で指定してください。'
-      +  '計画には、遅れのぶんを戻して書き込みます。</div>';
-  h += '<div class="fmv-row">何時から <input type="time" value="' + fmapEsc(m.s) + '" onchange="fmapMoveSet(\'s\', this.value)">'
-    + '　何時まで <input type="time" value="' + fmapEsc(m.e) + '" onchange="fmapMoveSet(\'e\', this.value)"></div>';
+    h += '<div class="fmv-note">' + fmT('mvNote') + '</div>';
+  h += '<div class="fmv-row">' + fmT('mvFrom') + '<input type="time" value="' + fmapEsc(m.s) + '" onchange="fmapMoveSet(\'s\', this.value)">'
+    + '　' + fmT('mvTo') + '<input type="time" value="' + fmapEsc(m.e) + '" onchange="fmapMoveSet(\'e\', this.value)"></div>';
   if(m.from && m.fromId)
-    h += '<div class="fmv-note">' + fmapEsc(m.from) + ' のこの時間からは外します'
-      +  (m.fromKind !== '生産' ? '（' + fmapEsc(m.fromKind) + 'は工程ごと外れます）' : '') + '。</div>';
+    h += '<div class="fmv-note">' + fmTf('mvOut', fmapEsc(m.from),
+           (m.fromKind !== '生産' ? fmTf('mvOutKind', fmapEsc(fmapKindLabel(m.fromKind))) : '')) + '</div>';
   err.forEach(function(x){ h += '<div class="fmv-err">⚠ ' + fmapEsc(x) + '</div>'; });
-  cf.forEach(function(x){ h += '<div class="fmv-err">⚠ 重なります：' + fmapEsc(x) + '</div>'; });
-  h += '<div class="fmv-ttl">' + fmapEsc(m.name) + ' のこの日の予定（計画）</div><div class="fmv-list">';
-  if(!rows.length) h += '<div class="fmv-li">（予定なし）</div>';
+  cf.forEach(function(x){ h += '<div class="fmv-err">' + fmTf('eClash', fmapEsc(x)) + '</div>'; });
+  h += '<div class="fmv-ttl">' + fmTf('mvList', fmapEsc(m.name)) + '</div><div class="fmv-list">';
+  if(!rows.length) h += '<div class="fmv-li">'+fmT('mvNone')+'</div>';
   rows.forEach(function(r){
     /* ★赤くするのは「ほかの予定とぶつかるとき」だけ。つかんだ元と入れ先は青
        （＝移すのだから当たり前で、赤くすると入れられないように見えてしまう） */
     var own = (r.id===m.toId || r.id===m.fromId);
     var hit = !err.length && s!=null && e!=null && r.e>s && r.s<e;
     h += '<div class="fmv-li' + (own ? ' own' : '') + (hit ? (own ? ' mine' : ' hit') : '') + '">'
-      +  _m2t(r.s) + '〜' + _m2t(r.e) + '　' + fmapEsc(fmapLineLabel(r.line)) + '　' + fmapEsc(r.part||'') + '　' + r.kind + '</div>';
+      +  _m2t(r.s) + '〜' + _m2t(r.e) + '　' + fmapEsc(fmapLineLabel(r.line)) + '　' + fmapEsc(r.part||'') + '　' + fmapEsc(fmapKindLabel(r.kind)) + '</div>';
   });
   h += '</div></div><div class="fmv-ft">'
-    + '<button class="fmv-b2" onclick="fmapMoveClose()">取り消し</button>'
-    + '<button class="fmv-b1" ' + (ok ? '' : 'disabled') + ' onclick="fmapMoveApply()">入れる</button>'
+    + '<button class="fmv-b2" onclick="fmapMoveClose()">'+fmT('mvCancel')+'</button>'
+    + '<button class="fmv-b1" ' + (ok ? '' : 'disabled') + ' onclick="fmapMoveApply()">'+fmT('mvOk')+'</button>'
     + '</div>';
   var box = document.getElementById('fmv-box');
   if(!box){
@@ -13481,44 +13621,45 @@ function renderFactoryMap(allEntries){
   FMAP_CLASH = ca;
 
   var h = '<div class="fm-wrap"><div class="fm-bar">'
-    + '<button onclick="fmapShift(-30)" title="30分もどす">◀◀</button>'
-    + '<button onclick="fmapShift(-10)" title="10分もどす">◀</button>'
+    + '<button onclick="fmapShift(-30)" title="'+fmT('b30b')+'">◀◀</button>'
+    + '<button onclick="fmapShift(-10)" title="'+fmT('b10b')+'">◀</button>'
     + '<span class="fm-clock">'+fmapHM(t)+'</span>'
-    + '<button onclick="fmapShift(10)" title="10分すすめる">▶</button>'
-    + '<button onclick="fmapShift(30)" title="30分すすめる">▶▶</button>'
-    + '<button onclick="fmapNow()" class="'+(live?'on':'')+'">いま</button>'
-    + '<button onclick="fmapJump()" title="どこかのラインで人か品番が入れ替わる次の時刻へ">次の変わり目 ⏭</button>'
-    + '<button onclick="fmapToggleArrow()" class="'+(FMAP_ARROW?'on':'')+'" title="次に別のラインへ移る人を矢印で結ぶ">↷ 人の動き</button>'
-    + (live ? '<span class="fm-tag now">いまの配置（30秒ごとに自動更新）</span>'
-            : '<span class="fm-tag oth">'+fmapHM(t)+' の配置</span>')
+    + '<button onclick="fmapShift(10)" title="'+fmT('b10f')+'">▶</button>'
+    + '<button onclick="fmapShift(30)" title="'+fmT('b30f')+'">▶▶</button>'
+    + '<button onclick="fmapNow()" class="'+(live?'on':'')+'">'+fmT('now')+'</button>'
+    + '<button onclick="fmapJump()" title="'+fmT('jumpT')+'">'+fmT('jump')+'</button>'
+    + '<button onclick="fmapToggleArrow()" class="'+(FMAP_ARROW?'on':'')+'" title="'+fmT('arrowT')+'">'+fmT('arrow')+'</button>'
+    /* ★日英の切り替え（2026-12-10 社長指示）。言語はブリーフィングと同じものを使う */
+    + '<button onclick="fmapToggleLang()" class="fm-lang'+(fmEn()?' on':'')+'" title="'+fmT('langT')+'">🌐 '+fmT('lang')+'</button>'
+    + (live ? '<span class="fm-tag now">'+fmT('tagNow')+'</span>'
+            : '<span class="fm-tag oth">'+fmTf('tagOth', fmapHM(t))+'</span>')
     + '<input type="range" class="fm-sl" min="'+RT_START+'" max="'+RT_END+'" step="5" value="'+t+'" '
     + 'oninput="fmapSlide(this.value)">'
     + '</div>';
 
   /* 実績の状態（いつも実績で出す。取れないときだけ計画に戻る） */
-  if(!fmapIsToday())  h += '<div class="fm-note">この日は<b>段取り計画の時刻</b>で出しています（実績は今日ぶんしかありません）。</div>';
-  else if(!nact)      h += '<div class="fm-note"><b>まだ実績が入っていません</b>。いまは段取り計画の時刻（計画どおりに進んでいる前提）で出しています。</div>';
-  else if(!nmov)      h += '<div class="fm-note ok">📈 <b>実績どおり</b>。計画からのずれはありません。</div>';
-  else                h += '<div class="fm-note ok">📈 <b>実績の時刻</b>で出しています（'+nmov+'件の品番を実績どおりにずらしました）。</div>';
+  if(!fmapIsToday())  h += '<div class="fm-note">'+fmT('nOther')+'</div>';
+  else if(!nact)      h += '<div class="fm-note">'+fmT('nNoAct')+'</div>';
+  else if(!nmov)      h += '<div class="fm-note ok">'+fmT('nSame')+'</div>';
+  else                h += '<div class="fm-note ok">'+fmTf('nMoved', nmov)+'</div>';
   /* つかんでいる人 */
   if(FMAP_DRAG){
-    h += '<div class="fm-hold"><b>✋ '+fmapEsc(FMAP_DRAG.name)+'</b> をつかんでいます。'
-      +  '<b>入れたいラインの枠</b>を押すと、何時から何時までを決める窓が出ます。'
-      +  '<button class="fm-wb" onclick="fmapDragCancel()">やめる</button></div>';
+    h += '<div class="fm-hold">'+fmTf('hold', fmapEsc(FMAP_DRAG.name))
+      +  '<button class="fm-wb" onclick="fmapDragCancel()">'+fmT('cancel')+'</button></div>';
   }
   /* 人の重なり。★もう過ぎたものは出さない（2026-12-10 社長
      「過去の人の重なりは、もう過ぎたことなので不要です」）。
      いま起きているもの＋これから起きるものだけを、早い順に出す。 */
   cl = cl.filter(function(c){ return c.e > t; });
   if(cl.length){
-    h += '<div class="fm-warn"><b>⚠ 人の重なり '+cl.length+'件</b>'
-      +  '<span class="fm-wsub">いまの進みぐあいのままだと、同じ時間に2か所へ出ます。押すとその時刻へ飛びます。</span>';
+    h += '<div class="fm-warn"><b>'+fmTf('clashN', cl.length)+'</b>'
+      +  '<span class="fm-wsub">'+fmT('clashSub')+'</span>';
     cl.slice(0,8).forEach(function(c){
       h += '<button class="fm-wb' + (c.s<=t ? ' now' : '') + '" onclick="fmapGo('+c.s+')">'
-        +  (c.s<=t ? 'いま　' : 'このあと　') + fmapEsc(c.name)+'　'
-        +  fmapHM(c.s)+'〜'+fmapHM(c.e)+'　'+fmapEsc(fmapLineLabel(c.l1))+' と '+fmapEsc(fmapLineLabel(c.l2))+'</button>';
+        +  (c.s<=t ? fmT('clNow') : fmT('clSoon')) + fmapEsc(c.name)+'　'
+        +  fmapHM(c.s)+'〜'+fmapHM(c.e)+'　'+fmapEsc(fmapLineLabel(c.l1))+fmT('andW')+fmapEsc(fmapLineLabel(c.l2))+'</button>';
     });
-    if(cl.length>8) h += '<span class="fm-wsub">ほか'+(cl.length-8)+'件</span>';
+    if(cl.length>8) h += '<span class="fm-wsub">'+fmTf('more', cl.length-8)+'</span>';
     h += '</div>';
   }
 
@@ -13527,19 +13668,49 @@ function renderFactoryMap(allEntries){
     + '<path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/></marker></defs>';
   FMAP_ZN.forEach(function(z){
     h += '<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'" rx="8" fill="'+z.c+'" stroke="'+z.s+'" stroke-width="2"/>'
-      +  '<text x="'+(z.x+8)+'" y="'+(z.y+16)+'" font-size="11" font-weight="800" fill="'+z.t+'">'+fmapEsc(z.n)
-      +  '<tspan font-size="9.5" font-weight="600" opacity=".75">　'+fmapEsc(z.sub)+'</tspan></text>';
+      +  '<text x="'+(z.x+8)+'" y="'+(z.y+16)+'" font-size="11" font-weight="800" fill="'+z.t+'">'+fmapEsc(fmT(z.n))
+      +  '<tspan font-size="9.5" font-weight="600" opacity=".75">　'+fmapEsc(z.sub.indexOf('s')===0 ? fmT(z.sub) : z.sub)+'</tspan></text>';
   });
   FMAP_CH.forEach(function(m){ h += fmapChip(m, sts); });
-  h += '<text x="548" y="88" font-size="8" fill="#9a3412">※どの機械を使うかは品番ごとに変わるので、C1〜C11には色を付けていません</text>'
-    + '<text x="416" y="104" font-size="8.5" fill="#64748b">B5はBライン</text>'
-    + '<text x="416" y="116" font-size="8.5" fill="#64748b">（下の枠）</text>';
+  h += '<text x="548" y="88" font-size="8" fill="#9a3412">'+fmapEsc(fmT('svgC'))+'</text>'
+    + '<text x="416" y="104" font-size="8.5" fill="#64748b">'+fmapEsc(fmT('svgB5a'))+'</text>'
+    + '<text x="416" y="116" font-size="8.5" fill="#64748b">'+fmapEsc(fmT('svgB5b'))+'</text>';
   var ar = FMAP_ARROW ? fmapArrows(sts, tl, t) : {line:'', tag:''};
   h += ar.line;
   FMAP_CD.forEach(function(c){ h += fmapCard(c, sts, tl, t); });
   h += ar.tag + '</svg></div>';
 
-  h += '<div class="fm-leg">'
+  h += '<div class="fm-leg">' + fmapLegend() + '</div></div>';
+  return h;
+}
+/* 画面の下の読み方（日英）。長いので関数に分けた */
+function fmapLegend(){
+  if(fmEn()) return ''
+    + '<span><b>Machine box</b> filled = running / pale yellow = setup / white = idle</span>'
+    + '<span><b>Names</b> blue = production / yellow = setup (die set, 1st pc, quality)</span>'
+    + '<span>📣 Facilitator　✅ Quality \u2013 measure　📝 Quality \u2013 record (set in the Briefing)</span>'
+    + '<span><b>Tap a name</b> to see that person\u2019s <b>whole day</b>, including the free gaps. '
+    + 'You can also set the <b>📣 / ✅ / 📝</b> roles there (same place as the Briefing), '
+    + 'and press [\u270b Hold this person to move them]</span>'
+    + '<span><b>Assembly lines</b> are named after the person, so a clash is written '
+    + 'as <b>\u201cAssembly \u00b7 Nagaoka\u201d</b></span>'
+    + '<span><b>↷ Arrow</b> who moves to another line next. <b>● = where they are now / head = where they go</b>. '
+    + 'The tag reads \u201c<b>Hung→B1 17:10</b>\u201d = who, where, and the time they start there (or how many people)</span>'
+    + '<span><b style="color:#b91c1c;">Red strike-through</b> someone who is off today (set in [🏖 Off today])</span>'
+    + '<span><b style="color:#b45309;">Yellow + \u201c2 places\u201d</b> the same person is needed in two places at once. '
+    + 'This happens when a line runs late</span>'
+    + '<span><b>\u270b Moving a person</b> <b>drag the name onto another line box</b> (or tap the name, then the box). '
+    + 'Set the from / to times. <b>If it clashes with their other work you cannot do it</b> (the clash is shown). '
+    + '<b>They are taken off the original line for that time.</b> Only a <b>production worker</b> can be moved '
+    + '\u2013 die set / 1st piece / quality are changed from the roster bar</span>'
+    + '<span><b style="color:#b45309;">⚠ N people (M at other times)</b> a stretch with fewer people, '
+    + 'left by moving someone. It shows <b>how long you cannot move anyone else</b></span>'
+    + '<span><b>📈 Times are always the actuals (forecast)</b>, built from the progress board. '
+    + 'Planned times are used only for other days and before any actuals are entered</span>'
+    + '<span><b style="color:#b91c1c;">⚠ Needed in two places</b> <b>Now</b> = already happening / '
+    + '<b>Later</b> = expected at the current pace. <b>Past ones are not shown</b></span>'
+    + '<span style="color:#94a3b8;">Tap a part number to open the part search</span>';
+  return ''
     + '<span><b>機械の箱</b> 塗りつぶし＝生産中／薄い黄＝段取り中／白＝待機</span>'
     + '<span><b>名前</b> 青＝生産／黄＝段取り（取付・初品・品質）</span>'
     + '<span>📣 進行　✅ 品質 測定　📝 品質 確認（ブリーフィングで入れた人）</span>'
@@ -13561,9 +13732,7 @@ function renderFactoryMap(allEntries){
     + '今日以外の日と、まだ実績が無いときだけ段取り計画の時刻</span>'
     + '<span><b style="color:#b91c1c;">⚠ 人の重なり</b> <b>いま</b>＝もう起きている／'
     + '<b>このあと</b>＝いまの進みぐあいのままだと起きる見込み。<b>もう過ぎたものは出しません</b></span>'
-    + '<span style="color:#94a3b8;">品番を押すと品番検索へ飛びます</span>'
-    + '</div></div>';
-  return h;
+    + '<span style="color:#94a3b8;">品番を押すと品番検索へ飛びます</span>';
 }
 function fmapToggleArrow(){ FMAP_ARROW = !FMAP_ARROW; renderKanban(); }
 
@@ -17944,7 +18113,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.10-20';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.10-21';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
