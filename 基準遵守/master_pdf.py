@@ -90,7 +90,6 @@ VERIFY = {
     "kintone": ("キントーン", "Kintone", BLUE),
     "board": ("進捗ボード", "Progress Board", RED),
     "plan": ("生産準備計画書", "Prod-Prep Plan", BLUE),
-    "ipro": ("i-PRO", "i-PRO", BLUE),
 }
 
 # 波及範囲
@@ -252,7 +251,7 @@ PRESS = [
       "(incl. defect disposition), 1 occurrence<br/>"
       "<font size=7.2>* Entered in i-PRO. With defects, also enter the disposition "
       "(good / defective / rework + quantities)</font>",
-      10, "A", "solo", "ipro", "prod", new=True),
+      10, "A", "solo", "witness", "prod", new=True),
 ]
 
 # ---------------------------------------------------------------- ③技術
