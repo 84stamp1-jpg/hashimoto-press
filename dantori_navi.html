@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.10-19 : ★<b>レイアウトの「生産中」を、進捗ボードに合わせた</b>（2026-12-10 社長「Cラインのものは生産中になっているが、進捗管理では生産開始されていない」）。<b>真因</b>＝<code>fmapState</code> が<b>時計だけ</b>で決めていた。実績でずらしたあとの生産開始は、報告が入っていなければ<b>見込みの時刻</b>なのに、その時刻を過ぎると生産中にしていた。★<b>進捗ボードの状態（段取り中・生産中・待機中・停止）を先に取る</b>。品番が合うラインはボードの言うとおりにし、カードに理由を出す（例「⚠ 進捗ボードは『段取り中』です」）。★品番が合わないときの用心として、<b>生産開始が未報告なら生産中にしない</b>（「⚠ 生産開始の報告がまだです（見込み 21:07）」）。★<b>停止</b>の状態を足した（赤）。 -->
 <!-- H-Hub v2026.12.10-18 : ★<b>組立のラインに、仲田さん・見原さんを自動で入れないようにした</b>（2026-12-10 社長「永丘の組立の計画から仲田の名前を消してください」）。<b>真因</b>＝<code>_preassignSetupLeaders</code> が、段取り時間のある工程すべてにふたりを先に入れていた。<b>組立の工程にも段取り時間が入っている</b>ため組立にも入り、手で消しても<b>つぎの取り込みで戻って</b>いた（実測：消した30秒後に書き戻された）。組立のライン（<code>isAssyLine</code>）は対象から外す。あわせて、今日の永丘 GLB8-20030-000 の金型取付から仲田さんの名前を消した。 -->
 <!-- H-Hub v2026.12.10-17 : ★<b>レイアウトの名前から、進行・品質の係を決められるようにした</b>（2026-12-10 社長「レイアウトの画面から進行や品質確認の人を入れれるようにしたい。作業者のとこから」）。名前を押すと出る「1日の予定」の窓に、<b>その品番の係</b>を足した＝〔<b>📣 進行</b>〕〔<b>✅ 品質 測定</b>〕〔<b>📝 品質 確認</b>〕。押すとその人になり、<b>もう一度押すと外れる</b>。ほかの人が入っていればその名前が小さく出る。★<b>書き込み先はブリーフィングとまったく同じ</b>（<code>dantori/日付Briefing/品番</code>）なので、品番検索のブリーフィング画面と行き来しても食い違わない。memo も消さずに残す。★係は<b>品番ごと</b>なので、品番が変われば入れ直す（印が出ないのはそのため）。 -->
 <!-- H-Hub v2026.12.10-16 : 2026-12-10 社長から4件。★①<b>〔実績で動かす〕の入切ボタンをやめ、いつも実績の時刻で出すようにした</b>（「常に実績で表示してほしいです」）。実績が取れないとき（<b>今日以外の日</b>・<b>まだ実績が入っていない</b>）だけ自動で段取り計画の時刻に戻り、そのことを帯に出す。★②<b>人の重なりは「これから起きるもの」だけにした</b>（「過去の人の重なりは、もう過ぎたことなので不要です」）。終わりが<b>いま見ている時刻より後</b>のものだけを出す。頭に<b>「いま」</b>（もう起きている・赤）か<b>「このあと」</b>（いまの進みぐあいのままだと起きる見込み）を付ける。★<b>これが「計画の配置で重なりそうなら予測で教えてほしい」のお答え</b>＝実績で遅れたぶんを計画の配置に当てて、<b>先に起きる重なりを前もって出している</b>。★③<b>組立のラインの段取りの役を、人の予定に数えないようにした</b>（「仲田 涼真は組立の段取りすることはありません」）。組立に金型の段取りは無いのに、組立の計画に段取りの役が入っていると<b>ありもしない重なり</b>が出ていた。プレス以外のラインでは、金型取付・初品出し・品質確認を数えない。★④<b>📣進行などの印は品番ごと</b>（お問い合わせ）。ブリーフィングは<code>dantori/日付Briefing/品番</code>に入るので、<b>品番が変われば印は出ない</b>。B2は BK02A640-<b>G01</b> から <b>G03</b> に変わっており、G03のブリーフィングがまだ入っていない。G03で入れれば出る。 -->
@@ -563,6 +564,9 @@ html, body {
 .fmv-li.gap{background:#f0fdf4;color:#15803d;}
 .fmv-li.now{background:#fffbeb;font-weight:700;}
 .fwho-off{font-size:11px;background:#fff;color:#b91c1c;border-radius:8px;padding:1px 8px;}
+.fk-w{font-size:11px;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;
+  border-radius:6px;padding:3px 6px;margin:3px 0 0;line-height:1.35;}
+.fk.stop{--c:#ef4444;}
 .fwho-rl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
 .fwho-rb{font-size:12px;font-weight:700;color:#475569;background:#fff;border:1.5px solid #cbd5e1;
   border-radius:7px;padding:6px 10px;cursor:pointer;}
@@ -12643,6 +12647,28 @@ function fmapActMap(){
   return m;
 }
 
+/* ★進捗ボードが「いま」どう言っているか（段取り中・生産中・待機中・停止）。
+   レイアウトは時計で決めていたので、報告が入っていないと実際と食い違った。 */
+function fmapBoardNow(){
+  var m = {};
+  if(!fmapIsToday()) return m;
+  var L = (window._pmLinesRealtime && Object.keys(window._pmLinesRealtime).length)
+        ? window._pmLinesRealtime : (typeof linesData === 'object' ? linesData : null);
+  if(!L) return m;
+  var keys = (typeof _dedupeLineKeys === 'function') ? _dedupeLineKeys(L) : Object.keys(L);
+  keys.forEach(function(id){
+    var l = L[id]; if(!l) return;
+    var lab = (typeof resolveLineId === 'function') ? resolveLineId(id) : id;
+    m[lab] = { status: String(l.status||''), part: fmapPn(l.part),
+               workStart: l.workStart || '' };
+  });
+  return m;
+}
+function fmapBdLabel(st){
+  return st==='setup' ? '段取り中' : st==='stop' ? '停止'
+       : st==='waiting' ? '待機中' : st ? '生産中' : '';
+}
+
 /* 段取り計画の時刻を、見込みの時刻へ置き換える */
 function fmapApplyAct(entries, am){
   if(!am) return entries || [];
@@ -12676,7 +12702,11 @@ function fmapApplyAct(entries, am){
           endTime : c.endTime ? sh(c.endTime) : c.endTime
         });
       }),
-      _dly : dly, _act : true, _planS : d.prodStart, _planE : d.prodEnd
+      _dly : dly, _act : true, _planS : d.prodStart, _planE : d.prodEnd,
+      /* ★f.as は進捗ボードに入った「ほんとうの生産開始」。無ければ f.st＝見込み。
+         見込みのまま時刻だけ過ぎると、画面は生産中なのに現場はまだ段取り、
+         ということが起きる（2026-12-10 社長指摘）。どちらかを持たせておく。 */
+      _asReal : (f.as != null), _bdDone : !!f.done
     });
   });
 }
@@ -12802,6 +12832,9 @@ function fmapNextChange(tl, t){
 }
 
 /* ===== ラインの状態（いまの工程・次の工程・いる人）===== */
+function fmapStLabel(st){
+  return st==='run' ? '生産中' : st==='setup' ? '段取中' : st==='stop' ? '停止' : '待機';
+}
 function fmapState(lineId, allEntries, tl, t){
   var cur = null, nexts = [];
   (allEntries||[]).forEach(function(d){
@@ -12823,7 +12856,28 @@ function fmapState(lineId, allEntries, tl, t){
   here.sort(function(a,b){ return (a.b.kind==='生産'?0:1)-(b.b.kind==='生産'?0:1); });
   here = here.filter(function(x){ if(seen[x.name]) return false; seen[x.name]=1; return true; });
   var state = cur ? ((cur.ps!=null && t>=cur.ps) ? 'run' : 'setup') : 'idle';
-  return {state:state, cur:cur, nexts:nexts, here:here};
+  /* ★ここまでは時計だけで決めていた。実績で動かしているときは、
+     進捗ボードの言うことを先に取る（2026-12-10 社長
+     「Cラインのものは生産中になっているが、進捗管理では生産開始されていない」）。 */
+  var why = '';
+  if(cur && FMAP_NOW && fmapIsToday()){
+    var bd = FMAP_NOW[lineId];
+    var same = bd && bd.part && bd.part === fmapPn(cur.d.partNo);
+    if(same){
+      if(bd.status === 'setup')        { state = 'setup'; }
+      else if(bd.status === 'waiting') { state = 'idle';  }
+      else if(bd.status === 'stop')    { state = 'stop';  }
+      else                             { state = 'run';   }
+      if(state !== 'run') why = '進捗ボードは「' + fmapBdLabel(bd.status) + '」です';
+    }
+  }
+  /* 進捗ボードのラインが見つからない（品番が違う）ときの用心。
+     生産開始が報告されていないのに時刻だけ過ぎていたら、生産中にしない。 */
+  if(state === 'run' && cur && cur.d._act && !cur.d._asReal){
+    state = 'setup';
+    if(!why) why = '生産開始の報告がまだです（見込み ' + fmapHM(cur.ps) + '）';
+  }
+  return {state:state, cur:cur, nexts:nexts, here:here, why:why};
 }
 
 /* ===== 機械の箱（機械の名前を中に大きく・トン数はその下に小さく「150t」）===== */
@@ -12832,15 +12886,15 @@ function fmapState(lineId, allEntries, tl, t){
 function fmapChip(m, sts){
   var st   = m.line ? (sts[m.line]||{}).state : 'idle';
   var col  = m.line ? fmapCol(m.line) : '#94a3b8';
-  var fill = (st==='run') ? col : (st==='setup' ? '#fde68a' : '#ffffff');
-  var txt  = (st==='run') ? '#ffffff' : (st==='setup' ? '#92400e' : '#334155');
-  var strk = (st==='run') ? col : (st==='setup' ? '#f59e0b' : '#64748b');
+  var fill = (st==='run') ? col : (st==='setup' ? '#fde68a' : (st==='stop' ? '#fecaca' : '#ffffff'));
+  var txt  = (st==='run') ? '#ffffff' : (st==='setup' ? '#92400e' : (st==='stop' ? '#991b1b' : '#334155'));
+  var strk = (st==='run') ? col : (st==='setup' ? '#f59e0b' : (st==='stop' ? '#ef4444' : '#64748b'));
   var bx = m.x + (m.lev ? 16 : 0), bw = m.w - (m.lev ? 16 : 0);
   var tip = (m.id ? m.id + '　' : '') + m.t + 't' + (m.lev ? '　レベラー付き' : '')
-          + (m.line ? '　' + m.line + '（' + (st==='run'?'生産中':st==='setup'?'段取中':'待機') + '）' : '');
+          + (m.line ? '　' + m.line + '（' + fmapStLabel(st) + '）' : '');
   /* ★2026-12-10 社長指示：機械の名前（A2・B2…）を箱の中へ、いままでの数字くらいの大きさで。
      トン数は小さくして下に。何の数字か分かるように、うしろに t を付ける（設備能力）。 */
-  var sub = (st==='run') ? 'rgba(255,255,255,.85)' : (st==='setup' ? '#b45309' : '#64748b');
+  var sub = (st==='run') ? 'rgba(255,255,255,.85)' : (st==='setup' ? '#b45309' : (st==='stop' ? '#b91c1c' : '#64748b'));
   var h = '<g><title>' + fmapEsc(tip) + '</title>';
   if(m.lev) h += '<rect x="'+m.x+'" y="'+m.y+'" width="16" height="'+m.h+'" rx="2" fill="#f1f5f9" stroke="#94a3b8"/>'
               +  '<text transform="translate('+(m.x+8)+','+(m.y+m.h/2)+') rotate(-90)" text-anchor="middle" '
@@ -12865,11 +12919,12 @@ function fmapCard(cd, sts, tl, t){
   if(cd.line === '__kumitate') return fmapKumi(cd, tl, t);
   var col = fmapCol(cd.line);
   var on  = (g.state!=='idle');
-  var bg  = (g.state==='run') ? '#fefce8' : (g.state==='setup' ? '#fff7ed' : '#f8fafc');
+  var bg  = (g.state==='run') ? '#fefce8' : (g.state==='setup' ? '#fff7ed'
+          : (g.state==='stop' ? '#fef2f2' : '#f8fafc'));
   var inner = '<div class="fk '+g.state+(cd.w<140?' sm':'')+'" style="--c:'+col+';">'
     + '<div class="fk-h"><b>'+fmapEsc(cd.line)+'</b>'
     + (cd.mc ? '<i>'+fmapEsc(cd.mc)+'</i>' : '')
-    + '<u>'+(g.state==='run'?'生産中':g.state==='setup'?'段取中':'待機')+'</u></div>';
+    + '<u>'+fmapStLabel(g.state)+'</u></div>';
   if(g.cur){
     var pn = g.cur.d.partNo || '';
     inner += '<div class="fk-p" data-search-part="'+fmapEsc(pn)+'">'+fmapEsc(pn||'—')+'</div>'
@@ -12880,6 +12935,8 @@ function fmapCard(cd, sts, tl, t){
                 + (g.cur.d._dly>0 ? '遅れ'+g.cur.d._dly+'分' : '先行'+(-g.cur.d._dly)+'分')
                 + '（計画 '+fmapEsc(g.cur.d._planS||'')+'〜'+fmapEsc(g.cur.d._planE||'')+'）</i>' : '')
           +  '</div>';
+    /* ★なぜ生産中にしなかったのか、ひとことで出す */
+    if(g.why) inner += '<div class="fk-w">⚠ '+fmapEsc(g.why)+'</div>';
   }
   if(g.here.length){
     /* ★その日休みの人が担当に入っていたら赤く出す（2026-12-10 社長
@@ -12987,6 +13044,7 @@ function fmapKumi(cd, tl, t){
    ★入れるのは「作業者」だけ。金型取付・初品出し・品質確認は段取りの枠に
      ひもづくので、これまでどおり配置表のバーを押して直す。
    ★時刻は計画の時刻で指定する（実績で動かしていても、直すのは計画）。 */
+var FMAP_NOW  = null;   /* 進捗ボードのいまの状態（ラインごと） */
 var FMAP_DRAG = null;   // {name, line, id, kind}
 var FMAP_MV   = null;   // 入れる窓の中身
 
@@ -13411,7 +13469,8 @@ function renderFactoryMap(allEntries){
   var ents = fmapApplyAct(allEntries, am);
   var nmov = 0;
   (ents||[]).forEach(function(d){ if(d._act && d._dly) nmov++; });
-  FMAP_ENTS = ents;                       // 入れ替えの窓は、画面に出ている時刻で扱う
+  FMAP_ENTS = ents;
+  FMAP_NOW  = fmapBoardNow();                       // 入れ替えの窓は、画面に出ている時刻で扱う
   var tl = fmapTimelines(ents);
   var cl = fmapClash(tl);
   var ca = fmapClashAt(cl, t);
@@ -17884,7 +17943,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.10-18';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.10-19';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
