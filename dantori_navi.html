@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.10-20 : ★<b>生産が始まっていない品番で終品確認が鳴っていたのを止めた</b>（2026-12-10 社長指摘「t6aは生産開始されていないのになぜ終品確認がはじまるのですか？」）。<b>真因</b>＝12-08に計画→<b>見込み</b>へ切り替えたが、見込みは<b>「この時刻に始まった前提」で先へ進む</b>。A2の18220-T6Aは<b>段取り中のまま一度も生産を始めていない</b>のに、見込みの終了22:07から30分前＝<b>21:37に鳴っていた</b>。★<code>_shuActual()</code> を足し、<b>その品番に生産開始（実績）が入っているか</b>を見る。入っていなければ<b>見送る</b>（<code>_shuTried</code> に入れないので、<b>始まれば次の30秒で鳴る</b>）。生産が始まっていない品番には終品＝最後の1個が無いので、鳴らす相手がいない。★決めごとは変えていない＝30分前・作業時間で逆算・同じ品番は最後の1回だけ・1品番1回・休みの日は鳴らさない・紙の ※ は計画のまま。 -->
 <!-- H-Hub v2026.12.10-19 : ★<b>レイアウトの「生産中」を、進捗ボードに合わせた</b>（2026-12-10 社長「Cラインのものは生産中になっているが、進捗管理では生産開始されていない」）。<b>真因</b>＝<code>fmapState</code> が<b>時計だけ</b>で決めていた。実績でずらしたあとの生産開始は、報告が入っていなければ<b>見込みの時刻</b>なのに、その時刻を過ぎると生産中にしていた。★<b>進捗ボードの状態（段取り中・生産中・待機中・停止）を先に取る</b>。品番が合うラインはボードの言うとおりにし、カードに理由を出す（例「⚠ 進捗ボードは『段取り中』です」）。★品番が合わないときの用心として、<b>生産開始が未報告なら生産中にしない</b>（「⚠ 生産開始の報告がまだです（見込み 21:07）」）。★<b>停止</b>の状態を足した（赤）。 -->
 <!-- H-Hub v2026.12.10-18 : ★<b>組立のラインに、仲田さん・見原さんを自動で入れないようにした</b>（2026-12-10 社長「永丘の組立の計画から仲田の名前を消してください」）。<b>真因</b>＝<code>_preassignSetupLeaders</code> が、段取り時間のある工程すべてにふたりを先に入れていた。<b>組立の工程にも段取り時間が入っている</b>ため組立にも入り、手で消しても<b>つぎの取り込みで戻って</b>いた（実測：消した30秒後に書き戻された）。組立のライン（<code>isAssyLine</code>）は対象から外す。あわせて、今日の永丘 GLB8-20030-000 の金型取付から仲田さんの名前を消した。 -->
 <!-- H-Hub v2026.12.10-17 : ★<b>レイアウトの名前から、進行・品質の係を決められるようにした</b>（2026-12-10 社長「レイアウトの画面から進行や品質確認の人を入れれるようにしたい。作業者のとこから」）。名前を押すと出る「1日の予定」の窓に、<b>その品番の係</b>を足した＝〔<b>📣 進行</b>〕〔<b>✅ 品質 測定</b>〕〔<b>📝 品質 確認</b>〕。押すとその人になり、<b>もう一度押すと外れる</b>。ほかの人が入っていればその名前が小さく出る。★<b>書き込み先はブリーフィングとまったく同じ</b>（<code>dantori/日付Briefing/品番</code>）なので、品番検索のブリーフィング画面と行き来しても食い違わない。memo も消さずに残す。★係は<b>品番ごと</b>なので、品番が変われば入れ直す（印が出ないのはそのため）。 -->
@@ -17943,7 +17944,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.10-19';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.10-20';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
@@ -27802,6 +27803,34 @@ function _shuForecast(){
   return map;
 }
 
+/* ★その品番の生産が、ほんとうに始まっているか（2026-12-10 社長指摘
+   「t6aは生産開始されていないのになぜ終品確認がはじまるのですか？」）。
+   12-08に計画→見込みへ切り替えたが、見込みは「この時刻に始まった前提」で
+   先へ進む。A2は段取り中のまま一度も生産を始めていないのに、見込みの
+   終了22:07から30分前＝21:37で鳴っていた。
+   生産が始まっていない品番には終品（最後の1個）がないので、鳴らさない。 */
+function _shuActual(){
+  const src = (window._pmLinesRealtime && Object.keys(window._pmLinesRealtime).length)
+            ? window._pmLinesRealtime
+            : (typeof linesData !== 'undefined' ? linesData : null);
+  if(!src) return {};
+  const keys = (typeof _dedupeLineKeys === 'function') ? _dedupeLineKeys(src) : Object.keys(src);
+  const pk = (typeof _ssPartKey === 'function') ? _ssPartKey : function(v){ return String(v||''); };
+  const map = {};
+  keys.forEach(function(raw){
+    const l = src[raw]; if(!l) return;
+    const id = (typeof resolveLineId === 'function') ? resolveLineId(raw) : raw;
+    const jr = Array.isArray(l.jobs) ? l.jobs
+             : (l.jobs && typeof l.jobs === 'object' ? Object.values(l.jobs) : []);
+    const o = { status: String(l.status || ''), started: {} };
+    jr.forEach(function(j){ if(j && j.actualStart) o.started[pk(j.part)] = true; });
+    /* いま流している品番は、ラインの作業開始でも始まったと見る */
+    if(l.workStart && l.part) o.started[pk(l.part)] = true;
+    map[id] = o;
+  });
+  return map;
+}
+
 async function shuhinWatch(){
   try{
     if(typeof _ssBoardEntries !== 'function' || typeof _ssShuhinAll !== 'function'
@@ -27820,6 +27849,7 @@ async function shuhinWatch(){
     const day  = _cDay();
     const list = _ssShuhinAll(jobs);
     const fc   = _shuForecast() || {};
+    const ac   = _shuActual();
     for(let i = 0; i < list.length; i++){
       const x = list[i];
       /* ★計画ではなく「見込み」で鳴らす（2026-12-08 社長報告
@@ -27827,6 +27857,10 @@ async function shuhinWatch(){
          その品番の<b>最後の生産</b>の見込み終了を探し、そこから30分前（作業時間で逆算）にする。
          見込みが取れないとき・もう終わっている品番は、これまでどおり計画の時刻で見る。 */
       let fireAt = x.at, fin = null, st = null;
+      /* ★生産が始まっていない品番は鳴らさない。
+         _shuTried に入れずに見送るので、始まれば次の30秒で鳴る。 */
+      const av = ac[x.lineId];
+      if(av && typeof _ssPartKey === 'function' && !av.started[_ssPartKey(x.part)]) continue;
       const fl = fc[x.lineId];
       if(fl && typeof _ssPartKey === 'function'){
         const k = _ssPartKey(x.part);
