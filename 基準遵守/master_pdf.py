@@ -245,7 +245,10 @@ PRESS = [
       "(3) wrong die, material or box (4) wrong item label (5) setup part not prepared<br/>"
       "* Setup time overrun is covered by No.3 / No.4 (never counted twice)</font>",
       20, "B", "press", "witness", "prod", new=True),
-    I(13, "records", "前日の加工実績入力（不良処置を含む）が当日9:00までに未完了　1件<br/>"
+    I(13, "records", "前日の品質チェックシートが当日8:00までに未提出　1件",
+      "Quality checklists not handed in by 8:00 next morning, 1 occurrence",
+      10, "A", "solo", "witness", "prod", new=True),
+    I(14, "records", "前日の加工実績入力（不良処置を含む）が当日9:00までに未完了　1件<br/>"
       "<font size=7.2>※入力先は i-PRO。不良が出た日は、不良の処置（良品／不良／手直しの区分と数量）まで入れて完了とする</font>",
       "Previous day's production results not entered by 9:00 the next morning "
       "(incl. defect disposition), 1 occurrence<br/>"
@@ -473,7 +476,7 @@ def _cols(lang):
 
 # 行の上下の余白。英語は文の数が多く、同じ余白だと4ページに収まらない
 # （2026-12-10 プレス No.13 を足したところ5ページに溢れた）。
-_PAD = {"ja": 2.5, "en": 1.5}
+_PAD = {"ja": 2.5, "en": 1.0}   # ★enは4ページに収めるため詰めている（項目を足すと溢れる）
 
 
 def item_table(rows, lang):
