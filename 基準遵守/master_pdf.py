@@ -236,24 +236,23 @@ PRESS = [
     I(11, "storage", "保留品・不良品　処置遅れ（3日以内）",
       "Delayed handling of held/defective items, within 3 days",
       20, "B", "qa", "kintone", "prod"),
-    I(12, "quality", "段取・セットのミス　1件<br/>"
-      "<font size=7.2>①型の向き違い　②リスタック位置の間違い　③型・材料・箱の取り違え　"
+    I(12, "quality", "段取間違い・セットミス　1件<br/>"
+      "<font size=7.2>①型の向き違い　②スクラップ箱の間違い　③型・材料・箱の取り違え　"
       "④現品ラベルの取り違え　⑤段取り部品の準備もれ<br/>"
       "※段取り時間の超過は No.3・No.4 で見る（重複して数えない）</font>",
-      "Setup / die-set mistake, 1 occurrence<br/>"
-      "<font size=7.2>(1) die mounted the wrong way round (2) wrong restack position "
+      "Setup mistake / die-set error, 1 occurrence<br/>"
+      "<font size=7.2>(1) die mounted the wrong way round (2) wrong scrap box "
       "(3) wrong die, material or box (4) wrong item label (5) setup part not prepared<br/>"
       "* Setup time overrun is covered by No.3 / No.4 (never counted twice)</font>",
       20, "B", "press", "witness", "prod", new=True),
     I(13, "records", "前日の品質チェックシートが当日8:00までに未提出　1件",
       "Quality checklists not handed in by 8:00 next morning, 1 occurrence",
       10, "A", "solo", "witness", "prod", new=True),
-    I(14, "records", "前日の加工実績入力（不良処置を含む）が当日9:00までに未完了　1件<br/>"
-      "<font size=7.2>※入力先は i-PRO。不良が出た日は、不良の処置（良品／不良／手直しの区分と数量）まで入れて完了とする</font>",
+    I(14, "records", "前日の加工実績入力（不良報告を含む）が当日9:00までに未完了　1件<br/>"
+      "<font size=7.2>※入力先は i-PRO。不良が出た日は、不良報告まで入れて完了とする</font>",
       "Previous day's production results not entered by 9:00 the next morning "
-      "(incl. defect disposition), 1 occurrence<br/>"
-      "<font size=7.2>* Entered in i-PRO. With defects, also enter the disposition "
-      "(good / defective / rework + quantities)</font>",
+      "(incl. the defect report), 1 occurrence<br/>"
+      "<font size=7.2>* Entered in i-PRO. On a day with defects, the defect report must also be filed</font>",
       10, "A", "solo", "witness", "prod", new=True),
 ]
 
