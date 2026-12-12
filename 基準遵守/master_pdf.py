@@ -244,7 +244,7 @@ PRESS = [
       "<font size=7.2>(1) die mounted the wrong way round (2) wrong scrap box "
       "(3) wrong die, material or box (4) wrong item label (5) setup part not prepared<br/>"
       "* Setup time overrun is covered by No.3 / No.4 (never counted twice)</font>",
-      20, "B", "press", "witness", "prod", new=True),
+      20, "A", "solo", "witness", "prod", new=True),   # ★2026-12-12 社長「-20pt（個人）に変更」：B/個人＋チーム → A/個人のみ
     I(13, "records", "前日の品質チェックシートが当日8:00までに未提出　1件",
       "Quality checklists not handed in by 8:00 next morning, 1 occurrence",
       10, "A", "solo", "witness", "prod", new=True),
