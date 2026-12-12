@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.12-5 : ★<b>「今すぐ同期」で割り振った作業者が入れ替わらないようにした</b>（2026-12-12 社長「予定が微妙に変わったり、少し前倒しされたときに、今すぐ同期を押すと配置した作業者が入れ替わったりしてやり直さなければいけなくなってしまいます」）。同じライン・同じ品番なら担当を引き継ぐ作りにはなっていたが、次の2つで崩れていた。★①<b>同じ品番の行が何本かあるとき、先に見つかった行</b>から引き継いでいた→ 午前の行に午後の担当が付くなどの<b>入れ替わり</b>が起きた。→<b>いちばん時刻の近い行</b>から引き継ぐ。★②<b>作業者の交代時刻をずらさずに捨てていた</b>→ 前倒しされると<b>途中から入る人がまるごと消え</b>ていた。→ 予定がずれたぶんだけ<b>交代の時刻も一緒にずらす</b>。★③ついでに、名前くらべを空白を外して行うようにした（「見原　一彦」と「見原 一彦」が別人あつかいになり、取り込み直すたびに同じ人の名前が2つ並ぶことがあった）。 -->
 <!-- H-Hub v2026.12.12-4 : ★<b>配置表と進捗ボードで品番が食い違っているとき、札に出すようにした</b>（2026-12-12 社長「今日のA2の予定にTTC-Aがないのになぜ表示されるのですか」）。この画面は<b>配置表の行をそのまま出している</b>ので、進捗ボードに無い品番でも、配置表に行が残っていれば出る。どちらが正しいかは機械には決められないので、<b>食い違っていること自体</b>を「⚠ 進捗ボードは ◯◯ です（配置表と食い違い）」と札に出す。同時に流している中にボードの品番があるときは、そちらを主に出すだけで知らせない。 -->
 <!-- H-Hub v2026.12.12-3 : ★<b>同時に流しているとき、担当者も品番ごとに分けた・「いま流している品番」の決め方を直した</b>（2026-12-12 社長から2件）。★①<b>「BLWの作業者がだれで 18161-59B の作業者がだれかわかりません」</b>→ 札の人は<b>ラインの時間帯で拾っていた</b>ので、同時に流している別の品番の人まで混ざって並んでいた。→ <b>いまその札に出している品番の人だけ</b>にした。品番を押して入れ替えると、担当者もいっしょに入れ替わる。★②<b>「A2の 18307-TTC-A は予定にもないし生産もしていませんが表示されています」</b>→ 同じ時刻に重なる行があるとき、<b>あとから見つかった行で上書き</b>していたため、計画の行が残っているだけの品番が「生産中」として出ていた。→ ①人が押して選んだもの ②<b>進捗ボードが「いま流している」と言っているもの</b> ③実績で生産開始が報告されているもの ④これまでどおり、の順で決めるようにした。 -->
 <!-- H-Hub v2026.12.12-2 : ★<b>同時に流している品番を、札の上で押して入れ替えられるようにした</b>（2026-12-12 社長「同時に流してるときで表示できないときは、何か切り替えなどで表示させれませんか」）。枠は①②の2つしかないので、3品番以上が重なるとそれでも足りない。→ 重なっている品番を<b>小さな札で全部並べ</b>、押すとその品番をその枠に出す。★<b>①に出ているものを②に選んだときは、両方を入れ替える</b>（押したのに何も変わらない、ということがないように）。Cラインだけでなく、どのラインでも同時に2つ以上流れていれば出る。 -->
@@ -15176,8 +15177,22 @@ function _mergePlanEntries(entries, existing, dateStr, scopeLineIds, protectAssi
     let prev = existMap[matchKey];
     if(prev && takenIds.has(prev.id)) prev = null;
     if(!prev){
-      // 時刻が変わった工程でも、同じライン・同じ品番なら担当を引き継ぐ
-      prev = (looseMap[`${rest.lineId}||${rest.partNo}`] || []).find(c => !takenIds.has(c.id)) || null;
+      /* 時刻が変わった工程でも、同じライン・同じ品番なら担当を引き継ぐ。
+         ★同じ品番の行が何本かあるときは、いちばん時刻の近い行から引き継ぐ
+         （2026-12-12 社長「少し前倒しされたときに、配置した作業者が入れ替わってしまう」）。
+         前は<b>先に見つかった行</b>を取っていたので、1本目の担当が2本目に付くなど
+         入れ替わりが起きていた。 */
+      const _cands = (looseMap[`${rest.lineId}||${rest.partNo}`] || []).filter(c => !takenIds.has(c.id));
+      if(_cands.length){
+        const _ns0 = rt_toMin(rest.prodStart);
+        let _best = _cands[0], _bg = Infinity;
+        _cands.forEach(c => {
+          const _t = rt_toMin(c.entry && c.entry.prodStart);
+          const _g = (_t === null || _ns0 === null) ? 1e9 : Math.abs(_t - _ns0);
+          if(_g < _bg){ _bg = _g; _best = c; }
+        });
+        prev = _best;
+      }
     }
     // 担当済みのエントリに当たったら、それを正としてこの取り込み分は捨てる
     if(prev && protectedIds.has(prev.id)){ takenIds.add(prev.id); return; }
@@ -15185,9 +15200,28 @@ function _mergePlanEntries(entries, existing, dateStr, scopeLineIds, protectAssi
     if(prev){ usedKeys.add(prev.id); takenIds.add(prev.id); }
     const prevRoles = prev?.entry?.roles || {};
     const hasRoles = Object.values(prevRoles).some(v => v);
-    // 作業者交代も引き継ぐ。ただし新しい生産時間帯の外に出た交代時刻は捨てる
+    /* 作業者交代も引き継ぐ。★予定がずれたぶんだけ<b>交代の時刻も一緒にずらす</b>
+       （2026-12-12 社長「少し前倒しされたとき、やり直さなければいけなくなる」）。
+       前はずらさずに時間帯の外へ出たものを捨てていたので、前倒しされると
+       <b>途中から入る人がまるごと消えて</b>、割り振り直しになっていた。
+       それでも新しい時間帯に入らないもの（長さそのものが変わった場合）は捨てる。 */
     const ns = rt_toMin(rest.prodStart), ne = rt_toMin(rest.prodEnd);
-    const keptShifts = (prev?.entry?.shiftChanges || []).filter(c => {
+    const _os = rt_toMin(prev?.entry?.prodStart);
+    const _gap = (ns !== null && _os !== null) ? ns - _os : 0;
+    const _hm2 = m => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+    const _slide = v => {
+      const t = rt_toMin(v);
+      if(t === null) return null;
+      const m = Math.max(0, Math.min(24*60-1, t + _gap));
+      return _hm2(m);
+    };
+    const keptShifts = (prev?.entry?.shiftChanges || []).map(c => {
+      const t = _slide(c.time);
+      if(t === null) return null;
+      const e2 = c.endTime ? _slide(c.endTime) : null;
+      return Object.assign({}, c, {time: t}, e2 ? {endTime: e2} : {});
+    }).filter(c => {
+      if(!c) return false;
       const t = rt_toMin(c.time);
       return t !== null && (ns === null || t > ns) && (ne === null || t < ne);
     });
@@ -15257,7 +15291,12 @@ function _preassignSetupLeaders(data){
   jobs.forEach(function(j){
     const cur = String((j.v.roles && j.v.roles.金型取付) || '')
       .split(/[,、]/).map(x => x.trim()).filter(Boolean);
-    const already = cur.find(w => leaders.indexOf(w) >= 0);
+    /* ★名前くらべは空白を外してから（2026-12-12）。「見原　一彦」（全角あき）と
+       「見原 一彦」（半角あき）が別人あつかいになり、取り込み直すたびに
+       同じ人の名前が2つ並ぶことがあった。 */
+    const _nz = x => String(x || '').replace(/[\s\u3000]/g, '');
+    /* 返すのは<b>マスタ側の書き方</b>の名前。busy / cnt はその名前で持っているため */
+    const already = leaders.find(L => cur.some(w => _nz(L) === _nz(w)));
     if(already){ busy[already].push({ s:j.s, e:j.e }); cnt[already]++; return; }
     const pref = _leaderPrefKey(j.v.lineId);
     const cand = leaders.filter(nm => !overlaps(nm, j.s, j.e))
@@ -18553,7 +18592,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.12-4';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.12-5';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
