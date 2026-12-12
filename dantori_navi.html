@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.12-4 : ★<b>配置表と進捗ボードで品番が食い違っているとき、札に出すようにした</b>（2026-12-12 社長「今日のA2の予定にTTC-Aがないのになぜ表示されるのですか」）。この画面は<b>配置表の行をそのまま出している</b>ので、進捗ボードに無い品番でも、配置表に行が残っていれば出る。どちらが正しいかは機械には決められないので、<b>食い違っていること自体</b>を「⚠ 進捗ボードは ◯◯ です（配置表と食い違い）」と札に出す。同時に流している中にボードの品番があるときは、そちらを主に出すだけで知らせない。 -->
 <!-- H-Hub v2026.12.12-3 : ★<b>同時に流しているとき、担当者も品番ごとに分けた・「いま流している品番」の決め方を直した</b>（2026-12-12 社長から2件）。★①<b>「BLWの作業者がだれで 18161-59B の作業者がだれかわかりません」</b>→ 札の人は<b>ラインの時間帯で拾っていた</b>ので、同時に流している別の品番の人まで混ざって並んでいた。→ <b>いまその札に出している品番の人だけ</b>にした。品番を押して入れ替えると、担当者もいっしょに入れ替わる。★②<b>「A2の 18307-TTC-A は予定にもないし生産もしていませんが表示されています」</b>→ 同じ時刻に重なる行があるとき、<b>あとから見つかった行で上書き</b>していたため、計画の行が残っているだけの品番が「生産中」として出ていた。→ ①人が押して選んだもの ②<b>進捗ボードが「いま流している」と言っているもの</b> ③実績で生産開始が報告されているもの ④これまでどおり、の順で決めるようにした。 -->
 <!-- H-Hub v2026.12.12-2 : ★<b>同時に流している品番を、札の上で押して入れ替えられるようにした</b>（2026-12-12 社長「同時に流してるときで表示できないときは、何か切り替えなどで表示させれませんか」）。枠は①②の2つしかないので、3品番以上が重なるとそれでも足りない。→ 重なっている品番を<b>小さな札で全部並べ</b>、押すとその品番をその枠に出す。★<b>①に出ているものを②に選んだときは、両方を入れ替える</b>（押したのに何も変わらない、ということがないように）。Cラインだけでなく、どのラインでも同時に2つ以上流れていれば出る。 -->
 <!-- H-Hub v2026.12.12-1 : ★<b>Cラインで2品番を同時に流しているとき、片方を Cライン② の枠に出すようにした</b>（2026-12-12 社長「Cラインは設備も多いため、先頭のほうで1品番、後ろの方で別の1品番を同時に加工している」）。★真因は <code>fmapState()</code> の「いま流している工程」が<b>1つだけ</b>だったこと。同じ時刻に2つ重なっていると、<b>あとから見つかった1つで上書き</b>され、もう片方は画面のどこにも出ていなかった（18161-5R0 と 62331-81U が同時なのに、Cライン①には片方だけ・Cライン②は「待機」）。→ 重なっている工程を全部ひろい（<code>curs</code>）、<b>Cライン②に自前の予定がないときだけ</b>片方をそこへ出す（取り込みのExcelで②に入っているときは触らない）。★<b>人も工程ごとに振り分ける</b>ので、同じ人が両方の札に出ることはない。★②の札の人をつかむ・落とす・重なりを見るときは、<b>本当のライン（Cライン①）で扱う</b>。両方の札に「↺ 同時に流しています」と添える。 -->
@@ -13021,6 +13022,7 @@ ja:{
  shortN:'%1〜%2 は %3人（ほかは%4人）',
  sameAs:'⟲ %1 と同時に流しています', alsoAt:'⟲ もう1品番は %1 に出しています',
  swT:'同時に流している品番。押すとこの札に出す品番を入れ替えます', swN:'同時%1件',
+ bdDiff:'進捗ボードは %1 です（配置表と食い違い）',
  next:'次 ', noOne:'⚠ 担当なし',
  nameT:'押すとこの人の1日の予定と、進行・品質の係を決める窓が出ます。つかんで別のラインの枠へ落とすと移せます',
  cardT:'押すと担当者を決める窓が出ます（配置表のバーを押したときと同じ）',
@@ -13075,6 +13077,7 @@ en:{
  shortN:'%1-%2: %3 people (%4 at other times)',
  sameAs:'⟲ Running at the same time as %1', alsoAt:'⟲ The other part is shown on %1',
  swT:'Parts running at the same time. Tap to show that one on this box', swN:'%1 at once',
+ bdDiff:'Progress board says %1 (differs from the roster)',
  next:'Next ', noOne:'⚠ No one assigned',
  nameT:'Tap to see this person\u2019s whole day and set the facilitator / quality roles. Drag onto another line box to move them.',
  cardT:'Tap to set who works on this job (same window as the roster)',
@@ -13193,7 +13196,21 @@ function fmapState(lineId, allEntries, tl, t){
     state = 'setup';
     if(!why) why = fmTf('whyNoStart', fmapHM(cur.ps));
   }
-  return {state:state, cur:cur, curs:curs, nexts:nexts, here:here, why:why};
+  /* ★配置表（この画面のもと）と進捗ボードで品番が食い違っていたら知らせる
+     （2026-12-12 社長「今日のA2の予定にTTC-Aがないのになぜ表示されるのですか」）。
+     この画面は<b>配置表の行</b>をそのまま出している。進捗ボードに無い品番でも、
+     配置表に行があれば出る。どちらが正しいかは機械には決められないので、
+     <b>食い違っていること自体</b>を札に出して、直すきっかけにする。 */
+  var bdPart = '';
+  if(cur && FMAP_NOW && fmapIsToday()){
+    var _b2 = FMAP_NOW[lineId];
+    if(_b2 && _b2.part && _b2.part !== fmapPn(cur.d.partNo)){
+      var _in = false;
+      curs.forEach(function(c){ if(fmapPn(c.d.partNo) === _b2.part) _in = true; });
+      if(!_in) bdPart = _b2.part;                 // 同時の中にも無い＝ほんとうに食い違い
+    }
+  }
+  return {state:state, cur:cur, curs:curs, nexts:nexts, here:here, why:why, bdPart:bdPart};
 }
 
 /* ===== Cラインを2つに分ける（2026-12-12 社長） =====
@@ -13343,6 +13360,8 @@ function fmapCard(cd, sts, tl, t){
           +  '</div>';
     /* ★なぜ生産中にしなかったのか、ひとことで出す */
     if(g.why) inner += '<div class="fk-w">⚠ '+fmapEsc(g.why)+'</div>';
+    /* ★配置表と進捗ボードの食い違い（2026-12-12 社長） */
+    if(g.bdPart) inner += '<div class="fk-w">⚠ '+fmTf('bdDiff', fmapEsc(g.bdPart))+'</div>';
     /* ★Cラインで2品番を同時に流しているとき（2026-12-12 社長） */
     if(g.sameAs) inner += '<div class="fk-s">'+fmTf('sameAs', fmapEsc(fmapLineLabel(g.sameAs)))+'</div>';
     else if(g.alsoAt) inner += '<div class="fk-s">'+fmTf('alsoAt', fmapEsc(fmapLineLabel(g.alsoAt)))+'</div>';
@@ -18534,7 +18553,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.12-3';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.12-4';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
