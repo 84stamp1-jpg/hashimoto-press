@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.14-1 : ★<b>レイアウトの「組立」の札に<u>いまの位置</u>を出し、帯に<u>段取り準備シート</u>と<u>現品ラベル</u>のボタンを足した</b>（2026-12-13 社長「レイアウトの組立の位置に今の位置を表示できるようにして。また、レイアウトに段取り準備シートボタンと現品ラベルボタンも追加して」）。★<b>いまの位置</b>＝進捗ボードの右上にある「📍 いまの位置」と<b>同じ中身</b>を組立の札の空いているところへもう1つ描く。●をレイアウトの絵に重ねなかったのは、<b>事務所・現場事務所・金型置場など、レイアウトの絵に無い場所</b>にいる人が出せなくなるため（小さな工場地図をそのまま置けば全員が出る）。絵の横に名前と場所を文字でも出す。★<b>絵を2か所に置けない</b>ので、地図の下地を作るところ（<code>miniMapNewBase()</code>）と、丸を描くところ（<code>miniMapDraw()</code>）・名前の一覧（<code>miniMapNamesHtml()</code>）を分けて、<b>進捗ボードとレイアウトで同じものを使う</b>＝2つの画面で食い違わない。★ビーコンを取りに行く画面に<b>レイアウト（kp5）を足した</b>（<code>bcWant()</code>）。レイアウトを開いたときは20秒おきの番を待たずにその場で取り直す。配置表など、いまの位置を出さない画面では今までどおり取りに行かない（転送量を増やさない）。★<b>紙の2つのボタン</b>は配置表のものと<b>同じ関数</b>を呼んでいる＝出てくる紙は今までと同じ。 -->
 <!-- H-Hub v2026.12.13-1 : ★<b>レイアウトの札から、実績入力とブリーフィングを開けるようにした</b>（2026-12-12 社長「このレイアウト画面をハブに、この画面から実績入力の画面を開いたりブリーフィングの画面を開きたいです」）。各札の下に〔<b>✏️ 実績入力</b>〕〔<b>📣 ブリーフィング</b>〕を並べた。★<b>新しい画面は作っていない</b>＝すでにある画面をそのまま開く。実績入力は<b>本当のライン</b>（Cライン②に①の工程を出しているときは①）を選んだ状態で開く。ブリーフィングは<b>いま出している品番</b>（無ければ次の品番）で開く。★<b>別の品番のブリーフィングを開かない歯止め</b>を入れた＝品番検索で見つからなかったときは窓を開かずに知らせる（配置表の品番のほうが短いことがあるので、頭から一致していれば同じものとみなす）。★ボタンを押しても<b>配置表の行の窓は開かない</b>（札の押したときの動きはそのまま）。 -->
 <!-- H-Hub v2026.12.12-8 : ★<b>品番と時刻は進捗ボードから、担当者は配置表から</b>（2026-12-12 社長「生産中などの表示は進捗管理ではないのでしょうか？だとしたら進捗管理から品番も持ってきて人の配置だけ配置表から持ってくればいいのでは」）。配置表は「今すぐ同期」を押すまで古いままなので、ボードから消えた品番が札に残っていた（A2の 18307-TTC-A-BL）。→ 今日を見ていてボードに予定があるときは<b>ボードの行を正として組み直し</b>、同じライン・同じ品番の配置表の行から<b>担当者だけ</b>持ってくる（交代の時刻はずれたぶんだけ一緒にずらす）。手で足した工程はそのまま残す。別の日とボードが空のときはこれまでどおり配置表から。どちらから出しているかは帯に書く。 -->
 <!-- H-Hub v2026.12.12-7 : ★<b>人の動きの矢じりを小さくした</b>（2026-12-12 社長「矢印の頭を小さくするのはどうでしょうか」）。marker の大きさは<b>線の太さのばいすう</b>なので、markerWidth 7 は 7×2.6＝<b>18.2px</b> もあった。→ 4.5（<b>11.7px</b>）にした。2026-12-10 に 5.5→7 へ大きくしたのは「矢じりが枠の下に隠れて見えない」ためだったが、それは<b>線の両端を枠のふちの外へ出して直した</b>ので、大きくしておく必要はもう無い。出発の●（半径4）はそのまま。 -->
@@ -511,6 +512,9 @@ html, body {
 .fm-tag.now{background:#dcfce7;color:#15803d;}
 .fm-tag.oth{background:#fef3c7;color:#92400e;}
 .fm-sl{flex:1 1 200px;min-width:150px;accent-color:#1d4ed8;}
+/* ★紙に出すボタン（段取り準備シート・現品ラベル）。配置表と同じ色にそろえる（2026-12-14） */
+.fm-bar button.fm-pr{border-color:#b45309;background:#fffbeb;color:#b45309;font-weight:700;}
+.fm-bar button.fm-pr:hover{background:#fef3c7;border-color:#b45309;}
 /* ★横幅を縮めれば、中の札も文字も同じだけ小さくなる（SVGなので）。
    どこまで縮めるかは fmapFit() が残りの高さから決める（2026-12-10）。 */
 .fm-svgbox{overflow-x:auto;text-align:center;}
@@ -555,6 +559,18 @@ html, body {
 .fk-go>button.b{flex-grow:1.5;border-color:#15803d;background:#f0fdf4;color:#15803d;}
 .fk-go>button:hover{filter:brightness(.94);}
 .fk.sm .fk-go>button{font-size:7px;padding:2px 1px;letter-spacing:-.2px;}
+/* ★組立の札に出す「いまの位置」（2026-12-14 社長指示）。
+   札の下の空いているところへ、進捗ボードと同じ小さな工場地図を置く。
+   絵の横に名前と場所を文字でも出す（絵が小さいので、そこで読めるように）。 */
+.fnp{margin-top:auto;padding-top:3px;border-top:1px dashed #cbd5e1;}
+.fnp-h{font-size:8.5px;font-weight:800;color:#334155;line-height:1.35;}
+.fnp-b{display:flex;align-items:flex-start;gap:4px;}
+.fnp-m{flex:1.6 1 0;min-width:0;}
+.fnp-m svg{width:100%;height:auto;display:block;}
+.fnp-n{flex:1 1 0;min-width:0;font-size:8px;line-height:1.45;color:#475569;}
+.fnp-e{color:#94a3b8;}
+.fk.sm .fnp-h{font-size:8px;}
+.fk.sm .fnp-n{font-size:7.5px;}
 .fk-sw span{font-size:8.5px;font-weight:700;line-height:1.5;padding:0 5px;border-radius:7px;cursor:pointer;
   background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;white-space:nowrap;}
 .fk-sw span.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff;}
@@ -7359,6 +7375,9 @@ function updateBeacons(beacons){
     if(liftGroup) liftGroup.appendChild(g);
   });
 
+  /* ★レイアウトの「組立」の札にも同じ中身を出す（2026-12-14 社長指示） */
+  FMAP_BCN = { leaders: leaders, lifts: lifts };
+  try{ if(typeof fmapNowPosFill === 'function') fmapNowPosFill(); }catch(e){}
   renderBoardBeacons(leaders, lifts);   // ★進捗ボードの帯にも同じ中身を出す
 }
 
@@ -7381,6 +7400,12 @@ let _miniBase = null;        // 地図の下地（1回だけ作る）
 
 function miniMapBase() {
   if (_miniBase) return _miniBase;
+  _miniBase = miniMapNewBase('miniBeacons');
+  return _miniBase;
+}
+/* ★レイアウトの「組立」の札にも同じ地図を出すので（2026-12-14 社長指示）、
+   下地を作るところを分けた。札ごとに別の複製が要る（同じものは2か所に置けない）。 */
+function miniMapNewBase(gid) {
   const src = document.getElementById('factorySvg');
   if (!src) return null;
   const m = src.cloneNode(true);
@@ -7399,9 +7424,8 @@ function miniMapBase() {
     if (!isNaN(x) && !isNaN(y) && x >= 452 && y >= 368) el.remove();
   });
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  g.id = 'miniBeacons';
+  g.id = gid;
   m.appendChild(g);
-  _miniBase = m;
   return m;
 }
 
@@ -7448,15 +7472,28 @@ function renderBoardBeacons(leaders, lifts) {
   const t = miniMapTile();
   if (!t) return;
 
-  const all = [
-    ...leaders.map(([id, b], i) => ({ id, b, color: PERSON_COLORS[i % PERSON_COLORS.length] })),
-    ...lifts.map(([id, b]) => ({ id, b, color: '#d97706' })),
-  ];
+  const all = miniMapAll(leaders, lifts);
   // ビーコンが1つも無いときは枠ごと出さない（ボードの場所を取らない）
   if (!all.length) { if (t.parentNode) t.parentNode.removeChild(t); return; }
   miniMapAttach();
 
-  const g = _miniBase.querySelector('#miniBeacons');
+  miniMapDraw(_miniBase, 'miniBeacons', all);
+  const nmEl = document.getElementById('miniMapNames');
+  if (nmEl) nmEl.innerHTML = miniMapNamesHtml(all);
+}
+
+/* 人とリフトを1つの並びにする（色もここで決める） */
+function miniMapAll(leaders, lifts) {
+  return [
+    ...(leaders || []).map(([id, b], i) => ({ id, b, color: PERSON_COLORS[i % PERSON_COLORS.length] })),
+    ...(lifts   || []).map(([id, b])    => ({ id, b, color: '#d97706' })),
+  ];
+}
+
+/* 地図に丸を描く。進捗ボードの札と、レイアウトの組立の札で同じものを使う */
+function miniMapDraw(base, gid, all) {
+  const g = base && base.querySelector('#' + gid);
+  if (!g) return;
   g.innerHTML = '';
   const NS = 'http://www.w3.org/2000/svg';
   const used = {};                           // エリアごとに何人目か
@@ -7501,9 +7538,11 @@ function renderBoardBeacons(leaders, lifts) {
     g.appendChild(tip);
   });
 
-  // 絵の下に名前とエリアを文字でも出す（絵が小さいので、ここで読めるようにする）
-  const nmEl = document.getElementById('miniMapNames');
-  if (nmEl) nmEl.innerHTML = all.map(({ id, b, color }) =>
+}
+
+/* 絵の横に名前と場所を文字でも出す（絵が小さいので、ここで読めるようにする） */
+function miniMapNamesHtml(all) {
+  return (all || []).map(({ id, b, color }) =>
     '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
     + '<b style="color:' + (b.isLost ? '#94a3b8' : color) + '">●</b> '
     + (b.name || id) + ' <span style="color:#94a3b8">'
@@ -9863,6 +9902,8 @@ function setSortDantori(by){
 // ===== カンバンボード =====
 function switchKanbanPage(pageId){
   kanbanPage = pageId;
+  /* ★レイアウトは「いまの位置」を出すので、20秒おきの番を待たずに取り直す（2026-12-14） */
+  if(pageId === 'kp5'){ try{ window.bcPull && window.bcPull(true); }catch(e){} }
   document.querySelectorAll('.kanban-tab').forEach(b=>b.classList.toggle('active', b.dataset.page===pageId));
   /* ★〔🏭 レイアウト〕と〔📍 配置表〕は同じタブの中の2画面なので、
      いま出ているほうのメニューを光らせる（2026-12-10） */
@@ -10271,6 +10312,7 @@ function renderKanban(){
     list.innerHTML = renderFactoryMap(allEntries);     // ★工場レイアウトに担当者を乗せる
     fmapFit();                                         // ★1画面に収める（2026-12-10）
     fmapStart();
+    try{ fmapNowPosFill(); }catch(e){}                 // ★組立の札へ「いまの位置」（2026-12-14）
     return;
   }
   const colsHtml   = page.cols.map(col=>renderKanbanCol(col, allEntries)).join('');
@@ -13048,6 +13090,11 @@ ja:{
  goIn:'✏️ 実績入力', goBrf:'📣 ブリーフィング',
  goInT:'このラインの実績入力の画面を開きます', goBrfT:'この品番のブリーフィングを開きます',
  goNoLine:'%1 は実績入力のライン一覧にありません。', goNoPart:'%1 は品番検索で見つかりませんでした。',
+ posHd:'📍 いまの位置', posNone:'ビーコンの電波を受けていません',
+ posT:'ビーコンを付けている人とリフトが、いまどこにいるかです（20秒ごとに取り直します）',
+ btnSheet:'📋 段取り準備シート', btnLabel:'🏷 現品ラベル',
+ btnSheetT:'その日の段取りが入った『段取り準備シート』を印刷します（A4横2枚）',
+ btnLabelT:'その日の段取り計画の品番で現品ラベルを出します（A4横に4枚取り）',
  srcPl:'<b>配置表</b>から出しています（進捗ボードに今日の予定がありません）。',
  next:'次 ', noOne:'⚠ 担当なし',
  nameT:'押すとこの人の1日の予定と、進行・品質の係を決める窓が出ます。つかんで別のラインの枠へ落とすと移せます',
@@ -13108,6 +13155,11 @@ en:{
  goIn:'✏️ Actuals', goBrf:'📣 Briefing',
  goInT:'Open the actuals entry screen for this line', goBrfT:'Open the briefing for this part',
  goNoLine:'%1 is not in the line list of the actuals screen.', goNoPart:'%1 was not found in the part search.',
+ posHd:'📍 Where people are now', posNone:'No beacon signal',
+ posT:'Where the people and forklifts carrying a beacon are now (refreshed every 20 seconds)',
+ btnSheet:'📋 Set-up prep sheet', btnLabel:'🏷 Part labels',
+ btnSheetT:'Print the set-up preparation sheet for the day (2 sheets, A4 landscape)',
+ btnLabelT:'Print part labels for the parts planned that day (4 per A4 landscape)',
  srcPl:'From the <b>roster</b> (the progress board has no plan for today).',
  next:'Next ', noOne:'⚠ No one assigned',
  nameT:'Tap to see this person\u2019s whole day and set the facilitator / quality roles. Drag onto another line box to move them.',
@@ -13559,6 +13611,32 @@ function fmapCardClick(lineId, entryId, ev){
   if(!entryId) return;
   if(typeof rtOpenEntryEdit === 'function') rtOpenEntryEdit(entryId, ev);
 }
+/* ★レイアウトの「組立」の札に、いまの位置を出す（2026-12-14 社長指示）。
+   進捗ボードの右上にある「📍 いまの位置」と<b>同じ中身</b>をもう1つ描く。
+   ・事務所・現場事務所・金型置場など、<b>レイアウトの絵に無い場所</b>にいる人も
+     出したいので、●を絵に重ねるのではなく<b>小さな工場地図をそのまま置く</b>。
+   ・ビーコンを取り直したとき（20秒ごと）と、レイアウトを描き直したときの
+     どちらからでも呼ばれる。札が出ていなければ何もしない。 */
+var FMAP_BCN = null;        // いちばん新しいビーコン（leaders, lifts）
+var _fnpBase = null;        // 組立の札に置く地図の下地（1回だけ作る）
+function fmapNowPosFill(){
+  var box = document.getElementById('fmapNowMap');
+  if(!box) return;                                    // レイアウトを出していない
+  var nm = document.getElementById('fmapNowNames');
+  var all = [];
+  try{ if(FMAP_BCN) all = miniMapAll(FMAP_BCN.leaders, FMAP_BCN.lifts); }catch(e){ all = []; }
+  if(!all.length){
+    box.innerHTML = '';
+    if(nm) nm.innerHTML = '<div class="fnp-e">'+fmT('posNone')+'</div>';
+    return;
+  }
+  if(!_fnpBase){ try{ _fnpBase = miniMapNewBase('fnpBeacons'); }catch(e){} }
+  if(!_fnpBase) return;
+  if(_fnpBase.parentNode !== box){ box.innerHTML = ''; box.appendChild(_fnpBase); }
+  try{ miniMapDraw(_fnpBase, 'fnpBeacons', all); }catch(e){}
+  if(nm) nm.innerHTML = miniMapNamesHtml(all);
+}
+
 function fmapKumi(cd, tl, t){
   var press = {};
   try{ if(typeof PRESS_LINE_MASTER!=='undefined') press = PRESS_LINE_MASTER; }catch(e){}
@@ -13581,7 +13659,15 @@ function fmapKumi(cd, tl, t){
     mem.forEach(function(nm){ inner += '<span>'+fmapEsc(nm)+'</span>'; });
     inner += '</div>';
   }
-  inner += '<div class="fk-x">'+fmT('kumiNote')+'</div></div>';
+  /* ★組立の札の空いているところへ「いまの位置」を出す（2026-12-14 社長指示
+     「レイアウトの組立の位置に今の位置を表示できるようにして」）。
+     中身は fmapNowPosFill() が入れる（ビーコンを取り直すたびに書き替わる）。 */
+  inner += '<div class="fk-x">'+fmT('kumiNote')+'</div>'
+        +  '<div class="fnp" title="'+fmapEsc(fmT('posT'))+'">'
+        +  '<div class="fnp-h">'+fmT('posHd')+'</div>'
+        +  '<div class="fnp-b"><div class="fnp-m" id="fmapNowMap"></div>'
+        +  '<div class="fnp-n" id="fmapNowNames"></div></div></div>'
+        +  '</div>';
   return '<g><rect x="'+cd.x+'" y="'+cd.y+'" width="'+cd.w+'" height="'+cd.h+'" rx="6" fill="#fff" stroke="'
        + (here.length?'#db2777':'#cbd5e1')+'" stroke-width="'+(here.length?2:1)+'"/>'
        + '<foreignObject x="'+(cd.x+1)+'" y="'+(cd.y+1)+'" width="'+(cd.w-2)+'" height="'+(cd.h-2)+'">'
@@ -14169,6 +14255,11 @@ function renderFactoryMap(allEntries){
             : '<span class="fm-tag oth">'+fmTf('tagOth', fmapHM(t))+'</span>')
     + '<input type="range" class="fm-sl" min="'+RT_START+'" max="'+RT_END+'" step="5" value="'+t+'" '
     + 'oninput="fmapSlide(this.value)">'
+    /* ★紙はレイアウトからも出せるようにした（2026-12-14 社長指示
+       「レイアウトに段取り準備シートボタンと現品ラベルボタンも追加して」）。
+       出すものは配置表のボタンと同じ＝同じ関数を呼んでいる。 */
+    + '<button onclick="rtPrintSetupSheetClick()" class="fm-pr" title="'+fmapEsc(fmT('btnSheetT'))+'">'+fmT('btnSheet')+'</button>'
+    + '<button onclick="rtOpenLabelPanel()" class="fm-pr" title="'+fmapEsc(fmT('btnLabelT'))+'">'+fmT('btnLabel')+'</button>'
     + '</div>';
 
   /* 実績の状態（いつも実績で出す。取れないときだけ計画に戻る） */
@@ -18761,7 +18852,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.13-1';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.14-1';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
@@ -21464,7 +21555,14 @@ function bcWant(){
   if(document.hidden) return false;                 // 画面が見えていない（別のアプリ・別のタブ）
   const p = document.getElementById('tab-progress');
   const f = document.getElementById('tab-factory');
-  return !!((p && p.classList.contains('active')) || (f && f.classList.contains('active')));
+  /* ★レイアウト（配置表タブの中の kp5）も「いまの位置」を出すので取りに行く（2026-12-14）。
+     配置表（kp4）など、いまの位置を出さない画面では今までどおり取りに行かない。 */
+  let onMap = false;
+  try{
+    const d = document.getElementById('tab-dantori');
+    onMap = !!(d && d.classList.contains('active') && kanbanPage === 'kp5');
+  }catch(e){}
+  return !!((p && p.classList.contains('active')) || (f && f.classList.contains('active')) || onMap);
 }
 async function bcPull(force){
   if(!force && !bcWant()) return;
