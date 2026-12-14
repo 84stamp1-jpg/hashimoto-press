@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.14-8 : ★<b>ロス記録の開始日・終了日の初期値を「当日」にした</b>（2026-12-14 社長指示「ロス記録の開始日、終了日の初期値は当日にしてください」）。これまでは開くと<b>前日</b>が入っていたので、今日の分を見るには毎回日付を直す必要があった。あわせて日付の早送りボタンに<b>「当日」</b>を足した（前日・7日・3か月はそのまま）。 -->
 <!-- H-Hub v2026.12.14-7 : ★<b>「⏸ 計画停止」を足した</b>（2026-12-14 社長「この製品を15:00まで生産していたが、一時停止して後から続きの生産をあるかもしれません。現状停止ボタンがありますが、トラブルの時と同じなので、設備トラブルのアラームが出たままになってしまいます。計画停止の場合はどうしたらいいでしょうか？」）。★<b>真因</b>＝〔停止する〕は原因に何を選んでも「終わっていないトラブル記録」を1件作るだけで、<code>lineAutoStatus()</code> は<b>記録があるかどうかしか見ていなかった</b>。だから「その他」でも赤の停止中になり、時間が経つとカードが黄→赤→点滅した。★トラブル・停止記録の原因に <b>「⏸ 計画停止」</b> を足し、この種類だけ扱いを分けた。(1)状態は赤の「停止中」ではなく灰色の<b>「一時停止（予定）」</b>（新しい状態 <code>pause</code>。進捗ボード・担当者パネル・カンバン・レイアウトの札と機械の箱に入れた)。(2)カードの<b>色変わり・点滅・⚠の赤帯を出さない</b>（帯は灰色で「⏸ 計画停止 15:00〜継続中 52分経過」）。(3)ロス記録では<b>トラブルと分けて数える</b>（原因のしるしに「トラブル」を立てない・ロスの合計に入れない・列とCSVに「計画停止(分)」を足した）。(4)<b>CT達成率と段取り時間から引くのと、見込み完了を後ろへずらすのは今までどおり</b>（実際に作っていない時間なので）。★あわせて、<b>その日の予定が1件も無いラインに出していた「計画停止」を「予定なし」に改めた</b>（同じ言葉が二つの意味になるため）。 -->
 <!-- H-Hub v2026.12.14-6 : 「📍 いまの位置」の名前の一覧を<b>縦に1列・左寄せ</b>にした（2026-12-14 社長「名前一覧を左寄せにしてくれれば呼ぶボタンに隠れないのではないでしょうか？」）。★幅はちょうど字の長さだけ（<code>width:max-content</code>）にしたので、右下の丸い「呼ぶ」のボタンと重ならない。★<b>縦に入りきらないときだけ2列に折り返す</b>（<code>flex-direction:column; flex-wrap:wrap</code>）ので、人が多い日でも名前が欠けない（14人で実測） -->
 <!-- H-Hub v2026.12.14-5 : レイアウトの「組立」の区画を丸ごと出さないことにし、その場所をすべて「📍 いまの位置」にした（2026-12-14 社長「組立とかの文字も消してピンク背景も消して、いまの位置をできるだけ大きく表示させてください」） -->
@@ -2044,7 +2045,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
     <button class="btn nav-rb" id="nav-quality" style="padding:4px 9px;font-size:11px;" onclick="switchTab('quality')"
       title="品質チェックシートを開きます">✅ 品質チェック</button>
     <button class="btn nav-rb" style="padding:4px 9px;font-size:11px;" onclick="openMorning('loss')"
-      title="前日のロス記録を開きます（ブックマーク用: #ロス記録）">📉 ロス記録</button>
+      title="ロス記録を開きます（開いたときは当日・ブックマーク用: #ロス記録）">📉 ロス記録</button>
     <span style="width:1px;height:16px;background:#ddd;"></span>
     <span class="clock" id="clockEl">--:--</span>
     <button class="btn" style="padding:4px 9px;font-size:11px;" onclick="showConfig()">⚙ 設定</button>
@@ -3504,6 +3505,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
         <div id="lhDateNote" style="display:none;font-size:11px;color:#b45309;align-self:center;padding-bottom:6px;">
           ※「月ごと」は<b>残っている記録を全部</b>使うので、開始日・終了日は効きません</div>
         <button class="bp" onclick="lhLoad()">表示</button>
+        <button class="bd" onclick="lhQuick('tod')">当日</button>
         <button class="bd" onclick="lhQuick('yst')">前日</button>
         <button class="bd" onclick="lhQuick('7d')">7日</button>
         <button class="bd" onclick="lhQuick('3m')">3か月</button>
@@ -18811,7 +18813,7 @@ setInterval(function(){ try{ qcCheckNewVersion(); }catch(e){} }, 5*60*1000);
 setTimeout(function(){ try{ qcCheckNewVersion(); }catch(e){} }, 20000);
 
 // ===== 朝礼の2画面（2026-09-21 社長指示）=====
-//   毎朝の朝礼で「配置表」と「前日のロス記録」を見るので、ひと押しで開けるようにした。
+//   毎朝の朝礼で「配置表」と「ロス記録」を見るので、ひと押しで開けるようにした。
 //   アドレスの後ろに #配置表 / #ロス記録 を付けたものをブックマークすれば、開いた時点でその画面になる。
 window.openMorning = function(which){
   if(which === 'roster'){
@@ -18827,7 +18829,9 @@ window.openMorning = function(which){
     if(typeof switchTab === 'function') switchTab('progress');
     setTimeout(function(){
       if(typeof window.sw === 'function') window.sw('loss');
-      if(typeof window.lhQuick === 'function') window.lhQuick('yst');   // 朝は前日を見る
+      /* ★開いたときは当日（2026-12-14 社長指示「ロス記録の開始日、終了日の初期値は当日にしてください」）。
+         前日を見たいときは、日付の横の〔前日〕を押す。 */
+      if(typeof window.lhQuick === 'function') window.lhQuick('tod');
     }, 0);
     try{ history.replaceState(null, '', '#ロス記録'); }catch(e){}
   }
@@ -18881,7 +18885,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.14-7';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.14-8';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
@@ -23149,12 +23153,15 @@ window.lhOpen=function(){
   // 朝礼で見るので、メンテが近い金型・ジグを上に出す（2026-09-22）
   if(typeof window.moldRenderMorning==='function') window.moldRenderMorning(document.getElementById('lhMold'));
   lhRenderLineBtns();
-  if(!document.getElementById('lhFrom').value) lhQuick('yst');
+  /* ★開いたときの初期値は「当日」（2026-12-14 社長指示
+     「ロス記録の開始日、終了日の初期値は当日にしてください」）。前は前日だった。 */
+  if(!document.getElementById('lhFrom').value) lhQuick('tod');
   else lhLoad();
 };
 window.lhQuick=function(kind){
   const to=new Date(), from=new Date();
-  if(kind==='yst'){ from.setDate(from.getDate()-1); to.setDate(to.getDate()-1);
+  if(kind==='tod'){ document.getElementById('lhMode').value='day'; }   /* ★当日（2026-12-14） */
+  else if(kind==='yst'){ from.setDate(from.getDate()-1); to.setDate(to.getDate()-1);
                     document.getElementById('lhMode').value='day'; }
   else if(kind==='7d'){ from.setDate(from.getDate()-6); document.getElementById('lhMode').value='day'; }
   else { from.setMonth(from.getMonth()-3); document.getElementById('lhMode').value='part'; }
