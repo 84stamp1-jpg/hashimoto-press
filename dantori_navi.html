@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.14-7 : ★<b>「⏸ 計画停止」を足した</b>（2026-12-14 社長「この製品を15:00まで生産していたが、一時停止して後から続きの生産をあるかもしれません。現状停止ボタンがありますが、トラブルの時と同じなので、設備トラブルのアラームが出たままになってしまいます。計画停止の場合はどうしたらいいでしょうか？」）。★<b>真因</b>＝〔停止する〕は原因に何を選んでも「終わっていないトラブル記録」を1件作るだけで、<code>lineAutoStatus()</code> は<b>記録があるかどうかしか見ていなかった</b>。だから「その他」でも赤の停止中になり、時間が経つとカードが黄→赤→点滅した。★トラブル・停止記録の原因に <b>「⏸ 計画停止」</b> を足し、この種類だけ扱いを分けた。(1)状態は赤の「停止中」ではなく灰色の<b>「一時停止（予定）」</b>（新しい状態 <code>pause</code>。進捗ボード・担当者パネル・カンバン・レイアウトの札と機械の箱に入れた)。(2)カードの<b>色変わり・点滅・⚠の赤帯を出さない</b>（帯は灰色で「⏸ 計画停止 15:00〜継続中 52分経過」）。(3)ロス記録では<b>トラブルと分けて数える</b>（原因のしるしに「トラブル」を立てない・ロスの合計に入れない・列とCSVに「計画停止(分)」を足した）。(4)<b>CT達成率と段取り時間から引くのと、見込み完了を後ろへずらすのは今までどおり</b>（実際に作っていない時間なので）。★あわせて、<b>その日の予定が1件も無いラインに出していた「計画停止」を「予定なし」に改めた</b>（同じ言葉が二つの意味になるため）。 -->
 <!-- H-Hub v2026.12.14-6 : 「📍 いまの位置」の名前の一覧を<b>縦に1列・左寄せ</b>にした（2026-12-14 社長「名前一覧を左寄せにしてくれれば呼ぶボタンに隠れないのではないでしょうか？」）。★幅はちょうど字の長さだけ（<code>width:max-content</code>）にしたので、右下の丸い「呼ぶ」のボタンと重ならない。★<b>縦に入りきらないときだけ2列に折り返す</b>（<code>flex-direction:column; flex-wrap:wrap</code>）ので、人が多い日でも名前が欠けない（14人で実測） -->
 <!-- H-Hub v2026.12.14-5 : レイアウトの「組立」の区画を丸ごと出さないことにし、その場所をすべて「📍 いまの位置」にした（2026-12-14 社長「組立とかの文字も消してピンク背景も消して、いまの位置をできるだけ大きく表示させてください」） -->
 <!-- H-Hub v2026.12.14-4 : レイアウトの「組立」のピンクの枠線をやめた（2026-12-14 社長「組立のピンクの枠がなくなっていません」。残っていたのは札の枠ではなく、区画そのもののふち） -->
@@ -982,7 +983,7 @@ html, body {
 .pp-sched.on-time{color:#16a34a;}
 .pp-sched.behind{color:#dc2626;}
 .pp-sched.ahead{color:#2563eb;}
-/* 計画停止 */
+/* 予定なし（その日の予定が1件も無いライン） */
 .pp-stop{font-size:10px;color:#94a3b8;font-style:italic;}
 .pp-idle{font-size:10px;color:#bbb;font-style:italic;}
 .pp-divider{border-top:1px dashed #f0f0f0;margin:4px 0;}
@@ -1896,6 +1897,8 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
 .tbar{border-radius:4px;padding:4px 10px;margin-bottom:4px;display:flex;align-items:center;gap:8px;font-size:10px;}
 .tbar.ongoing{background:#fdf5f5;border-left:3px solid #c0392b;}
 .tbar.done{background:#fefbf0;border-left:3px solid #d68910;}
+/* ★計画停止の帯。赤くしない（2026-12-14 社長指示） */
+.tbar.pstop{background:#f1f5f9;border-left:3px solid #64748b;}
 /* カード背景点滅（緊急時） */
 @keyframes cardBgBlink{0%,100%{background-color:rgba(231,76,60,0.28);}50%{background-color:rgba(231,76,60,0.06);}}
 .trouble-blink-card{animation:cardBgBlink 1.2s ease-in-out infinite!important;}
@@ -2390,7 +2393,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <span class="slc-alert" id="lineA1-alert"></span>
         </div>
         <div class="slc-time" id="lineA1-time"></div>
-        <div class="slc-stop" id="lineA1-stop" style="display:none;">計画停止</div>
+        <div class="slc-stop" id="lineA1-stop" style="display:none;">予定なし</div>
       </div>
     </foreignObject>
   </g>
@@ -2414,7 +2417,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <span class="slc-alert" id="lineA2-alert"></span>
         </div>
         <div class="slc-time" id="lineA2-time"></div>
-        <div class="slc-stop" id="lineA2-stop" style="display:none;">計画停止</div>
+        <div class="slc-stop" id="lineA2-stop" style="display:none;">予定なし</div>
       </div>
     </foreignObject>
   </g>
@@ -2438,7 +2441,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <span class="slc-alert" id="lineB1-alert"></span>
         </div>
         <div class="slc-time" id="lineB1-time"></div>
-        <div class="slc-stop" id="lineB1-stop" style="display:none;">計画停止</div>
+        <div class="slc-stop" id="lineB1-stop" style="display:none;">予定なし</div>
       </div>
     </foreignObject>
   </g>
@@ -2462,7 +2465,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <span class="slc-alert" id="lineB2-alert"></span>
         </div>
         <div class="slc-time" id="lineB2-time"></div>
-        <div class="slc-stop" id="lineB2-stop" style="display:none;">計画停止</div>
+        <div class="slc-stop" id="lineB2-stop" style="display:none;">予定なし</div>
       </div>
     </foreignObject>
   </g>
@@ -2486,7 +2489,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <span class="slc-alert" id="lineBP2-alert"></span>
         </div>
         <div class="slc-time" id="lineBP2-time"></div>
-        <div class="slc-stop" id="lineBP2-stop" style="display:none;">計画停止</div>
+        <div class="slc-stop" id="lineBP2-stop" style="display:none;">予定なし</div>
       </div>
     </foreignObject>
   </g>
@@ -2510,7 +2513,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <span class="slc-alert" id="lineCP3-alert"></span>
         </div>
         <div class="slc-time" id="lineCP3-time"></div>
-        <div class="slc-stop" id="lineCP3-stop" style="display:none;">計画停止</div>
+        <div class="slc-stop" id="lineCP3-stop" style="display:none;">予定なし</div>
       </div>
     </foreignObject>
   </g>
@@ -2534,7 +2537,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <span class="slc-alert" id="lineCP3_2-alert"></span>
         </div>
         <div class="slc-time" id="lineCP3_2-time"></div>
-        <div class="slc-stop" id="lineCP3_2-stop" style="display:none;">計画停止</div>
+        <div class="slc-stop" id="lineCP3_2-stop" style="display:none;">予定なし</div>
       </div>
     </foreignObject>
   </g>
@@ -2558,7 +2561,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <span class="slc-alert" id="lineRobot-alert"></span>
         </div>
         <div class="slc-time" id="lineRobot-time"></div>
-        <div class="slc-stop" id="lineRobot-stop" style="display:none;">計画停止</div>
+        <div class="slc-stop" id="lineRobot-stop" style="display:none;">予定なし</div>
       </div>
     </foreignObject>
   </g>
@@ -3308,7 +3311,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
         <label>停止・トラブル</label>
         <div style="display:flex;gap:6px;align-items:stretch;">
           <button type="button" id="iStopBtn" onclick="inputStopLine()"
-            style="flex:1;padding:7px 10px;background:#dc2626;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">■ 停止する（トラブル記録）</button>
+            style="flex:1;padding:7px 10px;background:#dc2626;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">■ 停止する（トラブル・計画停止）</button>
           <button type="button" id="iResumeBtn" onclick="inputResumeLine()"
             style="flex:1;padding:7px 10px;background:#16a34a;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">▶ 再開する</button>
         </div>
@@ -3653,6 +3656,8 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <option value="品質問題">🔍 品質問題</option>
           <option value="人員不足">👤 人員不足</option>
           <option value="その他">📝 その他</option>
+          <!-- ★計画停止（2026-12-14 社長指示）。これを選ぶとアラームを出さない -->
+          <option value="計画停止">⏸ 計画停止（予定どおり止める・アラームを出しません）</option>
         </select>
       </div>
       <div class="fg2" style="margin-bottom:9px;">
@@ -7599,6 +7604,7 @@ const STATUS_COLORS = {
   running: {bg:'#1d4ed8', text:'white',   sub:'#93c5fd', label:'稼働中'},
   waiting: {bg:'#e2e8f0', text:'#374151', sub:'#94a3b8', label:'待機中'},
   stop:    {bg:'#dc2626', text:'white',   sub:'#fca5a5', label:'停止中'},
+  pause:   {bg:'#64748b', text:'white',   sub:'#cbd5e1', label:'一時停止（予定）'},
 };
 
 function _linesJobsHash(lines){
@@ -7639,11 +7645,20 @@ function lineOpenEnds(line){
                        && (!x.j.actualEnd || x.j.actualEnd === ''));
 }
 
+/* ★計画停止（2026-12-14 社長「計画停止の場合はどうしたらいいでしょうか？」）。
+   止めるのが分かっていて止めるとき。記録はこれまでどおりトラブル・停止記録に入れるが、
+   この種類だけは赤いアラーム（カードの色変わり・点滅・⚠の帯）を出さず、
+   ロス記録でもトラブルと分けて数える。
+   止まっていた時間をCT達成率・段取り時間から引くのと、見込み完了を後ろへずらすのは
+   今までどおり（実際に作っていない時間なので）。 */
+function isPlannedStop(t){ return !!t && String((t && t.type) || '') === '計画停止'; }
+
 function lineAutoStatus(line){
   if(!line) return 'waiting';
   // 停止中＝トラブル・停止記録が終わっていない（実績入力の「停止する」で入る）
   const trb = (Array.isArray(line.troubles) ? line.troubles : []).filter(t => t && t.start && !t.end);
-  if(trb.length) return 'stop';
+  /* ★計画停止だけで止まっているときは、赤の「停止中」にしない（2026-12-14 社長指示） */
+  if(trb.length) return trb.every(isPlannedStop) ? 'pause' : 'stop';
   if(line.stopped === true) return 'stop';
   const jobs = (Array.isArray(line.jobs) ? line.jobs : [])
     .filter(j => j && !j.history && (j.plan||0) > 0);
@@ -7682,6 +7697,7 @@ function _iSetHint(txt, color){
 const I_STAT_LABEL = {
   running:{t:'● 稼働中', c:'#1d4ed8'}, setup:{t:'● 段取り中', c:'#1a1a1a'},
   stop:   {t:'■ 停止中', c:'#dc2626'}, waiting:{t:'○ 待機中', c:'#94a3b8'},
+  pause:  {t:'⏸ 一時停止（予定）', c:'#64748b'},
 };
 function _iRenderAutoStat(id){
   const el = document.getElementById('iAutoStat');
@@ -7711,10 +7727,14 @@ window.updateInputStopUI = function(){
     const p = String(t.start).split(':');
     const sm = (+p[0]) * 60 + (+p[1] || 0);
     const n = new Date(), mins = Math.max(0, n.getHours() * 60 + n.getMinutes() - sm);
-    _iSetHint(`⛔ 停止中：${t.type || '停止'}　${t.start}から ${mins}分`
-      + (on.length > 1 ? `（ほか${on.length - 1}件）` : ''), '#dc2626');
+    /* ★計画停止だけのときは赤くしない（2026-12-14 社長指示） */
+    const allPlan = on.every(isPlannedStop);
+    _iSetHint((allPlan ? `⏸ 計画停止中　${t.start}から ${mins}分`
+                       : `⛔ 停止中：${t.type || '停止'}　${t.start}から ${mins}分`)
+      + (on.length > 1 ? `（ほか${on.length - 1}件）` : ''), allPlan ? '#64748b' : '#dc2626');
   } else {
-    _iSetHint('止まったら「停止する」。片付いたら「再開する」を押してください');
+    _iSetHint('止まったら「停止する」。片付いたら「再開する」を押してください'
+      + '（予定どおり止めるときは、原因で「⏸ 計画停止」を選んでください）');
   }
 };
 window.inputStopLine = function(){
@@ -7908,6 +7928,7 @@ function updateFactoryView(lines){
     running: {bg:'#1d4ed8', label:'稼働中'},
     waiting: {bg:'#94a3b8', label:'待機中'},
     stop:    {bg:'#dc2626', label:'停止中'},
+    pause:   {bg:'#64748b', label:'一時停止'},
   };
 
   // 各カード定義: ids（Firebaseキー、優先順）、要素プレフィックス、コンパクト表示か
@@ -7943,7 +7964,8 @@ function updateFactoryView(lines){
     const stopEl = document.getElementById(prefix + '-stop');
 
     if(!hasPlan){
-      // 計画停止表示
+      // 予定なし表示（★2026-12-14 これは「その日の予定が1件も無いライン」。
+      //   止めると決めて止める「計画停止」とは別物なので、言葉を分けた）
       if(stopEl) stopEl.style.display = '';
       ['part','ct','est','sched','alert','time'].forEach(k => {
         const el = document.getElementById(prefix + '-' + k);
@@ -8057,6 +8079,7 @@ function updateFactoryView(lines){
       if(loss){
         if(loss.setupOver > 0) bits.push(`段取+${loss.setupOver}`);
         if(loss.stopMin   > 0) bits.push(`停止+${loss.stopMin}`);
+        if(loss.planStopMin > 0) bits.push(`計画停止+${loss.planStopMin}`);
       }
       const nx = (nextJob && nextJob.part)
         ? `次: ${nextJob.part}${nextJob.start ? `  ${nextJob.start}〜${nextJob.end||''}` : ''}` : '';
@@ -8127,6 +8150,7 @@ function updatePersonPanel(){
     setup:  {bg:'#1a1a1a',text:'white',label:'段取中'},
     waiting:{bg:'#94a3b8',text:'white',label:'待機中'},
     stop:   {bg:'#dc2626',text:'white',label:'停止中'},
+    pause:  {bg:'#64748b',text:'white',label:'一時停止'},
   };
   const mkBadge = st => {
     const b = BS[st] || BS.waiting;
@@ -8147,8 +8171,8 @@ function updatePersonPanel(){
       const hasPlan = plan > 0 || jobs.some(j => (j.plan||0) > 0);
 
       if(!hasPlan){
-        // 計画停止
-        bodyHtml = `<div class="pp-stop">計画停止</div>`;
+        // 予定なし（その日の予定が1件も無い）
+        bodyHtml = `<div class="pp-stop">予定なし</div>`;
       } else {
         const part = ownLine.part || '--';
         const pct  = plan > 0 ? Math.round(actual / plan * 100) : null;
@@ -10236,8 +10260,8 @@ function renderKanbanCol(colDef, allEntries){
     if(ownLine){
       const st   = ownLine.status || 'waiting';
       const jobs = Array.isArray(ownLine.jobs) ? ownLine.jobs : [];
-      const BADGE_BG = {running:'#1d4ed8',setup:'#1a1a1a',waiting:'#94a3b8',stop:'#dc2626'};
-      const BADGE_LB = {running:'稼働中',setup:'段取中',waiting:'待機中',stop:'停止中'};
+      const BADGE_BG = {running:'#1d4ed8',setup:'#1a1a1a',waiting:'#94a3b8',stop:'#dc2626',pause:'#64748b'};
+      const BADGE_LB = {running:'稼働中',setup:'段取中',waiting:'待機中',stop:'停止中',pause:'一時停止'};
 
       if(jobs.length > 0){
         // jobs を開始時刻順にソートして1ジョブ1カード
@@ -10278,7 +10302,7 @@ function renderKanbanCol(colDef, allEntries){
             <div class="kcard-time" style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
               <span>—</span>${badge}
             </div>
-            <div class="kcard-part" style="color:#94a3b8;font-style:italic;">計画停止</div>
+            <div class="kcard-part" style="color:#94a3b8;font-style:italic;">予定なし</div>
           </div>`;
         } else {
           const pct     = plan > 0 ? Math.round(actual/plan*100) : null;
@@ -12907,6 +12931,7 @@ function fmapBoardNow(){
 }
 function fmapBdLabel(st){
   return st==='setup' ? fmT('bdSetup') : st==='stop' ? fmT('bdStop')
+       : st==='pause' ? fmT('bdPause')
        : st==='waiting' ? fmT('bdWait') : st ? fmT('bdRun') : '';
 }
 
@@ -13097,8 +13122,8 @@ ja:{
  clNow:'いま　', clSoon:'このあと　', andW:' と ', more:'ほか%1件',
  svgC:'※どの機械を使うかは品番ごとに変わるので、C1〜C11には色を付けていません',
  svgB5a:'B5はBライン', svgB5b:'（下の枠）',
- stRun:'生産中', stSetup:'段取中', stStop:'停止', stIdle:'待機',
- bdSetup:'段取り中', bdStop:'停止', bdWait:'待機中', bdRun:'生産中',
+ stRun:'生産中', stSetup:'段取中', stStop:'停止', stIdle:'待機', stPause:'一時停止',
+ bdSetup:'段取り中', bdStop:'停止', bdWait:'待機中', bdRun:'生産中', bdPause:'一時停止（予定）',
  whyBoard:'進捗ボードは「%1」です', whyNoStart:'生産開始の報告がまだです（見込み %1）',
  late:'遅れ%1分', early:'先行%1分', planWas:'（計画 %1〜%2）',
  offIn:'⚠ 休みの人が入っています：%1', dupIn:'⚠ 重なり：%1', dupBadge:'重なり',
@@ -13160,8 +13185,8 @@ en:{
  clNow:'Now　', clSoon:'Later　', andW:' and ', more:'%1 more',
  svgC:'* Which machine is used changes with the part, so C1-C11 are not coloured',
  svgB5a:'B5 is on B line', svgB5b:'(box below)',
- stRun:'Running', stSetup:'Setup', stStop:'Stopped', stIdle:'Idle',
- bdSetup:'in setup', bdStop:'stopped', bdWait:'waiting', bdRun:'running',
+ stRun:'Running', stSetup:'Setup', stStop:'Stopped', stIdle:'Idle', stPause:'Paused',
+ bdSetup:'in setup', bdStop:'stopped', bdWait:'waiting', bdRun:'running', bdPause:'paused (planned)',
  /* ★狭い札（A1・A2）でもはみ出さないよう短くする。くわしくは凡例に書いた */
  whyBoard:'Board: %1', whyNoStart:'Start not reported (forecast %1)',
  late:'%1 min late', early:'%1 min early', planWas:'(plan %1-%2)',
@@ -13240,7 +13265,7 @@ function fmapToggleLang(){
 
 function fmapStLabel(st){
   return st==='run' ? fmT('stRun') : st==='setup' ? fmT('stSetup')
-       : st==='stop' ? fmT('stStop') : fmT('stIdle');
+       : st==='stop' ? fmT('stStop') : st==='pause' ? fmT('stPause') : fmT('stIdle');
 }
 function fmapState(lineId, allEntries, tl, t){
   var cur = null, nexts = [], curs = [];
@@ -13290,6 +13315,7 @@ function fmapState(lineId, allEntries, tl, t){
       if(bd.status === 'setup')        { state = 'setup'; }
       else if(bd.status === 'waiting') { state = 'idle';  }
       else if(bd.status === 'stop')    { state = 'stop';  }
+      else if(bd.status === 'pause')   { state = 'pause'; }   /* ★計画停止（2026-12-14） */
       else                             { state = 'run';   }
       if(state !== 'run') why = fmTf('whyBoard', fmapBdLabel(bd.status));
     }
@@ -13350,6 +13376,7 @@ function fmapStOf(srcLine, c, t){
       if(bd.status === 'setup')        state = 'setup';
       else if(bd.status === 'waiting') state = 'idle';
       else if(bd.status === 'stop')    state = 'stop';
+      else if(bd.status === 'pause')   state = 'pause';       /* ★計画停止（2026-12-14） */
       else                             state = 'run';
       if(state !== 'run') why = fmTf('whyBoard', fmapBdLabel(bd.status));
     }
@@ -13410,7 +13437,8 @@ function fmapSplitC(sts, tl, t){
 function fmapChip(m, sts){
   var st   = m.line ? (sts[m.line]||{}).state : 'idle';
   var col  = m.line ? fmapCol(m.line) : '#94a3b8';
-  var fill = (st==='run') ? col : (st==='setup' ? '#fde68a' : (st==='stop' ? '#fecaca' : '#ffffff'));
+  /* ★計画停止（pause）は灰色。赤くしない（2026-12-14 社長指示） */
+  var fill = (st==='run') ? col : (st==='setup' ? '#fde68a' : (st==='stop' ? '#fecaca' : (st==='pause' ? '#e2e8f0' : '#ffffff')));
   var txt  = (st==='run') ? '#ffffff' : (st==='setup' ? '#92400e' : (st==='stop' ? '#991b1b' : '#334155'));
   var strk = (st==='run') ? col : (st==='setup' ? '#f59e0b' : (st==='stop' ? '#ef4444' : '#64748b'));
   var bx = m.x + (m.lev ? 16 : 0), bw = m.w - (m.lev ? 16 : 0);
@@ -13447,7 +13475,7 @@ function fmapCard(cd, sts, tl, t){
   var dl  = g.srcLine || cd.line;
   var on  = (g.state!=='idle');
   var bg  = (g.state==='run') ? '#fefce8' : (g.state==='setup' ? '#fff7ed'
-          : (g.state==='stop' ? '#fef2f2' : '#f8fafc'));
+          : (g.state==='stop' ? '#fef2f2' : (g.state==='pause' ? '#f1f5f9' : '#f8fafc')));
   var inner = '<div class="fk '+g.state+(cd.w<140?' sm':'')+'" style="--c:'+col+';">'
     + '<div class="fk-h"><b>'+fmapEsc(cd.line)+'</b>'
     + (cd.mc ? '<i>'+fmapEsc(cd.mc)+'</i>' : '')
@@ -18853,7 +18881,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.14-6';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.14-7';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
@@ -21773,21 +21801,26 @@ function lossJobRows(l,id){
     const weM=(jWE&&jWE!=='')?timeToMin(jWE):(jAct>0?lastCountMin(j,l):null);
     const actNet=(wsM!==null&&weM!==null)?netMins(wsM,weM):0;
     // その品番を流していた時間帯に重なった停止
-    let stop=0; const stopTypes=[];
+    /* ★計画停止はトラブルと分けて数える（2026-12-14 社長指示）。
+       どちらもCTの分母からは引くが、ロスの合計にはトラブルだけを入れる。 */
+    let stop=0, planStop=0; const stopTypes=[];
     if(wsM!==null){
       const endForStop=(weM!==null?weM:nowMin);
       trbs.forEach(function(t){
         const ts=timeToMin(t.start), te=t.end?timeToMin(t.end):nowMin;
         if(ts===null||te===null||te<=ts) return;
         const os=Math.max(ts,wsM), oe=Math.min(te,endForStop);
-        if(oe>os){ stop+=netMins(os,oe); if(stopTypes.indexOf(t.type||'停止')<0) stopTypes.push(t.type||'停止'); }
+        if(oe<=os) return;
+        if(isPlannedStop(t)){ planStop+=netMins(os,oe); return; }
+        stop+=netMins(os,oe);
+        if(stopTypes.indexOf(t.type||'停止')<0) stopTypes.push(t.type||'停止');
       });
     }
-    stop=Math.round(stop);
+    stop=Math.round(stop); planStop=Math.round(planStop);
     /* ★止まっていた時間は「作っていた時間」ではないので、CTの分母から引く
        （2026-11-19 社長指示）。トラブルのぶんまでサイクルタイムの悪さとして
        出ていた（例＝11/18 Bライン 64210…B② の83%） */
-    const actNetRun=Math.max(0,actNet-stop);
+    const actNetRun=Math.max(0,actNet-stop-planStop);
     const ct=(stdCT>0&&actNetRun>0&&jAct>0)?Math.round(jAct*stdCT/actNetRun*100):null;
     const effPlan=j.revisedPlan||j.plan;
     const started=!!(jWS||jAct>0);
@@ -21807,7 +21840,7 @@ function lossJobRows(l,id){
       setupMin:Math.round(disp), setupStd:std, setupOver:over, setupRate:setupRate, noSetup:!!j.noSetup,
       setupRaw:dispRaw, setupStop:setupStop, actNetRun:actNetRun, actNetRaw:actNet,
       setupCause:j.setupCause||'', needCause:setupNeedsCause(setupRate,over),
-      ctRate:ct, qtyRate:qty, stopMin:stop, stopTypes:stopTypes, done:done,
+      ctRate:ct, qtyRate:qty, stopMin:stop, planStopMin:planStop, stopTypes:stopTypes, done:done,
       started:started, note:j.note||'', causes:causes});
   });
   return rows;
@@ -21821,15 +21854,18 @@ function calcLineLoss(l, id){
   lossJobRows(l,id).forEach(function(r){
     if(r.setupOver>0){ setupOver+=r.setupOver; setupRows.push(r.row+'行目 +'+r.setupOver+'分'); }
   });
-  let stopMin=0;
+  /* ★計画停止はロスの合計に入れない（2026-12-14 社長指示）。別に数えて出す */
+  let stopMin=0, planStopMin=0;
   (l.troubles||[]).forEach(function(t){
     if(!t||!t.start) return;
     const ts=timeToMin(t.start);
     const te=t.end?timeToMin(t.end):nowMin;
-    if(ts!==null&&te!==null&&te>ts) stopMin+=netMins(ts,te);
+    if(ts===null||te===null||te<=ts) return;
+    if(isPlannedStop(t)) planStopMin+=netMins(ts,te); else stopMin+=netMins(ts,te);
   });
-  stopMin=Math.round(stopMin);
-  return {setupOver:setupOver, stopMin:stopMin, total:setupOver+stopMin, setupRows:setupRows};
+  stopMin=Math.round(stopMin); planStopMin=Math.round(planStopMin);
+  return {setupOver:setupOver, stopMin:stopMin, planStopMin:planStopMin,
+          total:setupOver+stopMin, setupRows:setupRows};
 }
 
 function calcLineRate(l){
@@ -22052,6 +22088,8 @@ function getProRata(l){
 function getStatus(l){
   if(l.status==='setup') return{lbl:'段取り中',bdg:'su',card:'s-su',bar:'c-su',pr:null};
   if(l.status==='stop')  return{lbl:'停止',bdg:'st',card:'s-st',bar:'c-st',pr:null};
+  /* ★計画停止は待機と同じ落ち着いた見た目にする（2026-12-14 社長指示） */
+  if(l.status==='pause') return{lbl:'一時停止（予定）',bdg:'wt',card:'s-wt',bar:'c-wt',pr:null};
   if(l.status==='waiting')return{lbl:'待機中',bdg:'wt',card:'s-wt',bar:'c-wt',pr:null};
   const pr=getProRata(l);
   const pv=pr&&pr.proRata&&pr.proRata>0?pr.proRata:0;
@@ -22334,13 +22372,15 @@ function renderBoard(){
           }
           const trbs=(l.troubles||[]).filter(t=>t&&t.start);
           if(trbs.length>0){
-            let troubleNet=0;
+            /* ★計画停止はトラブルと分けて書く（2026-12-14 社長指示） */
+            let troubleNet=0, planNetStop=0;
             trbs.forEach(t=>{
               const ts=timeToMin(t.start);
               const te=t.end?timeToMin(t.end):Math.min(updM,em2);
-              if(ts&&te>ts) troubleNet+=netMins(ts,te);
+              if(ts&&te>ts){ if(isPlannedStop(t)) planNetStop+=netMins(ts,te); else troubleNet+=netMins(ts,te); }
             });
-            if(troubleNet>0) breakdownParts.push('トラブル +'+Math.round(troubleNet)+'分');
+            if(troubleNet>0)  breakdownParts.push('トラブル +'+Math.round(troubleNet)+'分');
+            if(planNetStop>0) breakdownParts.push('計画停止 +'+Math.round(planNetStop)+'分');
           }
           delayDisp='<div style="font-size:10px;color:#c0392b;font-weight:700;margin-top:2px;">'+when
                    +'計画比 '+pd.minutes+'分遅れ（'+(-pd.diff).toLocaleString()+'個不足）</div>';
@@ -22582,7 +22622,11 @@ function renderBoard(){
     }
     // ===== トラブル状態の計算（複数件対応）=====
     const allTroubles=(l.troubles||[]).filter(t=>t&&t.start);
-    const ongoingTroubles=allTroubles.filter(t=>!t.end);
+    /* ★計画停止はアラームを出さない（2026-12-14 社長指示）。
+       続いていてもカードを赤くしない・点滅させない。帯は灰色で別に出す。 */
+    const ongoingAll=allTroubles.filter(t=>!t.end);
+    const ongoingTroubles=ongoingAll.filter(t=>!isPlannedStop(t));
+    const ongoingPlanned=ongoingAll.filter(isPlannedStop);
     const endedTroubles=allTroubles.filter(t=>t.end);
     const hasOngoingTrouble=ongoingTroubles.length>0;
     const nowMT=new Date().getHours()*60+new Date().getMinutes();
@@ -22606,13 +22650,26 @@ function renderBoard(){
         '</div>';
       });
     }
+    /* ★計画停止の帯。経過時間は出すが、あおらない（2026-12-14 社長指示） */
+    ongoingPlanned.forEach(t=>{
+      const sm=timeToMin(t.start);
+      const elapsed=Math.max(0,nowMT-sm);
+      const h=Math.floor(elapsed/60),mv=elapsed%60;
+      const elStr=h>0?(h+'時間'+(mv>0?mv+'分':'')+'経過'):(mv+'分経過');
+      troubleBarHtml+='<div class="tbar pstop" data-tstart="'+t.start+'">'+
+        '<span style="color:#475569;font-weight:700;">⏸ 計画停止</span>'+
+        '<span style="color:#888;">'+t.start+'〜継続中</span>'+
+        (t.note?'<span style="color:#999;margin-left:4px;font-size:9px;">'+t.note+'</span>':'')+
+        '<span class="telapsed" style="color:#475569;font-weight:700;margin-left:auto;">'+elStr+'</span>'+
+      '</div>';
+    });
     // 終了済みトラブル（最新2件）
     endedTroubles.slice(-2).forEach(t=>{
       const sm=timeToMin(t.start),em2=timeToMin(t.end);
       const dur=Math.max(0,em2-sm);
       const h=Math.floor(dur/60),mv=dur%60;
       const durStr=h>0?(h+'時間'+(mv>0?mv+'分':'')):(mv+'分');
-      troubleBarHtml+='<div class="tbar done"><span style="color:#888;">✓ '+t.type+'　'+t.start+'〜'+t.end+'（'+durStr+'）'+(t.note?'　'+t.note:'')+'</span></div>';
+      troubleBarHtml+='<div class="tbar done"><span style="color:#888;">'+(isPlannedStop(t)?'⏸ ':'✓ ')+t.type+'　'+t.start+'〜'+t.end+'（'+durStr+'）'+(t.note?'　'+t.note:'')+'</span></div>';
     });
     // カード背景色（しきい値は troubleThresh 参照）
     const blinkCard=hasOngoingTrouble&&maxElapsed>=troubleThresh.b;
@@ -22702,6 +22759,7 @@ function renderBoard(){
           if(lo.setupOver>0) parts.push('段取超過 +'+lo.setupOver+'分'
             +(lo.setupRows&&lo.setupRows.length?'<span style="color:#bbb;">（'+lo.setupRows.join('・')+'）</span>':''));
           if(lo.stopMin>0)   parts.push('停止 +'+lo.stopMin+'分');
+          if(lo.planStopMin>0) parts.push('計画停止 +'+lo.planStopMin+'分');
           return '<div style="flex:1;background:'+(has?'rgba(231,76,60,0.07)':'rgba(0,0,0,0.04)')+';border-radius:6px;padding:6px 8px;">'+
             '<div style="font-size:9px;color:#888;margin-bottom:2px;">ロスタイム（段取超過・停止）</div>'+
             '<div style="font-size:18px;font-weight:700;color:'+col+';">'+(has?'+'+lo.total+'分':'なし')+'</div>'+
@@ -22922,7 +22980,7 @@ function updateTroubleColors(){
     }
   });
   // 各トラブルバーの経過時間テキスト更新
-  document.querySelectorAll('.tbar.ongoing[data-tstart]').forEach(function(bar){
+  document.querySelectorAll('.tbar.ongoing[data-tstart], .tbar.pstop[data-tstart]').forEach(function(bar){
     const elapsed=Math.max(0,nowM-timeToMin(bar.dataset.tstart));
     const elEl=bar.querySelector('.telapsed');
     if(elEl){const h=Math.floor(elapsed/60),m=elapsed%60;elEl.textContent=h>0?(h+'時間'+(m>0?m+'分':'')+'経過'):(m+'分経過');}
@@ -22997,7 +23055,7 @@ function buildLossRecord(l,id){
     estFinish:(lr&&lr.estFinish)?lr.estFinish:null,
     planEnd:(lr&&lr.planEndTime)?lr.planEndTime:null,
     delayMin:(pe!==null&&ef!==null)?(ef-pe):null,
-    setupOver:lo?lo.setupOver:0, stopMin:lo?lo.stopMin:0,
+    setupOver:lo?lo.setupOver:0, stopMin:lo?lo.stopMin:0, planStopMin:lo?lo.planStopMin:0,
     troubles:(l.troubles||[]).filter(t=>t&&t.start)
       .map(t=>({type:t.type||'', start:t.start, end:t.end||null, note:t.note||null})),
     jobs:rows, ts:Date.now()
@@ -23363,6 +23421,7 @@ function _lhRenderDay(recs){
         +'CT '+(r.ctRate!=null?r.ctRate+'%':'--')
         +(r.setupOver>0?'　段取超過 +'+r.setupOver+'分':'')
         +(r.stopMin>0?'　停止 +'+r.stopMin+'分':'')
+        +(r.planStopMin>0?'　計画停止 +'+r.planStopMin+'分':'')
         +(r.delayMin!=null&&r.delayMin>0?'　計画より +'+r.delayMin+'分':'')
         +'</span></div>';
       const rows=r.jobs.map(function(j){
@@ -23371,14 +23430,20 @@ function _lhRenderDay(recs){
         +'<td style="vertical-align:top;"><b>'+_lhEsc(j.part)+'</b>'+(j.note?'<span style="font-size:11.5px;color:#999;margin-left:10px;">📝 '+_lhEsc(j.note)+'</span>':'')+'</td>'
         +'<td class="lh-num">'+(j.actual||0).toLocaleString()+' / '+(j.plan||0).toLocaleString()+'</td>'
         +'<td class="lh-num">'+_lhPct(j.ctRate)
-          +((j.stopMin>0&&j.ctRate!=null)?'<div style="font-size:11px;color:#9d174d;">停止'+j.stopMin+'分を除く</div>':'')+'</td>'
+          +((((j.stopMin||0)+(j.planStopMin||0))>0&&j.ctRate!=null)
+            ?'<div style="font-size:11px;color:#9d174d;">'
+              +(j.stopMin>0?'停止'+j.stopMin+'分':'')
+              +((j.stopMin>0&&j.planStopMin>0)?'・':'')
+              +(j.planStopMin>0?'計画停止'+j.planStopMin+'分':'')
+              +'を除く</div>':'')+'</td>'
         +'<td class="lh-num">'+(j.noSetup?'<span style="color:#ccc;">なし</span>'
             :(j.setupMin>0?j.setupMin+'/'+j.setupStd+'分':'<span style="color:#ccc;">--/'+j.setupStd+'分</span>'))
           +((j.setupStop>0)?'<div style="font-size:11px;color:#9d174d;">'+j.setupRaw+'分から停止'+j.setupStop+'分を除く</div>':'')+'</td>'
         +'<td class="lh-num">'+_lhSetupRate(_lhRate(j))+'</td>'
         +'<td class="lh-num">'+_lhMin(j.setupOver)+'</td>'
         +'<td class="lh-num">'+_lhMin(j.stopMin)
-          +((j.stopTypes&&j.stopTypes.length)?'<div style="font-size:11.5px;color:#9d174d;">'+_lhEsc(j.stopTypes.join('・'))+'</div>':'')+'</td>'
+          +((j.stopTypes&&j.stopTypes.length)?'<div style="font-size:11.5px;color:#9d174d;">'+_lhEsc(j.stopTypes.join('・'))+'</div>':'')
+          +((j.planStopMin>0)?'<div style="font-size:11.5px;color:#64748b;">⏸ 計画停止 '+j.planStopMin+'分</div>':'')+'</td>'
         +'<td style="color:#888;white-space:nowrap;vertical-align:top;">'+_lhEsc(j.actStart||'--')+'〜'+_lhEsc(j.actEnd||'')
           +'<div style="font-size:11.5px;color:#bbb;">計画 '+_lhEsc(j.planStart)+'〜'+_lhEsc(j.planEnd)+'</div></td>'
         +'<td>'+_lhTags(j.causes)
@@ -23470,14 +23535,14 @@ function _lhCauseSummary(recs){
 window.lhCsv=function(){
   if(!_lhData.length){ alert('出力する記録がありません'); return; }
   const head=['日付','ライン','行','品番','計画数','実績数','CT達成率',
-              '段取(分)','標準段取(分)','段取比(%)','段取超過(分)','停止(分)','停止の種類',
+              '段取(分)','標準段取(分)','段取比(%)','段取超過(分)','停止(分)','停止の種類','計画停止(分)',
               '実績開始','実績終了','計画開始','計画終了','原因','段取り超過の原因','備考'];
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const out=[head.join(',')];
   _lhData.forEach(function(r){ r.jobs.forEach(function(j){
     out.push([r.date,r.lineName||r.lineId,j.row,j.part,j.plan,j.actual,j.ctRate,
       j.noSetup?'':j.setupMin, j.noSetup?'':j.setupStd, _lhRate(j), j.setupOver, j.stopMin,
-      (j.stopTypes||[]).join('・'), j.actStart, j.actEnd, j.planStart, j.planEnd,
+      (j.stopTypes||[]).join('・'), j.planStopMin||0, j.actStart, j.actEnd, j.planStart, j.planEnd,
       (j.causes||[]).join('・'), j.setupCause||'', j.note].map(q).join(','));
   });});
   const blob=new Blob(['\ufeff'+out.join('\r\n')],{type:'text/csv;charset=utf-8;'});
@@ -23533,7 +23598,8 @@ window.addTrouble=function(){
   // カメラ点滅の同期＋（新規の進行中トラブルのみ）Slack通知＋履歴の永続化
   syncCamTrouble(LINE_CAM_AREA[_troubleLineId]);
   try{ persistLossRecord(_troubleLineId); }catch(e){}
-  if(!isEdit && !end) troubleSlackNotify(_troubleLineId, type, note);
+  /* ★計画停止はSlackへ「トラブル発生」を流さない（2026-12-14 社長指示） */
+  if(!isEdit && !end && type !== '計画停止') troubleSlackNotify(_troubleLineId, type, note);
   newTroubles.forEach(t=>_persistTroubleHist(_troubleLineId,t));
   document.getElementById('tEnd').value='';
   document.getElementById('tNote').value='';
@@ -23589,7 +23655,8 @@ window.deleteTrouble=function(idx){
   _renderTroubleList();
 };
 // ===== トラブル→カメラ点滅・Slack通知 の実処理 =====
-function _lineHasOngoing(lineId){ return ((lines[lineId]?.troubles)||[]).some(t=>t&&t.start&&!t.end); }
+/* ★計画停止はカメラを点滅させない（2026-12-14 社長指示） */
+function _lineHasOngoing(lineId){ return ((lines[lineId]?.troubles)||[]).some(t=>t&&t.start&&!t.end&&!isPlannedStop(t)); }
 // エリアに属するどれかのラインが進行中トラブルなら camera_grid の /trouble を active に、無ければ解除
 function syncCamTrouble(area){
   if(!area) return;
