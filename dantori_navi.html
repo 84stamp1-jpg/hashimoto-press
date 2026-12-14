@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.14-9 : ★<b>停止・トラブルを「ライン」ではなく「品番」に付けるようにした</b>（2026-12-14 社長指示「基本的にはラインの停止というよりは、品番の停止になりますので修正してください」）。★<b>これまで</b>＝停止記録はラインに1件付くだけで品番を持たず、<b>その時間帯に実績時間が重なった品番すべて</b>に配分していた。そのため 12/13 Cライン①の計画停止 15:00〜16:00（60分）が、止めた 18120-6MA-DW+2工程-2人 だけでなく、<b>15:25から別に流していた 18161-59B-A にも35分付いていた</b>（CT達成率の分母から引かれ、実際より良く出ていた）。★トラブル・停止記録に <b>「どの品番が止まったか」</b> の欄を足し、<b>その品番の段取り時間・CT達成率・ロス記録からだけ</b>引くようにした。(1)〔■ 停止する〕から開くと、<b>実績入力で選んでいる品番</b>が最初から入る（モーダルから直接開いたときは、いま流している品番）。(2)〔▶ 再開する〕は、<b>選んでいる品番の停止（と品番を決めていないライン全体の停止）だけ</b>を終わらせる。(3)進捗ボードの帯・モーダルの一覧・実績入力の文・トラブル履歴に<b>品番を出す</b>。(4)品番を決めずに「ライン全体」で記録することもできる（<b>2026-12-14 より前の記録はすべてこの扱い</b>なので、過去の数字は変わらない）。※<b>カードの色変わり・点滅・⚠の帯・カメラの点滅・Slack通知は今までどおりライン単位</b>（ラインのどれかが止まっていれば知らせる）。 -->
 <!-- H-Hub v2026.12.14-8 : ★<b>ロス記録の開始日・終了日の初期値を「当日」にした</b>（2026-12-14 社長指示「ロス記録の開始日、終了日の初期値は当日にしてください」）。これまでは開くと<b>前日</b>が入っていたので、今日の分を見るには毎回日付を直す必要があった。あわせて日付の早送りボタンに<b>「当日」</b>を足した（前日・7日・3か月はそのまま）。 -->
 <!-- H-Hub v2026.12.14-7 : ★<b>「⏸ 計画停止」を足した</b>（2026-12-14 社長「この製品を15:00まで生産していたが、一時停止して後から続きの生産をあるかもしれません。現状停止ボタンがありますが、トラブルの時と同じなので、設備トラブルのアラームが出たままになってしまいます。計画停止の場合はどうしたらいいでしょうか？」）。★<b>真因</b>＝〔停止する〕は原因に何を選んでも「終わっていないトラブル記録」を1件作るだけで、<code>lineAutoStatus()</code> は<b>記録があるかどうかしか見ていなかった</b>。だから「その他」でも赤の停止中になり、時間が経つとカードが黄→赤→点滅した。★トラブル・停止記録の原因に <b>「⏸ 計画停止」</b> を足し、この種類だけ扱いを分けた。(1)状態は赤の「停止中」ではなく灰色の<b>「一時停止（予定）」</b>（新しい状態 <code>pause</code>。進捗ボード・担当者パネル・カンバン・レイアウトの札と機械の箱に入れた)。(2)カードの<b>色変わり・点滅・⚠の赤帯を出さない</b>（帯は灰色で「⏸ 計画停止 15:00〜継続中 52分経過」）。(3)ロス記録では<b>トラブルと分けて数える</b>（原因のしるしに「トラブル」を立てない・ロスの合計に入れない・列とCSVに「計画停止(分)」を足した）。(4)<b>CT達成率と段取り時間から引くのと、見込み完了を後ろへずらすのは今までどおり</b>（実際に作っていない時間なので）。★あわせて、<b>その日の予定が1件も無いラインに出していた「計画停止」を「予定なし」に改めた</b>（同じ言葉が二つの意味になるため）。 -->
 <!-- H-Hub v2026.12.14-6 : 「📍 いまの位置」の名前の一覧を<b>縦に1列・左寄せ</b>にした（2026-12-14 社長「名前一覧を左寄せにしてくれれば呼ぶボタンに隠れないのではないでしょうか？」）。★幅はちょうど字の長さだけ（<code>width:max-content</code>）にしたので、右下の丸い「呼ぶ」のボタンと重ならない。★<b>縦に入りきらないときだけ2列に折り返す</b>（<code>flex-direction:column; flex-wrap:wrap</code>）ので、人が多い日でも名前が欠けない（14人で実測） -->
@@ -3660,6 +3661,13 @@ body{font-family:'Noto Sans JP',sans-serif;background:#eceae3;color:#1a1a1a;disp
           <option value="その他">📝 その他</option>
           <!-- ★計画停止（2026-12-14 社長指示）。これを選ぶとアラームを出さない -->
           <option value="計画停止">⏸ 計画停止（予定どおり止める・アラームを出しません）</option>
+        </select>
+      </div>
+      <!-- ★止まった品番を選ぶ（2026-12-14 社長指示「ラインの停止というよりは品番の停止」） -->
+      <div class="fi" style="margin-bottom:9px;">
+        <label>どの品番が止まったか <span style="font-size:9px;color:#aaa;">この品番の時間からだけ引きます</span></label>
+        <select id="tJob" style="width:100%;padding:7px 9px;border:1px solid #ddd;border-radius:6px;font-size:13px;font-family:inherit;">
+          <option value="">ライン全体（品番を決めない）</option>
         </select>
       </div>
       <div class="fg2" style="margin-bottom:9px;">
@@ -7655,6 +7663,25 @@ function lineOpenEnds(line){
    今までどおり（実際に作っていない時間なので）。 */
 function isPlannedStop(t){ return !!t && String((t && t.type) || '') === '計画停止'; }
 
+/* ★停止は「ライン」ではなく「品番」に付ける（2026-12-14 社長指示
+   「基本的にはラインの停止というよりは、品番の停止になりますので修正してください」）。
+   停止記録に品番（jobSeq・jobPart）を持たせ、その品番の時間からだけ引く。
+   品番が入っていない記録＝ライン全体の停止。2026-12-14 より前の記録もこれにあたるので、
+   これまでどおり時間の重なりでどの品番にも付く（過去の数字を変えないため）。 */
+function troubleJobKey(seq, part){ return (seq || '') + '|' + (part || ''); }
+function troubleJobLabel(t){
+  if(!t || !t.jobPart) return '';
+  return (t.jobSeq ? t.jobSeq + '. ' : '') + t.jobPart;
+}
+function troubleAppliesToJob(t, j){
+  if(!t || !t.jobPart) return true;                       // 品番の指定なし＝ライン全体
+  if(!j) return false;
+  if(String(t.jobPart) !== String(j.part || '')) return false;
+  if(t.jobSeq && j.seq && Number(t.jobSeq) !== Number(j.seq)) return false;
+  return true;
+}
+function troublesForJob(trbs, j){ return (trbs || []).filter(t => troubleAppliesToJob(t, j)); }
+
 function lineAutoStatus(line){
   if(!line) return 'waiting';
   // 停止中＝トラブル・停止記録が終わっていない（実績入力の「停止する」で入る）
@@ -7688,6 +7715,13 @@ function lineAutoStatus(line){
 //   停止する … 右上と同じトラブル・停止記録をその場で開く
 //   再開する … 続いているトラブルに終了時刻(いま)を入れる。稼働状況は自動で稼働中に戻る
 function _iLineId(){ const e = document.getElementById('iLine'); return e ? e.value : ''; }
+/* ★実績入力でいま選んでいる品番（2026-12-14 社長指示「ラインの停止というよりは品番の停止」） */
+function _iSelectedJob(){
+  const sel = document.getElementById('iPart');
+  const o = sel && sel.selectedOptions ? sel.selectedOptions[0] : null;
+  if(!o || !o.value) return null;
+  return { seq: (o.dataset && o.dataset.seq) || '', part: o.value };
+}
 function _iOngoingTroubles(id){
   const L = (window._pmLinesRealtime || {})[id];
   return ((L && Array.isArray(L.troubles)) ? L.troubles : []).filter(t => t && t.start && !t.end);
@@ -7731,12 +7765,14 @@ window.updateInputStopUI = function(){
     const n = new Date(), mins = Math.max(0, n.getHours() * 60 + n.getMinutes() - sm);
     /* ★計画停止だけのときは赤くしない（2026-12-14 社長指示） */
     const allPlan = on.every(isPlannedStop);
-    _iSetHint((allPlan ? `⏸ 計画停止中　${t.start}から ${mins}分`
-                       : `⛔ 停止中：${t.type || '停止'}　${t.start}から ${mins}分`)
+    /* ★どの品番の停止かも出す（2026-12-14 社長指示） */
+    const who = t.jobPart ? `${t.jobPart}　` : 'ライン全体　';
+    _iSetHint((allPlan ? `⏸ 計画停止中　${who}${t.start}から ${mins}分`
+                       : `⛔ 停止中：${t.type || '停止'}　${who}${t.start}から ${mins}分`)
       + (on.length > 1 ? `（ほか${on.length - 1}件）` : ''), allPlan ? '#64748b' : '#dc2626');
   } else {
     _iSetHint('止まったら「停止する」。片付いたら「再開する」を押してください'
-      + '（予定どおり止めるときは、原因で「⏸ 計画停止」を選んでください）');
+      + '（止まった品番を選んで記録します。予定どおり止めるときは、原因で「⏸ 計画停止」を選んでください）');
   }
 };
 window.inputStopLine = function(){
@@ -7745,7 +7781,8 @@ window.inputStopLine = function(){
   if(typeof window.openTroubleModal !== 'function'){
     _iSetHint('トラブル記録がまだ読み込まれていません', '#c0392b'); return;
   }
-  window.openTroubleModal(id);
+  /* ★実績入力で選んでいる品番を、そのまま停止記録の品番に出す（2026-12-14 社長指示） */
+  window.openTroubleModal(id, _iSelectedJob());
 };
 window.inputResumeLine = function(){
   const id = _iLineId();
@@ -7753,9 +7790,11 @@ window.inputResumeLine = function(){
   if(typeof window.resumeLineTrouble !== 'function'){
     _iSetHint('トラブル記録がまだ読み込まれていません', '#c0392b'); return;
   }
-  const n = window.resumeLineTrouble(id);
-  if(!n){ _iSetHint('いま続いている停止の記録はありません'); return; }
-  _iSetHint(`▶ 再開しました（停止の記録${n}件に終了時刻を入れました）`, '#16a34a');
+  /* ★選んでいる品番の停止（とライン全体の停止）だけを終わらせる（2026-12-14 社長指示） */
+  const job = _iSelectedJob();
+  const n = window.resumeLineTrouble(id, job);
+  if(!n){ _iSetHint(job ? `${job.part} で続いている停止の記録はありません` : 'いま続いている停止の記録はありません'); return; }
+  _iSetHint(`▶ 再開しました（${job ? job.part + ' の' : ''}停止の記録${n}件に終了時刻を入れました）`, '#16a34a');
   setTimeout(window.updateInputStopUI, 1200);
 };
 setInterval(() => { try{ window.updateInputStopUI(); }catch(e){} }, 5000);
@@ -18885,7 +18924,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.14-8';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.14-9';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
@@ -21790,7 +21829,8 @@ function lossJobRows(l,id){
     if(!j.noSetup&&disp>0){
       const sp=setupSpanFor(jobs,ji,jWS,
         cur?(l.setupStartTime||''):'', cur?(l.setupEndTime||''):'');
-      if(sp) setupStop=Math.min(Math.round(disp),stopOverlapMin(trbs,sp.from,sp.to,nowMin));
+      /* ★その品番に付いた停止だけを引く（2026-12-14 社長指示） */
+      if(sp) setupStop=Math.min(Math.round(disp),stopOverlapMin(troublesForJob(trbs,j),sp.from,sp.to,nowMin));
       if(setupStop>0) disp=Math.max(0,disp-setupStop);
     }
     const over=(!j.noSetup&&disp>0)?Math.max(0,Math.round(disp-std)):0;
@@ -21810,7 +21850,9 @@ function lossJobRows(l,id){
     let stop=0, planStop=0; const stopTypes=[];
     if(wsM!==null){
       const endForStop=(weM!==null?weM:nowMin);
-      trbs.forEach(function(t){
+      /* ★停止は品番に付く（2026-12-14 社長指示）。品番の指定が無い古い記録だけ、
+         これまでどおり時間の重なりでどの品番にも付ける */
+      troublesForJob(trbs,j).forEach(function(t){
         const ts=timeToMin(t.start), te=t.end?timeToMin(t.end):nowMin;
         if(ts===null||te===null||te<=ts) return;
         const os=Math.max(ts,wsM), oe=Math.min(te,endForStop);
@@ -21908,7 +21950,8 @@ function calcLineRate(l){
     /* ★止まっていた時間は「作っていた時間」ではないので引く（2026-11-19 社長指示）。
        ロス記録（lossJobRows）と同じ読み方にして、数字が食い違わないようにする */
     const actualNetRaw=(jAct>0&&wsJ&&weJ)?netMins(wsJ,weJ):0;
-    const actualNetJ=Math.max(0,actualNetRaw-stopOverlapMin(_trbs,wsJ,weJ,nowMin));
+    /* ★その品番に付いた停止だけを引く（2026-12-14 社長指示） */
+    const actualNetJ=Math.max(0,actualNetRaw-stopOverlapMin(troublesForJob(_trbs,j),wsJ,weJ,nowMin));
     const isDone=j.status==='done'||(j.actualEnd&&j.actualEnd!=='');
     const effectivePlan=j.revisedPlan||j.plan;
     info.push({j:j, sm:sm, em:em, planCT:planCT, jAct:jAct,
@@ -22648,6 +22691,8 @@ function renderBoard(){
         const noteStr=t.note?'<span style="color:#999;margin-left:4px;font-size:9px;">'+t.note+'</span>':'';
         troubleBarHtml+='<div class="tbar ongoing" data-tstart="'+t.start+'">'+
           '<span style="color:#c0392b;font-weight:700;">⚠ '+t.type+'</span>'+
+          /* ★どの品番の停止か（2026-12-14 社長指示） */
+          (t.jobPart?'<span style="color:#1d4ed8;font-weight:700;">'+t.jobPart+'</span>':'')+
           '<span style="color:#888;">'+t.start+'〜継続中</span>'+
           noteStr+
           '<span class="telapsed" style="color:#c0392b;font-weight:700;margin-left:auto;">'+elStr+'</span>'+
@@ -22662,6 +22707,7 @@ function renderBoard(){
       const elStr=h>0?(h+'時間'+(mv>0?mv+'分':'')+'経過'):(mv+'分経過');
       troubleBarHtml+='<div class="tbar pstop" data-tstart="'+t.start+'">'+
         '<span style="color:#475569;font-weight:700;">⏸ 計画停止</span>'+
+        (t.jobPart?'<span style="color:#1d4ed8;font-weight:700;">'+t.jobPart+'</span>':'')+
         '<span style="color:#888;">'+t.start+'〜継続中</span>'+
         (t.note?'<span style="color:#999;margin-left:4px;font-size:9px;">'+t.note+'</span>':'')+
         '<span class="telapsed" style="color:#475569;font-weight:700;margin-left:auto;">'+elStr+'</span>'+
@@ -22673,7 +22719,7 @@ function renderBoard(){
       const dur=Math.max(0,em2-sm);
       const h=Math.floor(dur/60),mv=dur%60;
       const durStr=h>0?(h+'時間'+(mv>0?mv+'分':'')):(mv+'分');
-      troubleBarHtml+='<div class="tbar done"><span style="color:#888;">'+(isPlannedStop(t)?'⏸ ':'✓ ')+t.type+'　'+t.start+'〜'+t.end+'（'+durStr+'）'+(t.note?'　'+t.note:'')+'</span></div>';
+      troubleBarHtml+='<div class="tbar done"><span style="color:#888;">'+(isPlannedStop(t)?'⏸ ':'✓ ')+t.type+(t.jobPart?'　'+t.jobPart:'')+'　'+t.start+'〜'+t.end+'（'+durStr+'）'+(t.note?'　'+t.note:'')+'</span></div>';
     });
     // カード背景色（しきい値は troubleThresh 参照）
     const blinkCard=hasOngoingTrouble&&maxElapsed>=troubleThresh.b;
@@ -23011,6 +23057,9 @@ function _renderTroubleList(){
     const noteStr=t.note?'<span style="color:#aaa;font-size:9px;margin-left:4px;">'+t.note+'</span>':'';
     return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;background:'+(ongoing?'rgba(231,76,60,0.08)':'rgba(0,0,0,0.03)')+';margin-bottom:4px;">'+
       '<span style="color:'+col+';font-weight:700;font-size:11px;">'+(ongoing?'⚠':'✓')+' '+t.type+'</span>'+
+      /* ★どの品番の停止か（2026-12-14 社長指示） */
+      (t.jobPart?'<span style="font-size:10.5px;color:#1d4ed8;font-weight:700;">'+_lhEsc(troubleJobLabel(t))+'</span>'
+                :'<span style="font-size:10.5px;color:#aaa;">ライン全体</span>')+
       '<span style="font-size:11px;color:#888;">'+t.start+'〜'+(t.end||'継続中')+'</span>'+
       '<span style="font-size:10px;color:'+col+';">'+durStr+'</span>'+
       noteStr+
@@ -23024,13 +23073,19 @@ function _renderTroubleList(){
 }
 
 // 実績入力の「再開する」から呼ぶ。続いているトラブルに終了時刻(いま)を入れる
-window.resumeLineTrouble=function(id){
+/* ★品番を渡すと、その品番の停止（と品番を決めていないライン全体の停止）だけを終わらせる。
+   渡さなければ今までどおり、続いている停止をぜんぶ終わらせる（2026-12-14 社長指示）。 */
+window.resumeLineTrouble=function(id, job){
   if(!id) return 0;
   const troubles=[..._getTroubles(id)];
   const n=new Date();
   const now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
   const closed=[];
-  troubles.forEach((t,i)=>{ if(t&&t.start&&!t.end){ troubles[i]={...t,end:now}; closed.push(troubles[i]); } });
+  troubles.forEach((t,i)=>{
+    if(!(t&&t.start&&!t.end)) return;
+    if(job&&job.part&&!troubleAppliesToJob(t,{part:job.part, seq:job.seq})) return;
+    troubles[i]={...t,end:now}; closed.push(troubles[i]);
+  });
   if(!closed.length) return 0;
   update(ref(db,'lines/'+id),{troubles});
   if(lines[id]) lines[id].troubles=troubles;
@@ -23559,12 +23614,42 @@ window.lhCsv=function(){
   a.click(); URL.revokeObjectURL(a.href);
 };
 
-window.openTroubleModal=function(id){
+/* ★止まった品番を選ぶ欄を作る（2026-12-14 社長指示）。
+   selKey は 'seq|品番'。見つからないときは「ライン全体」に戻す。 */
+function _fillTroubleJobs(id, selKey){
+  const sel=document.getElementById('tJob'); if(!sel) return;
+  const jobs=((lines[id]||{}).jobs||[]).filter(j=>j&&(j.plan||0)>0&&!j.history);
+  let h='<option value="">ライン全体（品番を決めない）</option>';
+  jobs.forEach(function(j){
+    const k=troubleJobKey(j.seq,j.part);
+    h+='<option value="'+_lhEsc(k)+'">'+(j.seq?j.seq+'. ':'')+_lhEsc(j.part||'')
+      +'（'+_lhEsc(j.start||'?')+'〜'+_lhEsc(j.end||'?')+'）</option>';
+  });
+  /* 予定から消えた品番の記録を直すときのために、無い品番でも選べるように足す */
+  if(selKey && jobs.every(j=>troubleJobKey(j.seq,j.part)!==selKey)){
+    h+='<option value="'+_lhEsc(selKey)+'">'+_lhEsc(selKey.split('|').slice(1).join('|'))+'（予定にありません）</option>';
+  }
+  sel.innerHTML=h;
+  sel.value=selKey||'';
+}
+/* いま流している品番（何も指定が無いときの既定） */
+function _curJobKey(id){
+  const L=lines[id]; if(!L) return '';
+  const js=(L.jobs||[]).filter(j=>j&&(j.plan||0)>0);
+  const ci=curJobIndex({...L,jobs:js});
+  let j=(ci>=0)?js[ci]:null;
+  /* 決まらないときは「始まっていて、まだ終わっていない品番」のいちばん後ろ */
+  if(!j) for(let i=js.length-1;i>=0;i--){ const x=js[i]; if(x&&x.actualStart&&!x.actualEnd){ j=x; break; } }
+  return j?troubleJobKey(j.seq,j.part):'';
+}
+window.openTroubleModal=function(id, preJob){
   _troubleLineId=id;
   _editingTroubleIdx=null;
   document.getElementById('troubleMttl').textContent='⚠ '+getLineName(id)+'　トラブル・停止記録';
   const n=new Date();
   document.getElementById('tType').value='設備トラブル';
+  /* ★実績入力で選んでいる品番があればそれを、無ければいま流している品番を出す（2026-12-14） */
+  _fillTroubleJobs(id, (preJob&&preJob.part)?troubleJobKey(preJob.seq,preJob.part):_curJobKey(id));
   document.getElementById('tStart').value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
   document.getElementById('tEnd').value='';
   document.getElementById('tNote').value='';
@@ -23586,19 +23671,23 @@ window.addTrouble=function(){
   const start=document.getElementById('tStart').value;
   const end=document.getElementById('tEnd').value;
   const note=document.getElementById('tNote').value.trim();
+  /* ★どの品番が止まったか（空＝ライン全体）。2026-12-14 社長指示 */
+  const jv=(document.getElementById('tJob')||{}).value||'';
+  const jobSeq=jv?(parseInt(jv.split('|')[0],10)||null):null;
+  const jobPart=jv?(jv.split('|').slice(1).join('|')||null):null;
   if(!start){document.getElementById('tMsg').style.color='#c0392b';document.getElementById('tMsg').textContent='開始時刻を入力してください';return;}
   let newTroubles;
   const isEdit=_editingTroubleIdx!==null;
   if(isEdit){
     // 既存トラブルを更新
     newTroubles=[..._getTroubles(_troubleLineId)];
-    newTroubles[_editingTroubleIdx]={...newTroubles[_editingTroubleIdx],type,start,end:end||null,note:note||null};
+    newTroubles[_editingTroubleIdx]={...newTroubles[_editingTroubleIdx],type,start,end:end||null,note:note||null,jobSeq,jobPart};
     _editingTroubleIdx=null;
     document.getElementById('tAddBtn').textContent='追加する';
     document.getElementById('tCancelBtn').style.display='none';
   } else {
     // 新規追加
-    newTroubles=[..._getTroubles(_troubleLineId),{id:Date.now(),type,start,end:end||null,note:note||null}];
+    newTroubles=[..._getTroubles(_troubleLineId),{id:Date.now(),type,start,end:end||null,note:note||null,jobSeq,jobPart}];
   }
   update(ref(db,'lines/'+_troubleLineId),{troubles:newTroubles});
   if(lines[_troubleLineId]) lines[_troubleLineId].troubles=newTroubles;
@@ -23619,6 +23708,8 @@ window.editTrouble=function(idx){
   const t=_getTroubles(_troubleLineId)[idx];
   if(!t) return;
   _editingTroubleIdx=idx;
+  /* ★品番も読み込む（2026-12-14） */
+  _fillTroubleJobs(_troubleLineId, t.jobPart?troubleJobKey(t.jobSeq,t.jobPart):'');
   document.getElementById('tType').value=t.type;
   document.getElementById('tStart').value=t.start;
   document.getElementById('tEnd').value=t.end||'';
@@ -23632,6 +23723,7 @@ window.editTrouble=function(idx){
 window.cancelEditTrouble=function(){
   _editingTroubleIdx=null;
   const n=new Date();
+  _fillTroubleJobs(_troubleLineId, _curJobKey(_troubleLineId));   /* ★品番も戻す（2026-12-14） */
   document.getElementById('tType').value='設備トラブル';
   document.getElementById('tStart').value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
   document.getElementById('tEnd').value='';
@@ -23695,7 +23787,8 @@ function _persistTroubleHist(lineId,t){
   if(!lineId||!t||!t.id) return;
   update(ref(db,'troubleHistory/'+lineId+'/'+t.id),{
     date:_thDstr(t.id), lineName:LINE_LABEL[lineId]||lineId,
-    type:t.type||'', start:t.start||'', end:t.end||null, note:t.note||null, ts:Number(t.id)||Date.now()
+    type:t.type||'', start:t.start||'', end:t.end||null, note:t.note||null, ts:Number(t.id)||Date.now(),
+    jobPart:t.jobPart||null, jobSeq:t.jobSeq||null   /* ★どの品番の停止か（2026-12-14） */
   });
 }
 function _removeTroubleHist(lineId,id){ if(lineId&&id) set(ref(db,'troubleHistory/'+lineId+'/'+id),null); }
@@ -23724,13 +23817,13 @@ window.loadTroubleHist=async function(){
   // 履歴 ＋ 現在の使い捨てライン(lines)のトラブルを統合。未保存の既存分も表示し、履歴にも保存する。
   const combined={};
   Object.keys(all).forEach(lid=>{ Object.keys(all[lid]||{}).forEach(id=>{ const e=all[lid][id]||{};
-    combined[lid+'|'+id]={lineId:lid,id,date:e.date||_thDstr(id),lineName:e.lineName||LINE_LABEL[lid]||lid,type:e.type||'',start:e.start||'',end:e.end||null,note:e.note||''}; }); });
+    combined[lid+'|'+id]={lineId:lid,id,date:e.date||_thDstr(id),lineName:e.lineName||LINE_LABEL[lid]||lid,type:e.type||'',start:e.start||'',end:e.end||null,note:e.note||'',jobPart:e.jobPart||''}; }); });
   Object.keys(lines||{}).forEach(lid=>{
     ((((lines[lid]||{}).troubles))||[]).forEach(t=>{
       if(!t||!t.id) return;
       const k=lid+'|'+t.id;
       if(!combined[k]){
-        combined[k]={lineId:lid,id:t.id,date:_thDstr(t.id),lineName:LINE_LABEL[lid]||lid,type:t.type||'',start:t.start||'',end:t.end||null,note:t.note||null};
+        combined[k]={lineId:lid,id:t.id,date:_thDstr(t.id),lineName:LINE_LABEL[lid]||lid,type:t.type||'',start:t.start||'',end:t.end||null,note:t.note||null,jobPart:t.jobPart||''};
         _persistTroubleHist(lid,t); // 未保存の既存トラブルを履歴に取り込む（次回リセット後も残す）
       }
     });
@@ -23761,6 +23854,7 @@ function _thRenderRows(){
       return `<div style="display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid #f2f2f2;font-size:12px;">
         <span style="color:#888;min-width:78px;">${r.date}</span>
         <span style="min-width:66px;">${_thEsc(r.type)}</span>
+        <span style="min-width:120px;color:#1d4ed8;font-weight:700;">${r.jobPart?_thEsc(r.jobPart):'<span style="color:#bbb;font-weight:400;">ライン全体</span>'}</span>
         <span style="color:#555;min-width:120px;">${r.start||'--'}〜${r.end||'（継続中）'}${dur!=null?' ('+dur+'分)':''}</span>
         <span style="flex:1;color:#666;">${_thEsc(r.note)}</span>
         <button onclick="deleteTroubleHistOne('${r.lineId}','${r.id}')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;">削除</button>
