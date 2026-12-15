@@ -1,0 +1,337 @@
+// ================================================================
+// 橋本工業　ポータル：5S巡回チェックの状況 v1
+// 置き場所：kintone システム管理 →「JavaScript / CSSでカスタマイズ」
+//           （アプリではなく、ポータル用のカスタマイズに入れる）
+//           kintone_portal_kigen.js の下に、もう1つ足す形。
+// 中身：App75「5S巡回チェック」の未完了を読んで、
+//       ①期限の信号（期限切れ／今週まで／来週以降／再発）
+//       ②人ごとの残り（濃い色＝期限切れ）
+//       を、期限管理の表の下に出す。押すと絞り込んだ一覧が開く。
+// ★人の欄：「担当者」が入っていればそれで、まだ無ければ「記入者」でまとめる。
+//   担当者を足したあと、自動でそちらに切り替わる（JSを直す必要はない）。
+// 2026-12-15 作成
+// ================================================================
+(function() {
+  'use strict';
+
+  var APP_ID = 75;
+  var DONE_STATE = '完了';                 // これ以外（指摘・処理中）が未完了
+  var BOX_ID = 'hk-5s-panel';
+  var KIGEN_ID = 'hk-kigen-panel';          // 期限管理の表（あればその下に置く）
+  var MAX_PERSON = 10;
+
+  var FLD_DUE   = '対応期限';
+  var FLD_KAISU = 'ラジオボタン';           // 指摘回数（初回／2回以上）
+  var FLD_KINYU = 'ルックアップ';           // 記入者（社員マスタのルックアップ）
+  var CAND_TANTO = ['担当者', 'ルックアップ_0', '担当者_0'];   // 担当者に使われそうな欄
+
+  var COL_OVER = '#dc3c3d';   // 期限切れ（赤）
+  var COL_WEEK = '#d28e05';   // 今週まで（黄）
+  var COL_LATE = '#257de0';   // 来週以降（青）
+  var COL_SAI  = '#8e44ad';   // 再発（紫）
+
+  // ---------- 日付の道具 ----------
+  function ymd(d) {
+    return d.getFullYear() + '-' +
+           ('0' + (d.getMonth() + 1)).slice(-2) + '-' +
+           ('0' + d.getDate()).slice(-2);
+  }
+  function today0() {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+  // 今週の金曜日（土日は休みなので、週の終わりは金曜）
+  function thisFriday(t) {
+    var to = 5 - t.getDay();      // 0=日 … 6=土
+    if (to < 0) { to += 7; }      // 土曜日なら次の金曜
+    var f = new Date(t);
+    f.setDate(t.getDate() + to);
+    return f;
+  }
+  function jp(s) {               // 2026-12-15 → 12月15日
+    var p = String(s).split('-');
+    return Number(p[1]) + '月' + Number(p[2]) + '日';
+  }
+
+  function openList(query) {
+    window.location.href = '/k/' + APP_ID + '/?query=' + encodeURIComponent(query);
+  }
+
+  // ---------- 人の欄を決める ----------
+  // 「担当者」に1件でも名前が入っていれば担当者で、まだ空ならこれまでどおり記入者で。
+  function valueOf(cell) {
+    if (!cell) { return ''; }
+    var v = cell.value;
+    if (!v) { return ''; }
+    if (Object.prototype.toString.call(v) === '[object Array]') {
+      if (!v.length) { return ''; }
+      return v[0].name || v[0].code || '';
+    }
+    return String(v);
+  }
+  function personField(recs) {
+    for (var c = 0; c < CAND_TANTO.length; c++) {
+      var code = CAND_TANTO[c];
+      for (var i = 0; i < recs.length; i++) {
+        if (recs[i][code] && valueOf(recs[i][code])) {
+          return { code: code, label: '担当者' };
+        }
+      }
+    }
+    return { code: FLD_KINYU, label: '記入者' };
+  }
+
+  // ---------- 見た目（期限管理の表と同じ形） ----------
+  function addStyle() {
+    if (document.getElementById('hk-5s-style')) { return; }
+    var s = document.createElement('style');
+    s.id = 'hk-5s-style';
+    s.textContent = [
+      '#' + BOX_ID + '{background:#fff;border:1px solid #e3e7e8;border-radius:8px;',
+      '  padding:12px 14px 14px;margin:0 0 12px;font-family:"メイリオ","Meiryo",sans-serif;color:#3f3f3f;}',
+      '#' + BOX_ID + ' *{box-sizing:border-box;}',
+      '#' + BOX_ID + ' .hk-ttl{font-size:15px;font-weight:bold;color:#3f3f3f;}',
+      '#' + BOX_ID + ' .hk-sub{font-size:12px;color:#888;margin-left:8px;font-weight:normal;}',
+      '#' + BOX_ID + ' .hk-tiles{display:flex;gap:10px;margin:12px 0 16px;flex-wrap:wrap;}',
+      '#' + BOX_ID + ' .hk-tile{flex:1 1 120px;min-width:110px;background:#f5f7f8;border-radius:6px;',
+      '  padding:10px 12px;cursor:pointer;border:1px solid transparent;}',
+      '#' + BOX_ID + ' .hk-tile:hover{border-color:#c6cdd1;}',
+      '#' + BOX_ID + ' .hk-tile .lb{font-size:12px;color:#777;display:block;margin-bottom:2px;}',
+      '#' + BOX_ID + ' .hk-tile .nb{font-size:22px;font-weight:bold;}',
+      '#' + BOX_ID + ' .hk-lead{font-size:12px;color:#777;margin:0 0 8px;}',
+      '#' + BOX_ID + ' .hk-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer;}',
+      '#' + BOX_ID + ' .hk-row:hover .hk-nm{text-decoration:underline;}',
+      '#' + BOX_ID + ' .hk-nm{width:96px;font-size:13px;color:#3f3f3f;flex:none;',
+      '  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '#' + BOX_ID + ' .hk-bar{flex:1 1 auto;height:16px;background:#eef1f2;border-radius:3px;',
+      '  overflow:hidden;display:flex;}',
+      '#' + BOX_ID + ' .hk-bar span{display:block;height:100%;}',
+      '#' + BOX_ID + ' .hk-ct{width:28px;text-align:right;font-size:13px;font-weight:bold;color:#3f3f3f;flex:none;}',
+      '#' + BOX_ID + ' .hk-note{font-size:11px;color:#999;margin:10px 0 0;}',
+      '#' + BOX_ID + ' .hk-all{font-size:12px;color:#3498db;cursor:pointer;}',
+      '#' + BOX_ID + ' .hk-all:hover{text-decoration:underline;}'
+    ].join('');
+    document.head.appendChild(s);
+  }
+
+  function tile(label, count, color, query) {
+    var d = document.createElement('div');
+    d.className = 'hk-tile';
+    var lb = document.createElement('span');
+    lb.className = 'lb';
+    lb.textContent = label;
+    var nb = document.createElement('span');
+    nb.className = 'nb';
+    nb.style.color = count > 0 ? color : '#b4b2a9';
+    nb.textContent = count + ' 件';
+    d.appendChild(lb);
+    d.appendChild(nb);
+    d.onclick = function() { openList(query); };
+    return d;
+  }
+
+  // ---------- 本体 ----------
+  function draw(box, recs) {
+    var t = today0();
+    var tStr = ymd(t);
+    var fStr = ymd(thisFriday(t));
+    var PF = personField(recs);
+
+    var over = [], week = [], late = [], none = [], sai = [];
+    var byPerson = {};
+
+    recs.forEach(function(r) {
+      var due = (r[FLD_DUE] && r[FLD_DUE].value) || '';
+      var kind;
+      if (!due)            { kind = 'none'; none.push(r); }
+      else if (due < tStr) { kind = 'over'; over.push(r); }
+      else if (due <= fStr){ kind = 'week'; week.push(r); }
+      else                 { kind = 'late'; late.push(r); }
+
+      if (r[FLD_KAISU] && r[FLD_KAISU].value === '2回以上') { sai.push(r); }
+
+      var who = valueOf(r[PF.code]) || '（' + PF.label + 'なし）';
+      if (!byPerson[who]) { byPerson[who] = { all: 0, over: 0, week: 0 }; }
+      byPerson[who].all += 1;
+      if (kind === 'over') { byPerson[who].over += 1; }
+      if (kind === 'week') { byPerson[who].week += 1; }
+    });
+
+    var openQ = 'ステータス not in ("' + DONE_STATE + '")';
+
+    box.innerHTML = '';
+
+    var head = document.createElement('div');
+    head.className = 'hk-ttl';
+    head.appendChild(document.createTextNode('5S巡回の残り'));
+    var sub = document.createElement('span');
+    sub.className = 'hk-sub';
+    sub.textContent = jp(tStr) + ' 時点　／　未完了 ' + recs.length + ' 件';
+    head.appendChild(sub);
+    box.appendChild(head);
+
+    var tiles = document.createElement('div');
+    tiles.className = 'hk-tiles';
+    tiles.appendChild(tile('期限切れ', over.length, COL_OVER,
+      openQ + ' and ' + FLD_DUE + ' < "' + tStr + '" order by ' + FLD_DUE + ' asc'));
+    tiles.appendChild(tile('今週まで', week.length, COL_WEEK,
+      openQ + ' and ' + FLD_DUE + ' >= "' + tStr + '" and ' + FLD_DUE + ' <= "' + fStr + '" order by ' + FLD_DUE + ' asc'));
+    tiles.appendChild(tile('来週以降', late.length, COL_LATE,
+      openQ + ' and ' + FLD_DUE + ' > "' + fStr + '" order by ' + FLD_DUE + ' asc'));
+    tiles.appendChild(tile('2回以上', sai.length, COL_SAI,
+      openQ + ' and ' + FLD_KAISU + ' in ("2回以上") order by ' + FLD_DUE + ' asc'));
+    box.appendChild(tiles);
+
+    var names = Object.keys(byPerson).sort(function(a, b) {
+      if (byPerson[b].over !== byPerson[a].over) { return byPerson[b].over - byPerson[a].over; }
+      return byPerson[b].all - byPerson[a].all;
+    });
+
+    var lead = document.createElement('p');
+    lead.className = 'hk-lead';
+    lead.textContent = names.length
+      ? PF.label + 'ごとの残り（赤＝期限切れ、黄＝今週まで）'
+      : '片付いています。未完了はありません。';
+    box.appendChild(lead);
+
+    var maxAll = 0;
+    names.forEach(function(n) { if (byPerson[n].all > maxAll) { maxAll = byPerson[n].all; } });
+
+    names.slice(0, MAX_PERSON).forEach(function(n) {
+      var v = byPerson[n];
+      var row = document.createElement('div');
+      row.className = 'hk-row';
+
+      var nm = document.createElement('div');
+      nm.className = 'hk-nm';
+      nm.textContent = n;
+      nm.title = n;
+
+      var bar = document.createElement('div');
+      bar.className = 'hk-bar';
+      var full = maxAll ? (v.all / maxAll) * 100 : 0;
+      [[v.over, COL_OVER], [v.week, COL_WEEK], [v.all - v.over - v.week, COL_LATE]]
+        .forEach(function(p) {
+          if (p[0] <= 0) { return; }
+          var seg = document.createElement('span');
+          seg.style.width = (full * (p[0] / v.all)) + '%';
+          seg.style.background = p[1];
+          seg.style.borderRight = '2px solid #fff';
+          bar.appendChild(seg);
+        });
+
+      var ct = document.createElement('div');
+      ct.className = 'hk-ct';
+      ct.textContent = v.all;
+
+      row.appendChild(nm);
+      row.appendChild(bar);
+      row.appendChild(ct);
+      row.onclick = function() {
+        var q = (n.charAt(0) === '（')
+          ? openQ + ' and ' + PF.code + ' = "" order by ' + FLD_DUE + ' asc'
+          : openQ + ' and ' + PF.code + ' in ("' + n + '") order by ' + FLD_DUE + ' asc';
+        openList(q);
+      };
+      box.appendChild(row);
+    });
+
+    var note = document.createElement('p');
+    note.className = 'hk-note';
+    var txt = '棒や数字を押すと、その中身だけを絞り込んだ一覧が開きます。'
+            + '　※「2回以上」は再発した指摘で、左の3つにも入っています。';
+    if (names.length > MAX_PERSON) { txt += '（多い順に' + MAX_PERSON + '人まで）'; }
+    if (none.length) { txt += '　※ 対応期限が入っていないものが ' + none.length + ' 件あります。'; }
+    if (PF.label === '記入者') { txt += '　※ 担当者の欄に名前が入ると、記入者ではなく担当者でまとめます。'; }
+    note.appendChild(document.createTextNode(txt + '　'));
+    var all = document.createElement('span');
+    all.className = 'hk-all';
+    all.textContent = '未完了をすべて見る';
+    all.onclick = function() {
+      openList(openQ + ' order by ' + FLD_DUE + ' asc');
+    };
+    note.appendChild(all);
+    box.appendChild(note);
+  }
+
+  function load(box) {
+    // ★欄（fields）を指定しない＝担当者を足す前でも後でも、そのまま動く
+    var q = 'ステータス not in ("' + DONE_STATE + '") order by ' + FLD_DUE + ' asc limit 500';
+    kintone.api(kintone.api.url('/k/v1/records', true), 'GET', {
+      app: APP_ID,
+      query: q
+    }).then(function(resp) {
+      draw(box, resp.records);
+    }, function(err) {
+      box.textContent = '5S巡回チェックを読めませんでした（' +
+        ((err && err.message) ? err.message : '権限か通信をご確認ください') + '）。';
+      box.style.color = '#888';
+    });
+  }
+
+  // ---------- 置き場所を探す ----------
+  // 期限管理の表があれば、その下へ。無ければ右の「アプリ」の列の先頭へ。
+  function rightColumn() {
+    var hit = document.querySelector('.ocean-portal-bodyright') ||
+              document.querySelector('[class*="portal-bodyright"]') ||
+              document.querySelector('[class*="bodyright"]');
+    if (hit) { return hit; }
+
+    var all = document.querySelectorAll('h1,h2,h3,h4,span,div');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.children.length !== 0) { continue; }
+      if (String(el.textContent).replace(/\s/g, '') !== 'アプリ') { continue; }
+      var up = el;
+      for (var n = 0; n < 8 && up.parentElement; n++) {
+        var p = up.parentElement;
+        if (p.children.length >= 2 && up.offsetWidth > 200 &&
+            p.offsetWidth - up.offsetWidth > 150) {
+          return up;
+        }
+        up = p;
+      }
+    }
+    return null;
+  }
+
+  function placeBox(box) {
+    var tries = 0;
+    (function tick() {
+      var kigen = document.getElementById(KIGEN_ID);
+      if (kigen && kigen.parentNode) {
+        kigen.parentNode.insertBefore(box, kigen.nextSibling);
+        return;
+      }
+      var col = rightColumn();
+      if (col) {
+        // 期限管理の表はこのあと列の先頭に入るので、結果として上に並ぶ
+        col.insertBefore(box, col.firstChild);
+        return;
+      }
+      tries += 1;
+      if (tries > 25) {
+        var sp = kintone.portal.getContentSpaceElement();
+        if (sp) {
+          box.style.maxWidth = '760px';
+          sp.appendChild(box);
+        }
+        return;
+      }
+      window.setTimeout(tick, 200);
+    })();
+  }
+
+  kintone.events.on('portal.show', function(event) {
+    if (document.getElementById(BOX_ID)) { return event; }
+    addStyle();
+    var box = document.createElement('div');
+    box.id = BOX_ID;
+    box.textContent = '5S巡回チェックを読んでいます…';
+    placeBox(box);
+    load(box);
+    return event;
+  });
+
+})();
