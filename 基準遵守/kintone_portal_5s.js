@@ -1,5 +1,5 @@
 // ================================================================
-// 橋本工業　ポータル：5S巡回チェックの状況 v2
+// 橋本工業　ポータル：5S巡回チェックの状況 v3
 // 置き場所：kintone システム管理 →「JavaScript / CSSでカスタマイズ」
 //           （アプリではなく、ポータル用のカスタマイズに入れる）
 //           kintone_portal_kigen.js の下に、もう1つ足す形。
@@ -8,9 +8,12 @@
 //       ②部署ごとの残り（濃い色＝期限切れ）
 //       を、期限管理の表の下に出す。押すと絞り込んだ一覧が開く。
 // ★まとめる欄：5Sは個人ではなく部署で持つ、という社長の判断（2026-12-15）。
-//   「担当部署」があればそれで、無ければ今ある「部門・エリア」（コードは
-//   ドロップダウン／中身はプレス・組立などの部署名）でまとめる。
+//   「担当部署」（ユーザー選択。プロセス管理の作業者に渡すためユーザー選択にする）
+//   があればそれで、無ければ今ある「部門・エリア」（コードはドロップダウン／
+//   中身はプレス・組立などの部署名）でまとめる。
 //   どちらも空のときだけ「記入者」で代用する。
+//   ユーザー選択は画面にアカウント名（プレス など）を出し、絞り込みには
+//   ログイン名（press など）を使う。この2つは別物なので取り違えないこと。
 // 2026-12-15 作成
 // ================================================================
 (function() {
@@ -26,7 +29,7 @@
   var FLD_KAISU = 'ラジオボタン';           // 指摘回数（初回／2回以上）
   var FLD_KINYU = 'ルックアップ';           // 記入者（社員マスタのルックアップ・予備）
   // 部署の欄。上から順に見て、1件でも値が入っているものを使う。
-  //   担当部署     ＝これから名前を変える／足す場合
+  //   担当部署     ＝これから足すユーザー選択の欄
   //   ドロップダウン＝いまの「部門・エリア」（中身は部署名）
   var CAND_BUSHO = ['担当部署', 'ドロップダウン'];
 
@@ -75,16 +78,27 @@
     }
     return String(v);
   }
+  // 絞り込みに使う方の値。ユーザー選択はログイン名（code）で引く。
+  function qvalueOf(cell) {
+    if (!cell) { return ''; }
+    var v = cell.value;
+    if (!v) { return ''; }
+    if (Object.prototype.toString.call(v) === '[object Array]') {
+      if (!v.length) { return ''; }
+      return v[0].code || v[0].name || '';
+    }
+    return String(v);
+  }
   function bushoField(recs) {
     for (var c = 0; c < CAND_BUSHO.length; c++) {
       var code = CAND_BUSHO[c];
       for (var i = 0; i < recs.length; i++) {
         if (recs[i][code] && valueOf(recs[i][code])) {
-          return { code: code, label: '部署', drop: true };
+          return { code: code, label: '部署', kara: true };
         }
       }
     }
-    return { code: FLD_KINYU, label: '記入者', drop: false };
+    return { code: FLD_KINYU, label: '記入者', kara: false };
   }
 
   // ---------- 見た目（期限管理の表と同じ形） ----------
@@ -157,7 +171,10 @@
       if (r[FLD_KAISU] && r[FLD_KAISU].value === '2回以上') { sai.push(r); }
 
       var who = valueOf(r[PF.code]) || '（' + PF.label + 'なし）';
-      if (!byBusho[who]) { byBusho[who] = { all: 0, over: 0, week: 0 }; }
+      if (!byBusho[who]) {
+        // q＝絞り込みに使う値。画面に出す名前とは別のことがある（ユーザー選択）。
+        byBusho[who] = { all: 0, over: 0, week: 0, q: qvalueOf(r[PF.code]) };
+      }
       byBusho[who].all += 1;
       if (kind === 'over') { byBusho[who].over += 1; }
       if (kind === 'week') { byBusho[who].week += 1; }
@@ -235,8 +252,8 @@
       row.appendChild(ct);
       row.onclick = function() {
         var q = (n.charAt(0) === '（')
-          ? openQ + ' and ' + PF.code + (PF.drop ? ' in ("")' : ' = ""') + ' order by ' + FLD_DUE + ' asc'
-          : openQ + ' and ' + PF.code + ' in ("' + n + '") order by ' + FLD_DUE + ' asc';
+          ? openQ + ' and ' + PF.code + (PF.kara ? ' in ("")' : ' = ""') + ' order by ' + FLD_DUE + ' asc'
+          : openQ + ' and ' + PF.code + ' in ("' + v.q + '") order by ' + FLD_DUE + ' asc';
         openList(q);
       };
       box.appendChild(row);
