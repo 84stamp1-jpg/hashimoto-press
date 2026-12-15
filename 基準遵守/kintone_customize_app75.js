@@ -8,6 +8,23 @@
   var GAS_URL = 'https://script.google.com/macros/s/AKfycbxBJH2HIGJDCB_RMRTsDLktXsWLkJKV2ROWTmrbyaG2mbrd8jVT6yvLyVdheQmUjPNq2Q/exec';
 
   // ----------------------------------------------------------------
+  // 担当部署の名前を取り出す
+  // ★2026-12-15に「部門・エリア」(コード ドロップダウン) を削除し、
+  //   「担当者」(コード ユーザー選択・USER_SELECT) に置き換えた。
+  //   削除した日からSlack通知のエリアが空になっていたので、こちらを見る。
+  //   ユーザー選択は配列で、画面に出す名前は name、ログイン名は code。
+  //   古い欄が残っている場合のために、ドロップダウンも予備で見る。
+  // ----------------------------------------------------------------
+  function areaOf(record) {
+    var u = record['ユーザー選択'];
+    if (u && u['value'] && u['value'].length) {
+      return u['value'][0]['name'] || u['value'][0]['code'] || '';
+    }
+    var d = record['ドロップダウン'];
+    return (d && d['value']) ? d['value'] : '';
+  }
+
+  // ----------------------------------------------------------------
   // ① レコード保存時：基準遵守手当のペンディングリストに蓄積
   // ----------------------------------------------------------------
   kintone.events.on([
@@ -36,7 +53,7 @@
       action:    'get5S',
       appId:     '75',
       recordId:  record['レコード番号']['value'],
-      area:      record['ドロップダウン'] ? record['ドロップダウン']['value'] : '',
+      area:      areaOf(record),
       inspector: record['ルックアップ']   ? record['ルックアップ']['value']   : '',
       date:      record['日付']          ? record['日付']['value']          : '',
       issues:    issues.join('|'),
@@ -61,7 +78,7 @@
       return event;
     }
 
-    var area      = record['ドロップダウン'] ? record['ドロップダウン']['value'] : '';
+    var area      = areaOf(record);
     var inspector = record['ルックアップ']   ? record['ルックアップ']['value']   : '';
     var date      = record['日付']          ? record['日付']['value']          : '';
     var recordId  = record['レコード番号']['value'];

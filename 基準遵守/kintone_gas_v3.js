@@ -536,7 +536,7 @@ function handle5SNotify(params) {
       : "> （指摘内容なし）";
 
     text  = ":mag: *5S巡回　指摘通知*\n";
-    text += "> エリア：*" + area + "*\n";
+    text += "> 担当部署：*" + area + "*\n";
     text += "> 日付：" + date + "\n";
     text += "> 記入者：" + inspector + "\n";
     text += "> 指摘内容：\n" + issueText;
@@ -547,7 +547,7 @@ function handle5SNotify(params) {
     var responseDate = params.responseDate || "";
 
     text  = ":white_check_mark: *5S巡回　改善完了報告*\n";
-    text += "> エリア：*" + area + "*\n";
+    text += "> 担当部署：*" + area + "*\n";
     text += "> 完了日：" + responseDate + "\n";
     text += "> 報告者：" + reporter;
   }
