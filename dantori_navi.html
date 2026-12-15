@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.15-2 : ★<b>日別一覧の日付の◀▶が出ないことがあったのを直した</b>（2026-12-15 社長報告「日別一覧の日付を選択するボタンがなくなってしまいました」）。★<b>仕組み</b>＝日付の◀▶と絞り込みは、<b>システム入力待ちを開いているあいだだけ隠している</b>（入力待ては日付で区切らず全部を出すため）。これまで出し直していたのは〔✕ 閉じる〕を押したときだけで、<b>閉じずに別のタブへ移って戻る・読み込み直して入力待ちが開いたまま復活する</b>と、隠れたままになっていた。→ <code>qcFilterRecords()</code>＝日別一覧を描くときに<b>必ず出し直す</b>ようにした（幅の<code>qc-wide</code>も外す）。★あわせて〔✕ 閉じる〕を<b>〔✕ 閉じる（日付で見る）〕</b>に改めた＝押せば日付で見られることが名前で分かる。 -->
 <!-- H-Hub v2026.12.15-1 : ★<b>品質チェックの一覧を、プレスと組立に分けて出すようにした</b>（2026-12-15 社長「実績の画面でプレスと組立のものを分けて表示できるように。履歴を探すのに品番も似ているし見にくい」）。★<b>日別一覧</b>と<b>システム入力待ち</b>の両方に<b>「すべて／プレス／組立」の切り替え</b>を置いた。選んだものは<b>次に開いたときも残る</b>（localStorage <code>hhubQcTeamFilter</code>）。「すべて」のときは<b>プレス／組立の見出しと件数</b>を間に挟んで並べる（並び順はこれまでどおり品番の若い順→工順順）。★<b>どちらのものかの決め方</b>＝確かな順に3つ（<code>qcGroupTeam()</code>）。①<b>作業票（i-PRO）の部門</b>＝いちばん確か。②<b>工程名</b>＝組立の工程一覧（<code>QC_KUMI_KOSEI</code>）に当たれば組立、「プレス」が入っていればプレス。③<b>記録した人のチーム</b>＝記録した人は流した人とは限らないので最後に回す。どれでも決まらないものは<b>「その他」</b>としてまとめて出す（消えない）。★組立の工程一覧に<b>「加工」は入れていない</b>＝『プレス加工』にも当たってしまうため（組立計画の <code>AP_KOSEI</code> とは別物。組立計画の動きは変えていない）。 -->
 <!-- H-Hub v2026.12.14-10 : ★<b>停止の記録を実績入力の画面だけで終わるようにした</b>（2026-12-14 社長「品番を選択しなくても、この実績入力画面からできませんか？ライン選択は不要です」）。★これまでは〔停止する〕を押すと<b>ポップアップが開き、そこで原因を選んで〔追加する〕</b>を押す必要があった。→ <b>原因のプルダウンを実績入力の画面に出し、〔■ 停止する〕を押すだけで記録する</b>（開始時刻はいま）。(1)付ける品番は<b>品番選択で選んでいるもの</b>。選んでいなければ<b>いま流している品番を自分で拾う</b>ので、品番を選ばなくても押せる。(2)どの品番に付くかは<b>「停止・トラブル → 18161-59B-A」</b>と見出しの横に出る。(3)同じ品番で停止が続いているときは<b>二重に作らず</b>、その旨を出す。(4)時刻を入れ直す・メモを書く・消すときは、下の<b>「✏ 停止の記録を直す」</b>からこれまでのポップアップを開く。(5)〔▶ 再開する〕は v-9 のまま＝選んでいる品番（と品番を決めていないライン全体）の停止だけを終わらせる。 -->
 <!-- H-Hub v2026.12.14-9 : ★<b>停止・トラブルを「ライン」ではなく「品番」に付けるようにした</b>（2026-12-14 社長指示「基本的にはラインの停止というよりは、品番の停止になりますので修正してください」）。★<b>これまで</b>＝停止記録はラインに1件付くだけで品番を持たず、<b>その時間帯に実績時間が重なった品番すべて</b>に配分していた。そのため 12/13 Cライン①の計画停止 15:00〜16:00（60分）が、止めた 18120-6MA-DW+2工程-2人 だけでなく、<b>15:25から別に流していた 18161-59B-A にも35分付いていた</b>（CT達成率の分母から引かれ、実際より良く出ていた）。★トラブル・停止記録に <b>「どの品番が止まったか」</b> の欄を足し、<b>その品番の段取り時間・CT達成率・ロス記録からだけ</b>引くようにした。(1)〔■ 停止する〕から開くと、<b>実績入力で選んでいる品番</b>が最初から入る（モーダルから直接開いたときは、いま流している品番）。(2)〔▶ 再開する〕は、<b>選んでいる品番の停止（と品番を決めていないライン全体の停止）だけ</b>を終わらせる。(3)進捗ボードの帯・モーダルの一覧・実績入力の文・トラブル履歴に<b>品番を出す</b>。(4)品番を決めずに「ライン全体」で記録することもできる（<b>2026-12-14 より前の記録はすべてこの扱い</b>なので、過去の数字は変わらない）。※<b>カードの色変わり・点滅・⚠の帯・カメラの点滅・Slack通知は今までどおりライン単位</b>（ラインのどれかが止まっていれば知らせる）。 -->
@@ -17994,6 +17995,12 @@ function qcSetRefreshNote(msg){
 function qcGetViewDateStr(){ return QC_VIEW_DATE.getFullYear()+'/'+ ('0'+(QC_VIEW_DATE.getMonth()+1)).slice(-2)+'/'+ ('0'+QC_VIEW_DATE.getDate()).slice(-2); }
 function qcFilterRecords(){
   if(QC_PENDING_MODE) return;
+  // ★日付の◀▶と絞り込みは、入力待ちを開いているあいだだけ隠している。
+  //   入力待ちを閉じずにタブを移って戻ると隠れたままになっていたので、
+  //   日別一覧を描くときは必ず出し直す（2026-12-15 社長報告）。
+  var dn=document.getElementById('qc-date-nav');   if(dn) dn.style.display='';
+  var fw=document.getElementById('qc-list-filter-wrap'); if(fw) fw.style.display='';
+  var cont=document.querySelector('#qc-screen-list .qc-cont'); if(cont) cont.classList.remove('qc-wide');
   var q=(document.getElementById('qc-filter').value||'').trim().toLowerCase();
   var ds=qcGetViewDateStr();
   var r=QC_ALL_RECORDS.filter(function(row){ var rd=(row[1]||'').replace(/-/g,'/'); if(rd.indexOf(ds)!==0) return false; if(q) return (row[2]||'').toLowerCase().indexOf(q)>=0||(row[3]||'').toLowerCase().indexOf(q)>=0||(row[13]||'').toLowerCase().indexOf(q)>=0; return true; });
@@ -18811,7 +18818,9 @@ window.qcShowPendingList = function(){
   };
   var cfgBtn=document.createElement('button'); cfgBtn.textContent='⚙ 不良品報告の設定'; cfgBtn.style.cssText='padding:4px 10px;background:#fff;color:#555;border:1px solid #999;border-radius:6px;font-size:12px;cursor:pointer;';
   cfgBtn.onclick=function(){ qcNgOpenConfig(); };
-  var backBtn=document.createElement('button'); backBtn.textContent='✕ 閉じる'; backBtn.style.cssText='padding:4px 12px;background:#555;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer;';
+  // ★「✕ 閉じる」だけだと、日付の◀▶が消えたまま戻り方が分からない（2026-12-15 社長報告
+  //   「日別一覧の日付を選択するボタンがなくなってしまいました」）。押せば戻ることを名前で示す。
+  var backBtn=document.createElement('button'); backBtn.textContent='✕ 閉じる（日付で見る）'; backBtn.style.cssText='padding:4px 12px;background:#555;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer;';
   backBtn.onclick=function(){
     QC_PENDING_MODE=false; QC_NG_INTERACTING=false;
     try{ localStorage.removeItem('hhubQcPending'); }catch(e){}
@@ -19078,7 +19087,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.15-1';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.15-2';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
