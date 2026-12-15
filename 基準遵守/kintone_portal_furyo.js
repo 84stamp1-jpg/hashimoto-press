@@ -1,5 +1,5 @@
 // ================================================================
-// 橋本工業　ポータル：不良品報告の状況 v1
+// 橋本工業　ポータル：不良品報告の状況 v2
 // 置き場所：kintone システム管理 →「JavaScript / CSSでカスタマイズ」
 //           （アプリではなく、ポータル用のカスタマイズに入れる）
 // 中身：App31「★不良品報告」を読んで、
@@ -17,6 +17,9 @@
 //     見た目の問題ではなく、本当に1品番へ集中していた。
 //     その集中の度合いをタイルに出している。
 // 2026-12-15 作成
+// 2026-12-15 v2：社長「お知らせはいらないので、作ったものを見やすく配置して」
+//   → 右の「アプリ」の欄（幅が狭い）から、お知らせがあった広い欄へ移した。
+//      4つの表は #hk-board という箱に入れて、幅が足りれば2列に並ぶ。
 // ================================================================
 (function() {
   'use strict';
@@ -94,15 +97,18 @@
       '#' + BOX_ID + ' .hk-tile .nb{font-size:19px;font-weight:bold;}',
       '#' + BOX_ID + ' .hk-tile .un{font-size:12px;font-weight:normal;margin-left:2px;}',
       '#' + BOX_ID + ' .hk-lead{font-size:12px;color:#777;margin:0 0 8px;}',
-      '#' + BOX_ID + ' .hk-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer;}',
+      // ★v2：名前を棒の左に置くと、「ダコン・落下変形・キズ・汚損・サビ(取扱い)」の
+      //   ような長い分類名が途中で切れてしまう。名前と数字を棒の上の行に出し、
+      //   棒はその下に幅いっぱいで引く形にした。切れずに全部読める。
+      '#' + BOX_ID + ' .hk-row{display:block;margin-bottom:9px;cursor:pointer;}',
       '#' + BOX_ID + ' .hk-row:hover .hk-nm{text-decoration:underline;}',
-      // ★部品番号は長いので、名前の欄を期限管理より広くとる（96px→150px）
-      '#' + BOX_ID + ' .hk-nm{width:150px;font-size:12px;color:#3f3f3f;flex:none;',
+      '#' + BOX_ID + ' .hk-rtop{display:flex;align-items:baseline;gap:10px;margin-bottom:3px;}',
+      '#' + BOX_ID + ' .hk-nm{flex:1 1 auto;min-width:0;font-size:12px;color:#3f3f3f;',
       '  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-      '#' + BOX_ID + ' .hk-bar{flex:1 1 auto;height:16px;background:#eef1f2;border-radius:3px;',
+      '#' + BOX_ID + ' .hk-bar{height:14px;background:#eef1f2;border-radius:3px;',
       '  overflow:hidden;display:flex;}',
       '#' + BOX_ID + ' .hk-bar span{display:block;height:100%;}',
-      '#' + BOX_ID + ' .hk-ct{width:92px;text-align:right;font-size:12px;font-weight:bold;',
+      '#' + BOX_ID + ' .hk-ct{text-align:right;font-size:12px;font-weight:bold;',
       '  color:#3f3f3f;flex:none;white-space:nowrap;}',
       '#' + BOX_ID + ' .hk-note{font-size:11px;color:#999;margin:10px 0 0;}',
       '#' + BOX_ID + ' .hk-all{font-size:12px;color:#3498db;cursor:pointer;}',
@@ -156,9 +162,12 @@
     ct.className = 'hk-ct';
     ct.textContent = text;
 
-    row.appendChild(nm);
+    var top = document.createElement('div');
+    top.className = 'hk-rtop';
+    top.appendChild(nm);
+    top.appendChild(ct);
+    row.appendChild(top);
     row.appendChild(bar);
-    row.appendChild(ct);
     if (query) { row.onclick = function() { openList(query); }; }
     else { row.style.cursor = 'default'; }
     return row;
@@ -318,53 +327,67 @@
       }, fail);
   }
 
-  // ---------- 置き場所を探す ----------
-  // 右側の「アプリ」が並んでいる列を見つけて、その中へ入れる。
-  // （期限管理・5Sと同じ探し方。お知らせの上には出さない）
-  function rightColumn() {
-    var hit = document.querySelector('.ocean-portal-bodyright') ||
-              document.querySelector('[class*="portal-bodyright"]') ||
-              document.querySelector('[class*="bodyright"]');
-    if (hit) { return hit; }
+  // ---------- 置き場所：お知らせの欄（画面の広いほう）に並べる ----------
+  // ★2026-12-15 v2　社長「お知らせはいらないので、作ったものを見やすく配置して」
+  //   右の「アプリ」の欄は幅が狭く、金額や部品番号が折り返していた。
+  //   お知らせを消した広い左側に #hk-board という箱を1つだけ作り、
+  //   4つの表をその中に並べる（幅が足りれば2列、狭ければ1列に自動で変わる）。
+  //   並ぶ順はファイルの読み込み順に関わらず order で決める（この表は 3 番目）。
+  var BOARD_ID = 'hk-board';
+  var MY_ORDER = 3;
 
-    var all = document.querySelectorAll('h1,h2,h3,h4,span,div');
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      if (el.children.length !== 0) { continue; }
-      if (String(el.textContent).replace(/\s/g, '') !== 'アプリ') { continue; }
-      var up = el;
-      for (var n = 0; n < 8 && up.parentElement; n++) {
-        var p = up.parentElement;
-        if (p.children.length >= 2 && up.offsetWidth > 200 &&
-            p.offsetWidth - up.offsetWidth > 150) {
-          return up;
-        }
-        up = p;
-      }
-    }
-    return null;
+  function boardStyle() {
+    if (document.getElementById('hk-board-style')) { return; }
+    var s = document.createElement('style');
+    s.id = 'hk-board-style';
+    s.textContent = [
+      '#' + BOARD_ID + '{display:grid;gap:12px;align-items:start;margin:0 0 16px;',
+      '  grid-template-columns:repeat(auto-fit,minmax(340px,1fr));}',
+      '#' + BOARD_ID + ' > div{margin:0;}'
+    ].join('');
+    document.head.appendChild(s);
+  }
+
+  // 広いほうの欄（お知らせがあった側）。見つからなければコンテンツスペース、
+  // それも無ければ右の「アプリ」の欄。どこに入っても1列で出るので崩れない。
+  function wideColumn() {
+    var hit = document.querySelector('.ocean-portal-bodyleft') ||
+              document.querySelector('[class*="portal-bodyleft"]') ||
+              document.querySelector('[class*="bodyleft"]');
+    if (hit) { return hit; }
+    try {
+      var sp = kintone.portal.getContentSpaceElement();
+      if (sp) { return sp; }
+    } catch (e) { /* ポータル以外では使えない */ }
+    return document.querySelector('.ocean-portal-bodyright') ||
+           document.querySelector('[class*="portal-bodyright"]') ||
+           document.querySelector('[class*="bodyright"]');
+  }
+
+  function board() {
+    var b = document.getElementById(BOARD_ID);
+    if (b) { return b; }
+    var host = wideColumn();
+    if (!host) { return null; }
+    boardStyle();
+    b = document.createElement('div');
+    b.id = BOARD_ID;
+    host.insertBefore(b, host.firstChild);
+    return b;
   }
 
   function placeBox(box) {
+    box.style.order = MY_ORDER;
     var tries = 0;
     (function tick() {
-      var col = rightColumn();
-      if (col) {
-        // ★期限管理・5Sより下に並べたいので、先頭ではなく既にある箱の後ろへ入れる。
-        var last = col.querySelector('#hk-5s-panel') ||
-                   col.querySelector('#hk-kigen-panel');
-        if (last && last.nextSibling) { col.insertBefore(box, last.nextSibling); }
-        else if (last) { col.appendChild(box); }
-        else { col.insertBefore(box, col.firstChild); }
-        return;
-      }
+      var b = board();
+      if (b) { b.appendChild(box); return; }
       tries += 1;
-      if (tries > 25) {
-        var sp = kintone.portal.getContentSpaceElement();
-        if (sp) {
-          box.style.maxWidth = '760px';
-          sp.appendChild(box);
-        }
+      if (tries > 25) {                       // 5秒さがして見つからなければ
+        try {
+          var sp = kintone.portal.getContentSpaceElement();
+          if (sp) { box.style.maxWidth = '760px'; sp.appendChild(box); }
+        } catch (e) { /* 何もしない */ }
         return;
       }
       window.setTimeout(tick, 200);

@@ -1,14 +1,17 @@
 // ================================================================
-// 橋本工業　ポータル：期限管理アプリの状況 v1
+// 橋本工業　ポータル：期限管理アプリの状況 v3
 // 置き場所：kintone システム管理 →「JavaScript / CSSでカスタマイズ」
 //           （アプリではなく、ポータル用のカスタマイズに入れる）
 // 中身：App77「期限管理アプリ」の未完了を読んで、
 //       ①期限の信号（期限切れ／今週まで／来週以降／確認待ち）
 //       ②担当者ごとの残り（濃い色＝期限切れ）
-//       を、お知らせの下に出す。押すと絞り込んだ一覧が開く。
+//       を、お知らせがあった広い欄に出す。押すと絞り込んだ一覧が開く。
 // 2026-12-15 作成
 // 2026-12-15 v2：お知らせの上ではなく、右の「アプリ」の欄の上へ置くようにした
 //               （社長「アプリのエリアの幅くらいに。お知らせの上には来ないように」）
+// 2026-12-15 v3：社長「お知らせはいらないので、作ったものを見やすく配置して」
+//   → 右の「アプリ」の欄（幅が狭い）から、お知らせがあった広い欄へ移した。
+//      4つの表は #hk-board という箱に入れて、幅が足りれば2列に並ぶ。
 // ================================================================
 (function() {
   'use strict';
@@ -243,49 +246,67 @@
     });
   }
 
-  // ---------- 置き場所を探す ----------
-  // 右側の「アプリ」が並んでいる列を見つけて、その先頭へ入れる。
-  // こうすると幅がアプリの欄と同じになり、お知らせの上に出ない。
-  function rightColumn() {
-    var hit = document.querySelector('.ocean-portal-bodyright') ||
-              document.querySelector('[class*="portal-bodyright"]') ||
-              document.querySelector('[class*="bodyright"]');
-    if (hit) { return hit; }
+  // ---------- 置き場所：お知らせの欄（画面の広いほう）に並べる ----------
+  // ★2026-12-15 v2　社長「お知らせはいらないので、作ったものを見やすく配置して」
+  //   右の「アプリ」の欄は幅が狭く、金額や部品番号が折り返していた。
+  //   お知らせを消した広い左側に #hk-board という箱を1つだけ作り、
+  //   4つの表をその中に並べる（幅が足りれば2列、狭ければ1列に自動で変わる）。
+  //   並ぶ順はファイルの読み込み順に関わらず order で決める（この表は 1 番目）。
+  var BOARD_ID = 'hk-board';
+  var MY_ORDER = 1;
 
-    // クラス名が変わっていたときの備え：「アプリ」の見出しから上へたどる
-    var all = document.querySelectorAll('h1,h2,h3,h4,span,div');
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      if (el.children.length !== 0) { continue; }
-      if (String(el.textContent).replace(/\s/g, '') !== 'アプリ') { continue; }
-      var up = el;
-      for (var n = 0; n < 8 && up.parentElement; n++) {
-        var p = up.parentElement;
-        if (p.children.length >= 2 && up.offsetWidth > 200 &&
-            p.offsetWidth - up.offsetWidth > 150) {
-          return up;            // up＝右の列、p＝左右を並べている箱
-        }
-        up = p;
-      }
-    }
-    return null;
+  function boardStyle() {
+    if (document.getElementById('hk-board-style')) { return; }
+    var s = document.createElement('style');
+    s.id = 'hk-board-style';
+    s.textContent = [
+      '#' + BOARD_ID + '{display:grid;gap:12px;align-items:start;margin:0 0 16px;',
+      '  grid-template-columns:repeat(auto-fit,minmax(340px,1fr));}',
+      '#' + BOARD_ID + ' > div{margin:0;}'
+    ].join('');
+    document.head.appendChild(s);
+  }
+
+  // 広いほうの欄（お知らせがあった側）。見つからなければコンテンツスペース、
+  // それも無ければ右の「アプリ」の欄。どこに入っても1列で出るので崩れない。
+  function wideColumn() {
+    var hit = document.querySelector('.ocean-portal-bodyleft') ||
+              document.querySelector('[class*="portal-bodyleft"]') ||
+              document.querySelector('[class*="bodyleft"]');
+    if (hit) { return hit; }
+    try {
+      var sp = kintone.portal.getContentSpaceElement();
+      if (sp) { return sp; }
+    } catch (e) { /* ポータル以外では使えない */ }
+    return document.querySelector('.ocean-portal-bodyright') ||
+           document.querySelector('[class*="portal-bodyright"]') ||
+           document.querySelector('[class*="bodyright"]');
+  }
+
+  function board() {
+    var b = document.getElementById(BOARD_ID);
+    if (b) { return b; }
+    var host = wideColumn();
+    if (!host) { return null; }
+    boardStyle();
+    b = document.createElement('div');
+    b.id = BOARD_ID;
+    host.insertBefore(b, host.firstChild);
+    return b;
   }
 
   function placeBox(box) {
+    box.style.order = MY_ORDER;
     var tries = 0;
     (function tick() {
-      var col = rightColumn();
-      if (col) {
-        col.insertBefore(box, col.firstChild);
-        return;
-      }
+      var b = board();
+      if (b) { b.appendChild(box); return; }
       tries += 1;
       if (tries > 25) {                       // 5秒さがして見つからなければ
-        var sp = kintone.portal.getContentSpaceElement();
-        if (sp) {
-          box.style.maxWidth = '760px';       // せめて幅だけはアプリの欄に合わせる
-          sp.appendChild(box);
-        }
+        try {
+          var sp = kintone.portal.getContentSpaceElement();
+          if (sp) { box.style.maxWidth = '760px'; sp.appendChild(box); }
+        } catch (e) { /* 何もしない */ }
         return;
       }
       window.setTimeout(tick, 200);

@@ -1,5 +1,5 @@
 // ================================================================
-// 橋本工業　ポータル：5S巡回チェックの状況 v4
+// 橋本工業　ポータル：5S巡回チェックの状況 v5
 // 置き場所：kintone システム管理 →「JavaScript / CSSでカスタマイズ」
 //           （アプリではなく、ポータル用のカスタマイズに入れる）
 //           kintone_portal_kigen.js の下に、もう1つ足す形。
@@ -15,6 +15,9 @@
 //   ユーザー選択は画面にアカウント名（プレス など）を出し、絞り込みには
 //   ログイン名（press など）を使う。この2つは別物なので取り違えないこと。
 // 2026-12-15 作成
+// 2026-12-15 v5：社長「お知らせはいらないので、作ったものを見やすく配置して」
+//   → 右の「アプリ」の欄（幅が狭い）から、お知らせがあった広い欄へ移した。
+//      4つの表は #hk-board という箱に入れて、幅が足りれば2列に並ぶ。
 // ================================================================
 (function() {
   'use strict';
@@ -22,7 +25,6 @@
   var APP_ID = 75;
   var DONE_STATE = '完了';                 // これ以外（指摘・処理中）が未完了
   var BOX_ID = 'hk-5s-panel';
-  var KIGEN_ID = 'hk-kigen-panel';          // 期限管理の表（あればその下に置く）
   var MAX_BUSHO = 10;
 
   var FLD_DUE   = '対応期限';
@@ -293,53 +295,67 @@
     });
   }
 
-  // ---------- 置き場所を探す ----------
-  // 期限管理の表があれば、その下へ。無ければ右の「アプリ」の列の先頭へ。
-  function rightColumn() {
-    var hit = document.querySelector('.ocean-portal-bodyright') ||
-              document.querySelector('[class*="portal-bodyright"]') ||
-              document.querySelector('[class*="bodyright"]');
-    if (hit) { return hit; }
+  // ---------- 置き場所：お知らせの欄（画面の広いほう）に並べる ----------
+  // ★2026-12-15 v2　社長「お知らせはいらないので、作ったものを見やすく配置して」
+  //   右の「アプリ」の欄は幅が狭く、金額や部品番号が折り返していた。
+  //   お知らせを消した広い左側に #hk-board という箱を1つだけ作り、
+  //   4つの表をその中に並べる（幅が足りれば2列、狭ければ1列に自動で変わる）。
+  //   並ぶ順はファイルの読み込み順に関わらず order で決める（この表は 2 番目）。
+  var BOARD_ID = 'hk-board';
+  var MY_ORDER = 2;
 
-    var all = document.querySelectorAll('h1,h2,h3,h4,span,div');
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      if (el.children.length !== 0) { continue; }
-      if (String(el.textContent).replace(/\s/g, '') !== 'アプリ') { continue; }
-      var up = el;
-      for (var n = 0; n < 8 && up.parentElement; n++) {
-        var p = up.parentElement;
-        if (p.children.length >= 2 && up.offsetWidth > 200 &&
-            p.offsetWidth - up.offsetWidth > 150) {
-          return up;
-        }
-        up = p;
-      }
-    }
-    return null;
+  function boardStyle() {
+    if (document.getElementById('hk-board-style')) { return; }
+    var s = document.createElement('style');
+    s.id = 'hk-board-style';
+    s.textContent = [
+      '#' + BOARD_ID + '{display:grid;gap:12px;align-items:start;margin:0 0 16px;',
+      '  grid-template-columns:repeat(auto-fit,minmax(340px,1fr));}',
+      '#' + BOARD_ID + ' > div{margin:0;}'
+    ].join('');
+    document.head.appendChild(s);
+  }
+
+  // 広いほうの欄（お知らせがあった側）。見つからなければコンテンツスペース、
+  // それも無ければ右の「アプリ」の欄。どこに入っても1列で出るので崩れない。
+  function wideColumn() {
+    var hit = document.querySelector('.ocean-portal-bodyleft') ||
+              document.querySelector('[class*="portal-bodyleft"]') ||
+              document.querySelector('[class*="bodyleft"]');
+    if (hit) { return hit; }
+    try {
+      var sp = kintone.portal.getContentSpaceElement();
+      if (sp) { return sp; }
+    } catch (e) { /* ポータル以外では使えない */ }
+    return document.querySelector('.ocean-portal-bodyright') ||
+           document.querySelector('[class*="portal-bodyright"]') ||
+           document.querySelector('[class*="bodyright"]');
+  }
+
+  function board() {
+    var b = document.getElementById(BOARD_ID);
+    if (b) { return b; }
+    var host = wideColumn();
+    if (!host) { return null; }
+    boardStyle();
+    b = document.createElement('div');
+    b.id = BOARD_ID;
+    host.insertBefore(b, host.firstChild);
+    return b;
   }
 
   function placeBox(box) {
+    box.style.order = MY_ORDER;
     var tries = 0;
     (function tick() {
-      var kigen = document.getElementById(KIGEN_ID);
-      if (kigen && kigen.parentNode) {
-        kigen.parentNode.insertBefore(box, kigen.nextSibling);
-        return;
-      }
-      var col = rightColumn();
-      if (col) {
-        // 期限管理の表はこのあと列の先頭に入るので、結果として上に並ぶ
-        col.insertBefore(box, col.firstChild);
-        return;
-      }
+      var b = board();
+      if (b) { b.appendChild(box); return; }
       tries += 1;
-      if (tries > 25) {
-        var sp = kintone.portal.getContentSpaceElement();
-        if (sp) {
-          box.style.maxWidth = '760px';
-          sp.appendChild(box);
-        }
+      if (tries > 25) {                       // 5秒さがして見つからなければ
+        try {
+          var sp = kintone.portal.getContentSpaceElement();
+          if (sp) { box.style.maxWidth = '760px'; sp.appendChild(box); }
+        } catch (e) { /* 何もしない */ }
         return;
       }
       window.setTimeout(tick, 200);
