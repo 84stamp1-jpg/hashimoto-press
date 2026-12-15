@@ -1,14 +1,16 @@
 // ================================================================
-// 橋本工業　ポータル：5S巡回チェックの状況 v1
+// 橋本工業　ポータル：5S巡回チェックの状況 v2
 // 置き場所：kintone システム管理 →「JavaScript / CSSでカスタマイズ」
 //           （アプリではなく、ポータル用のカスタマイズに入れる）
 //           kintone_portal_kigen.js の下に、もう1つ足す形。
 // 中身：App75「5S巡回チェック」の未完了を読んで、
 //       ①期限の信号（期限切れ／今週まで／来週以降／再発）
-//       ②人ごとの残り（濃い色＝期限切れ）
+//       ②部署ごとの残り（濃い色＝期限切れ）
 //       を、期限管理の表の下に出す。押すと絞り込んだ一覧が開く。
-// ★人の欄：「担当者」が入っていればそれで、まだ無ければ「記入者」でまとめる。
-//   担当者を足したあと、自動でそちらに切り替わる（JSを直す必要はない）。
+// ★まとめる欄：5Sは個人ではなく部署で持つ、という社長の判断（2026-12-15）。
+//   「担当部署」があればそれで、無ければ今ある「部門・エリア」（コードは
+//   ドロップダウン／中身はプレス・組立などの部署名）でまとめる。
+//   どちらも空のときだけ「記入者」で代用する。
 // 2026-12-15 作成
 // ================================================================
 (function() {
@@ -18,12 +20,15 @@
   var DONE_STATE = '完了';                 // これ以外（指摘・処理中）が未完了
   var BOX_ID = 'hk-5s-panel';
   var KIGEN_ID = 'hk-kigen-panel';          // 期限管理の表（あればその下に置く）
-  var MAX_PERSON = 10;
+  var MAX_BUSHO = 10;
 
   var FLD_DUE   = '対応期限';
   var FLD_KAISU = 'ラジオボタン';           // 指摘回数（初回／2回以上）
-  var FLD_KINYU = 'ルックアップ';           // 記入者（社員マスタのルックアップ）
-  var CAND_TANTO = ['担当者', 'ルックアップ_0', '担当者_0'];   // 担当者に使われそうな欄
+  var FLD_KINYU = 'ルックアップ';           // 記入者（社員マスタのルックアップ・予備）
+  // 部署の欄。上から順に見て、1件でも値が入っているものを使う。
+  //   担当部署     ＝これから名前を変える／足す場合
+  //   ドロップダウン＝いまの「部門・エリア」（中身は部署名）
+  var CAND_BUSHO = ['担当部署', 'ドロップダウン'];
 
   var COL_OVER = '#dc3c3d';   // 期限切れ（赤）
   var COL_WEEK = '#d28e05';   // 今週まで（黄）
@@ -58,8 +63,8 @@
     window.location.href = '/k/' + APP_ID + '/?query=' + encodeURIComponent(query);
   }
 
-  // ---------- 人の欄を決める ----------
-  // 「担当者」に1件でも名前が入っていれば担当者で、まだ空ならこれまでどおり記入者で。
+  // ---------- まとめる欄を決める ----------
+  // 部署の欄に1件でも値が入っていれば部署で、どちらも空なら記入者で代用する。
   function valueOf(cell) {
     if (!cell) { return ''; }
     var v = cell.value;
@@ -70,16 +75,16 @@
     }
     return String(v);
   }
-  function personField(recs) {
-    for (var c = 0; c < CAND_TANTO.length; c++) {
-      var code = CAND_TANTO[c];
+  function bushoField(recs) {
+    for (var c = 0; c < CAND_BUSHO.length; c++) {
+      var code = CAND_BUSHO[c];
       for (var i = 0; i < recs.length; i++) {
         if (recs[i][code] && valueOf(recs[i][code])) {
-          return { code: code, label: '担当者' };
+          return { code: code, label: '部署', drop: true };
         }
       }
     }
-    return { code: FLD_KINYU, label: '記入者' };
+    return { code: FLD_KINYU, label: '記入者', drop: false };
   }
 
   // ---------- 見た目（期限管理の表と同じ形） ----------
@@ -136,10 +141,10 @@
     var t = today0();
     var tStr = ymd(t);
     var fStr = ymd(thisFriday(t));
-    var PF = personField(recs);
+    var PF = bushoField(recs);
 
     var over = [], week = [], late = [], none = [], sai = [];
-    var byPerson = {};
+    var byBusho = {};
 
     recs.forEach(function(r) {
       var due = (r[FLD_DUE] && r[FLD_DUE].value) || '';
@@ -152,10 +157,10 @@
       if (r[FLD_KAISU] && r[FLD_KAISU].value === '2回以上') { sai.push(r); }
 
       var who = valueOf(r[PF.code]) || '（' + PF.label + 'なし）';
-      if (!byPerson[who]) { byPerson[who] = { all: 0, over: 0, week: 0 }; }
-      byPerson[who].all += 1;
-      if (kind === 'over') { byPerson[who].over += 1; }
-      if (kind === 'week') { byPerson[who].week += 1; }
+      if (!byBusho[who]) { byBusho[who] = { all: 0, over: 0, week: 0 }; }
+      byBusho[who].all += 1;
+      if (kind === 'over') { byBusho[who].over += 1; }
+      if (kind === 'week') { byBusho[who].week += 1; }
     });
 
     var openQ = 'ステータス not in ("' + DONE_STATE + '")';
@@ -183,9 +188,9 @@
       openQ + ' and ' + FLD_KAISU + ' in ("2回以上") order by ' + FLD_DUE + ' asc'));
     box.appendChild(tiles);
 
-    var names = Object.keys(byPerson).sort(function(a, b) {
-      if (byPerson[b].over !== byPerson[a].over) { return byPerson[b].over - byPerson[a].over; }
-      return byPerson[b].all - byPerson[a].all;
+    var names = Object.keys(byBusho).sort(function(a, b) {
+      if (byBusho[b].over !== byBusho[a].over) { return byBusho[b].over - byBusho[a].over; }
+      return byBusho[b].all - byBusho[a].all;
     });
 
     var lead = document.createElement('p');
@@ -196,10 +201,10 @@
     box.appendChild(lead);
 
     var maxAll = 0;
-    names.forEach(function(n) { if (byPerson[n].all > maxAll) { maxAll = byPerson[n].all; } });
+    names.forEach(function(n) { if (byBusho[n].all > maxAll) { maxAll = byBusho[n].all; } });
 
-    names.slice(0, MAX_PERSON).forEach(function(n) {
-      var v = byPerson[n];
+    names.slice(0, MAX_BUSHO).forEach(function(n) {
+      var v = byBusho[n];
       var row = document.createElement('div');
       row.className = 'hk-row';
 
@@ -230,7 +235,7 @@
       row.appendChild(ct);
       row.onclick = function() {
         var q = (n.charAt(0) === '（')
-          ? openQ + ' and ' + PF.code + ' = "" order by ' + FLD_DUE + ' asc'
+          ? openQ + ' and ' + PF.code + (PF.drop ? ' in ("")' : ' = ""') + ' order by ' + FLD_DUE + ' asc'
           : openQ + ' and ' + PF.code + ' in ("' + n + '") order by ' + FLD_DUE + ' asc';
         openList(q);
       };
@@ -241,9 +246,9 @@
     note.className = 'hk-note';
     var txt = '棒や数字を押すと、その中身だけを絞り込んだ一覧が開きます。'
             + '　※「2回以上」は再発した指摘で、左の3つにも入っています。';
-    if (names.length > MAX_PERSON) { txt += '（多い順に' + MAX_PERSON + '人まで）'; }
+    if (names.length > MAX_BUSHO) { txt += '（多い順に' + MAX_BUSHO + 'つまで）'; }
     if (none.length) { txt += '　※ 対応期限が入っていないものが ' + none.length + ' 件あります。'; }
-    if (PF.label === '記入者') { txt += '　※ 担当者の欄に名前が入ると、記入者ではなく担当者でまとめます。'; }
+    if (PF.label === '記入者') { txt += '　※ 部署の欄に値が入ると、記入者ではなく部署でまとめます。'; }
     note.appendChild(document.createTextNode(txt + '　'));
     var all = document.createElement('span');
     all.className = 'hk-all';
