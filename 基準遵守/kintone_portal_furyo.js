@@ -327,61 +327,19 @@
       }, fail);
   }
 
-  // ---------- 置き場所：お知らせの欄（画面の広いほう）に並べる ----------
-  // ★2026-12-15 v2　社長「お知らせはいらないので、作ったものを見やすく配置して」
-  //   右の「アプリ」の欄は幅が狭く、金額や部品番号が折り返していた。
-  //   お知らせを消した広い左側に #hk-board という箱を1つだけ作り、
-  //   4つの表をその中に並べる（幅が足りれば2列、狭ければ1列に自動で変わる）。
-  //   並ぶ順はファイルの読み込み順に関わらず order で決める（この表は 3 番目）。
-  var BOARD_ID = 'hk-board';
+  // ---------- 置き場所（組み立ては kintone_portal_look.js が受け持つ） ----------
+  // ★2026-12-16 v3　社長の指示で画面を3列にした。
+  //     左の列＝指示・依頼の残り／5S巡回の残り
+  //     真ん中＝不良品報告／金型メンテの残り
+  //     右 　 ＝kintoneの「アプリ」の欄
+  //   この表は 真ん中の列の1段目。look.js が作った #hk-board の中へ入れてもらう。
+  //   look.js が入っていないときは、コンテンツスペースにそのまま置く（1列で出る）。
   var MY_ORDER = 3;
 
-  function boardStyle() {
-    if (document.getElementById('hk-board-style')) { return; }
-    var s = document.createElement('style');
-    s.id = 'hk-board-style';
-    s.textContent = [
-      '#' + BOARD_ID + '{display:grid;gap:12px;align-items:start;margin:0 0 16px;',
-      '  grid-template-columns:repeat(auto-fit,minmax(340px,1fr));}',
-      '#' + BOARD_ID + ' > div{margin:0;}'
-    ].join('');
-    document.head.appendChild(s);
-  }
-
-  // 広いほうの欄（お知らせがあった側）。見つからなければコンテンツスペース、
-  // それも無ければ右の「アプリ」の欄。どこに入っても1列で出るので崩れない。
-  function wideColumn() {
-    var hit = document.querySelector('.ocean-portal-bodyleft') ||
-              document.querySelector('[class*="portal-bodyleft"]') ||
-              document.querySelector('[class*="bodyleft"]');
-    if (hit) { return hit; }
-    try {
-      var sp = kintone.portal.getContentSpaceElement();
-      if (sp) { return sp; }
-    } catch (e) { /* ポータル以外では使えない */ }
-    return document.querySelector('.ocean-portal-bodyright') ||
-           document.querySelector('[class*="portal-bodyright"]') ||
-           document.querySelector('[class*="bodyright"]');
-  }
-
-  function board() {
-    var b = document.getElementById(BOARD_ID);
-    if (b) { return b; }
-    var host = wideColumn();
-    if (!host) { return null; }
-    boardStyle();
-    b = document.createElement('div');
-    b.id = BOARD_ID;
-    host.insertBefore(b, host.firstChild);
-    return b;
-  }
-
   function placeBox(box) {
-    box.style.order = MY_ORDER;
     var tries = 0;
     (function tick() {
-      var b = board();
-      if (b) { b.appendChild(box); return; }
+      if (window.hkLayout && window.hkLayout.place(box, MY_ORDER)) { return; }
       tries += 1;
       if (tries > 25) {                       // 5秒さがして見つからなければ
         try {

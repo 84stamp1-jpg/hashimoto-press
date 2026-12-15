@@ -1,11 +1,11 @@
 // ================================================================
-// 橋本工業　ポータル：金型メンテの残り v2
+// 橋本工業　ポータル：金型メンテの残り v3
 // 置き場所：kintone システム管理 →「JavaScript / CSSでカスタマイズ」
 //           （アプリではなく、ポータル用のカスタマイズに入れる）
 // 中身：App6「★金型治具_メンテナンス管理」を読んで、
 //       ①作業が残っているもの／完了日の入力漏れ／当初納期ぎれ の信号
 //       ②どのステータスで止まっているか（横棒）
-//       ③最近の依頼を新しい順に（★v2で追加）
+//       ③最近の依頼を新しい順に（★v2で追加。v3で完了希望日も出す）
 //       ④当初納期を過ぎたものを古い順に
 //       を、右の「アプリ」の欄に出す。押すと絞り込んだ一覧が開く。
 //
@@ -23,6 +23,9 @@
 //      古いものばかり並んでいて、いま来ている依頼が分からなかったため。
 //      完了したものも含めて出す（何日で閉じているかが分かる）。
 //   あわせて、置き場所を右の「アプリ」の欄から、お知らせがあった広い欄へ移した。
+// 2026-12-16 v3：社長「最近の依頼のものは、完了希望を表示させてほしい」
+//   → 最近の依頼に<b>完了希望日</b>（当初納期）を足した。今日より前で、まだ
+//      完了していないものは赤で出す。希望日が空のときは「希望日なし」と出す。
 // ================================================================
 (function() {
   'use strict';
@@ -108,6 +111,8 @@
       '#' + BOX_ID + ' .hk-li:hover{background:#fafbfb;}',
       '#' + BOX_ID + ' .hk-li .dy{color:#c0392b;font-weight:bold;width:58px;flex:none;text-align:right;}',
       '#' + BOX_ID + ' .hk-li .dt{color:#3f3f3f;width:62px;flex:none;}',
+      '#' + BOX_ID + ' .hk-li .wt{color:#777;flex:none;font-size:11px;white-space:nowrap;}',
+      '#' + BOX_ID + ' .hk-li .wt.ng{color:#c0392b;font-weight:bold;}',
       '#' + BOX_ID + ' .hk-li.hk-fin .dt,#' + BOX_ID + ' .hk-li.hk-fin .pn{color:#9b9b9b;}',
       '#' + BOX_ID + ' .hk-li .pn{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;',
       '  white-space:nowrap;}',
@@ -221,12 +226,19 @@
         pn0.textContent = (r[F_PART] && r[F_PART].value) || '（部品番号なし）';
         pn0.title = pn0.textContent;
 
+        // ★完了希望日（当初納期）。過ぎていて、まだ完了していなければ赤。
+        var wv = (r[F_WANT] && r[F_WANT].value) || '';
+        var wt = document.createElement('span');
+        wt.className = 'wt' + (wv && wv < tStr && st0 !== DONE ? ' ng' : '');
+        wt.textContent = wv ? '希望 ' + jp(wv) : '希望日なし';
+
         var sp0 = document.createElement('span');
         sp0.className = 'st';
         sp0.textContent = st0;
 
         li0.appendChild(dt);
         li0.appendChild(pn0);
+        li0.appendChild(wt);
         li0.appendChild(sp0);
         li0.onclick = function() {
           var no = r['レコード番号'] && r['レコード番号'].value;
@@ -368,61 +380,19 @@
     });
   }
 
-  // ---------- 置き場所：お知らせの欄（画面の広いほう）に並べる ----------
-  // ★2026-12-15 v2　社長「お知らせはいらないので、作ったものを見やすく配置して」
-  //   右の「アプリ」の欄は幅が狭く、金額や部品番号が折り返していた。
-  //   お知らせを消した広い左側に #hk-board という箱を1つだけ作り、
-  //   4つの表をその中に並べる（幅が足りれば2列、狭ければ1列に自動で変わる）。
-  //   並ぶ順はファイルの読み込み順に関わらず order で決める（この表は 4 番目）。
-  var BOARD_ID = 'hk-board';
+  // ---------- 置き場所（組み立ては kintone_portal_look.js が受け持つ） ----------
+  // ★2026-12-16 v3　社長の指示で画面を3列にした。
+  //     左の列＝指示・依頼の残り／5S巡回の残り
+  //     真ん中＝不良品報告／金型メンテの残り
+  //     右 　 ＝kintoneの「アプリ」の欄
+  //   この表は 真ん中の列の2段目。look.js が作った #hk-board の中へ入れてもらう。
+  //   look.js が入っていないときは、コンテンツスペースにそのまま置く（1列で出る）。
   var MY_ORDER = 4;
 
-  function boardStyle() {
-    if (document.getElementById('hk-board-style')) { return; }
-    var s = document.createElement('style');
-    s.id = 'hk-board-style';
-    s.textContent = [
-      '#' + BOARD_ID + '{display:grid;gap:12px;align-items:start;margin:0 0 16px;',
-      '  grid-template-columns:repeat(auto-fit,minmax(340px,1fr));}',
-      '#' + BOARD_ID + ' > div{margin:0;}'
-    ].join('');
-    document.head.appendChild(s);
-  }
-
-  // 広いほうの欄（お知らせがあった側）。見つからなければコンテンツスペース、
-  // それも無ければ右の「アプリ」の欄。どこに入っても1列で出るので崩れない。
-  function wideColumn() {
-    var hit = document.querySelector('.ocean-portal-bodyleft') ||
-              document.querySelector('[class*="portal-bodyleft"]') ||
-              document.querySelector('[class*="bodyleft"]');
-    if (hit) { return hit; }
-    try {
-      var sp = kintone.portal.getContentSpaceElement();
-      if (sp) { return sp; }
-    } catch (e) { /* ポータル以外では使えない */ }
-    return document.querySelector('.ocean-portal-bodyright') ||
-           document.querySelector('[class*="portal-bodyright"]') ||
-           document.querySelector('[class*="bodyright"]');
-  }
-
-  function board() {
-    var b = document.getElementById(BOARD_ID);
-    if (b) { return b; }
-    var host = wideColumn();
-    if (!host) { return null; }
-    boardStyle();
-    b = document.createElement('div');
-    b.id = BOARD_ID;
-    host.insertBefore(b, host.firstChild);
-    return b;
-  }
-
   function placeBox(box) {
-    box.style.order = MY_ORDER;
     var tries = 0;
     (function tick() {
-      var b = board();
-      if (b) { b.appendChild(box); return; }
+      if (window.hkLayout && window.hkLayout.place(box, MY_ORDER)) { return; }
       tries += 1;
       if (tries > 25) {                       // 5秒さがして見つからなければ
         try {
