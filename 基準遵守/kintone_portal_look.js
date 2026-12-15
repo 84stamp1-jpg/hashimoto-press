@@ -1,5 +1,5 @@
 // ================================================================
-// 橋本工業　ポータル：画面の組み立て v3
+// 橋本工業　ポータル：画面の組み立て v5
 // 置き場所：kintone システム管理 →「JavaScript / CSSでカスタマイズ」
 //           （アプリではなく、ポータル用のカスタマイズに入れる）
 //           ★4つの表より上に置くこと。
@@ -33,6 +33,20 @@
 // 2026-12-15 作成（v1 写真と帯を消す／v2 お知らせも消す）
 // 2026-12-16 v3：3列に組み直し。アプリの欄をいちばん右へ移す。
 //                クラス名ではなく形で探すように作り替え。
+// 2026-12-16 v4：社長「アプリが切れている。横幅を狭く、できれば1画面で全部。
+//                文字が小さくなっても構わない」「ポータルの横にあった『…』も消えた」
+//   ①表の文字と余白を一回り小さくした（この1本でまとめて効かせる）
+//   ②真ん中の列は、幅が足りれば不良品報告と金型メンテを<b>横に並べる</b>
+//     （縦に積むと2つで1,400px を超え、どうしても1画面に収まらないため）
+//   ③アプリの欄は<b>動かさない</b>のが本筋、と考え直した。
+//     kintoneのアプリの欄は中の部品が重なって並んでおり、よその場所へ動かすと
+//     名前が「期…」のように切れたり、＋印が重なったりする（実機で発生）。
+//     v5では<b>表のほうを、お知らせがあった左の列へ入れる</b>。
+//     アプリの欄はkintoneが置いた場所（右）のまま、何も触らない。
+//     左の列が見つからないときだけ、今までどおりアプリの欄を右へ動かす。
+//   ④「…」（ポータルの設定メニュー）は、写真を消す前に取り出して
+//     表の右上の小さな帯へ移す。見つからないときは写真を消さずに
+//     <b>薄く畳む</b>（高さだけ縮める）ので、「…」は必ず残る。
 // ================================================================
 (function() {
   'use strict';
@@ -42,10 +56,18 @@
   var COL_A   = 'hk-col-a';     // 指示・依頼の残り／5S巡回の残り
   var COL_B   = 'hk-col-b';     // 不良品報告／金型メンテの残り
   var COL_C   = 'hk-col-c';     // kintoneの「アプリ」の欄
+  var BAR_ID  = 'hk-topbar';    // 「…」を移す小さな帯
   var APP_W   = 300;            // アプリの欄の幅（実物を測って入れ直す）
+  var APP_MIN = 260;            // アプリの名前が切れないための下限
+  var IDS = ['#hk-kigen-panel', '#hk-5s-panel',
+             '#hk-furyo-panel', '#hk-kanagata-panel'];
 
+  var started  = 0;             // 画面ができ始めた時刻（左の列を待つため）
+  var usedLeft = false;         // 左の列に入れられたか（＝アプリは動かさない）
   var hidden = [];              // 消したものの控え（戻せるように）
   var moved  = null;            // 動かしたアプリの欄（元の場所の控え）
+  var movedMenu = null;         // 動かした「…」の控え
+  var folded = [];              // 畳んだ（消さずに縮めた）もの
 
   // ---------- 道具 ----------
   function hide(el) {
@@ -64,6 +86,77 @@
 
   function pageWidth() {
     return document.documentElement.clientWidth || 1200;
+  }
+
+  // ---------- 「…」（ポータルの設定）を助け出す ----------
+  // 写真の帯の右上にある「…」は、帯ごと消すと一緒に消えてしまう。
+  // 消す前に取り出して、表の右上の小さな帯へ移しておく。
+  function topBar() {
+    var b = document.getElementById(BAR_ID);
+    if (b) { return b; }
+    var board = makeBoard();
+    if (!board) { return null; }
+    b = document.createElement('div');
+    b.id = BAR_ID;
+    b.style.cssText = 'width:100%;display:flex;justify-content:flex-end;' +
+                      'align-items:center;min-height:0;margin:0 0 4px;';
+    board.parentNode.insertBefore(b, board);
+    return b;
+  }
+
+  function findMenu(el) {
+    var all = el.querySelectorAll('*');
+    for (var i = 0; i < all.length && i < 1500; i++) {
+      var n = all[i];
+      if (n.children.length !== 0) { continue; }
+      var t = String(n.textContent).replace(/\s/g, '');
+      if (t === '…' || t === '...' || t === '⋯' || t === '•••' || t === '･･･') {
+        // 押せる親（ボタンらしきもの）があればそちらを取る
+        var up = n;
+        for (var k = 0; k < 3 && up.parentElement && up.parentElement !== el; k++) {
+          var c = String(up.parentElement.className || '');
+          if (/menu|more|option|setting|btn|button/i.test(c) ||
+              up.parentElement.getAttribute('role') === 'button') { up = up.parentElement; }
+          else { break; }
+        }
+        return up;
+      }
+    }
+    var hit = el.querySelector('[class*="menu"],[class*="more"],[class*="option"],' +
+                               '[class*="setting"],[aria-haspopup],[role="button"]');
+    return hit || null;
+  }
+
+  // 「…」を帯へ移す。移せたら true。
+  function rescueMenu(cover) {
+    if (movedMenu) { return true; }
+    var m = findMenu(cover);
+    if (!m) { return false; }
+    var bar = topBar();
+    if (!bar) { return false; }
+    movedMenu = { el: m, parent: m.parentNode, next: m.nextSibling,
+                  css: m.getAttribute('style') || '' };
+    m.style.position = 'static';
+    m.style.margin = '0';
+    m.style.color = '#3f3f3f';
+    bar.appendChild(m);
+    return true;
+  }
+
+  // 「…」が見つからないときは消さずに畳む（高さだけ縮める）。
+  // こうすれば写真は見えなくなり、「…」はその場に残る。
+  function fold(el) {
+    if (el.getAttribute('data-hk-fold')) { return false; }
+    el.setAttribute('data-hk-fold', el.getAttribute('style') || '');
+    el.style.backgroundImage = 'none';
+    el.style.height = 'auto';
+    el.style.minHeight = '0';
+    el.style.maxHeight = '34px';
+    el.style.padding = '0 8px';
+    el.style.overflow = 'hidden';
+    el.style.color = '#3f3f3f';
+    folded.push(el);
+    return true;
   }
 
   // ---------- ①写真と帯を消す ----------
@@ -88,7 +181,12 @@
       try { bg = window.getComputedStyle(el).backgroundImage || ''; }
       catch (e) { bg = ''; }
       if (bg.indexOf('url(') < 0 && !el.querySelector('img')) { continue; }
-      if (hide(el)) { hit += 1; }
+      // ★「…」を助けてから消す。助けられないときは消さずに畳む。
+      if (rescueMenu(el)) {
+        if (hide(el)) { hit += 1; }
+      } else if (fold(el)) {
+        hit += 1;
+      }
     }
     return hit;
   }
@@ -181,23 +279,80 @@
     if (document.getElementById('hk-board-style')) { return; }
     var s = document.createElement('style');
     s.id = 'hk-board-style';
+    // 4つの表に共通で効かせる指定。各ファイルの指定と同じ強さだと
+    // あとから足したほうが勝つ／負けるが変わってしまうので、
+    // 「#hk-board + その表のid」と id を2つ重ねて確実に勝たせる。
+    function sel(tail) {
+      return IDS.map(function(id) { return '#' + BOARD + ' ' + id + tail; }).join(',');
+    }
     s.textContent = [
-      '#' + BOARD + '{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;',
-      '  flex-wrap:wrap;}',
-      '#' + BOARD + ' > div{display:flex;flex-direction:column;gap:12px;min-width:0;}',
-      '#' + COL_A + ',#' + BOARD + ' > #' + COL_B + '{flex:1 1 340px;}',
-      '#' + COL_C + '{flex:0 0 ' + APP_W + 'px;}',
-      '#' + BOARD + ' > div > div{margin:0;}'
+      '#' + BOARD + '{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;',
+      '  flex-wrap:wrap;max-width:100%;}',
+      '#' + BOARD + ' > div{display:flex;gap:10px;min-width:0;}',
+      // 左の列＝指示・依頼の残り／5S巡回の残り（縦に積む）
+      '#' + COL_A + '{flex-direction:column;flex:1 1 300px;}',
+      // 真ん中＝不良品報告／金型メンテ。幅が足りれば横に並ぶ（1画面に収めるため）
+      '#' + COL_B + '{flex-direction:row;flex-wrap:wrap;flex:2 1 640px;}',
+      '#' + COL_B + ' > div{flex:1 1 320px;}',
+      // 右＝kintoneのアプリの欄。幅は実物を測って入れ直す
+      '#' + COL_C + '{flex-direction:column;flex:0 0 ' + APP_W + 'px;}',
+      '#' + COL_C + ':empty{display:none;}',
+      '#' + BOARD + ' > div > div{margin:0;}',
+      // ---- 文字と余白を一回り小さく（社長「多少文字が小さくなっても構わない」）----
+      sel('') + '{padding:10px 12px 12px;}',
+      sel(' .hk-ttl') + '{font-size:13px;}',
+      sel(' .hk-sub') + '{font-size:11px;margin-left:6px;}',
+      sel(' .hk-tiles') + '{gap:8px;margin:9px 0 11px;}',
+      sel(' .hk-tile') + '{padding:7px 9px;min-width:84px;flex:1 1 84px;}',
+      sel(' .hk-tile .lb') + '{font-size:11px;}',
+      sel(' .hk-tile .nb') + '{font-size:17px;}',
+      sel(' .hk-tile .un') + '{font-size:11px;}',
+      sel(' .hk-lead') + '{font-size:11px;margin:0 0 6px;}',
+      sel(' .hk-row') + '{margin-bottom:5px;}',
+      sel(' .hk-rtop') + '{margin-bottom:2px;}',
+      sel(' .hk-nm') + '{font-size:11px;}',
+      sel(' .hk-bar') + '{height:12px;}',
+      sel(' .hk-ct') + '{font-size:11px;}',
+      sel(' .hk-li') + '{font-size:11px;padding:3px 0;}',
+      sel(' .hk-note') + '{font-size:11px;margin-top:8px;}',
+      sel(' .hk-warn') + '{font-size:11px;margin-top:8px;}',
+      sel(' .hk-all') + '{font-size:11px;}'
     ].join('');
     document.head.appendChild(s);
+  }
+
+  // kintoneの「アプリ」の欄（右の列）
+  function appColumn() {
+    return labelUp('アプリ', 8, 0.5, ['お知らせ']);
+  }
+
+  // ★表を入れる場所。
+  //   本筋＝「アプリ」の欄と左右に並んでいる<b>広いほうの列</b>（お知らせがあった列）。
+  //   ここへ入れれば、アプリの欄はkintoneが置いたまま右に残る。
+  function boardHost() {
+    var app = appColumn();
+    if (app && app.parentElement) {
+      var row = app.parentElement;
+      var best = null;
+      Array.prototype.forEach.call(row.children, function(ch) {
+        if (ch === app) { return; }
+        var w = ch.getBoundingClientRect().width;
+        if (w < pageWidth() * 0.4) { return; }
+        if (!best || w > best.getBoundingClientRect().width) { best = ch; }
+      });
+      if (best) { usedLeft = true; return best; }
+    }
+    // 見つからないとき：コンテンツスペース（このときだけアプリの欄を右へ動かす）
+    if (started && Date.now() - started < 3000) { return null; }   // もう少し待つ
+    return contentSpace() ||
+           document.querySelector('#contents-body') ||
+           document.body;
   }
 
   function makeBoard() {
     var b = document.getElementById(BOARD);
     if (b) { return b; }
-    var host = contentSpace() ||
-               document.querySelector('#contents-body') ||
-               document.body;
+    var host = boardHost();
     if (!host) { return null; }
     addStyle();
     b = document.createElement('div');
@@ -214,15 +369,24 @@
   // kintoneの「アプリ」の欄を、いちばん右の列へ移す。
   // 見つからなければ何もしない（アプリの欄は今までの場所に残る）。
   function moveApps() {
+    if (usedLeft) { return true; }        // ★左の列に入れた＝アプリは触らない
     if (moved) { return true; }
     var b = makeBoard();
     if (!b) { return false; }
     var col = document.getElementById(COL_C);
-    var app = labelUp('アプリ', 8, 0.5, ['お知らせ']);   // 幅が画面の半分未満＝列
+    var app = appColumn();
     if (!col || !app || app.contains(b)) { return false; }
 
+    // ★元の幅のまま右へ置く。狭すぎるとアプリ名が「期…」のように切れるので、
+    //   260px を下回らないようにする（2026-12-16 社長「アプリが切れてしまっている」）。
     var w = Math.round(app.getBoundingClientRect().width);
-    if (w >= 240 && w <= 420) { col.style.flex = '0 0 ' + w + 'px'; }
+    var sw = Math.round(app.scrollWidth || 0);
+    if (sw > w) { w = sw; }
+    if (!w) { w = APP_W; }
+    w = Math.max(APP_MIN, Math.min(w, 460));
+    col.style.flex = '0 0 ' + w + 'px';
+    col.style.position = 'relative';      // 中の部品が飛ばないように
+    app.style.width = w + 'px';
 
     moved = { el: app, parent: app.parentNode, next: app.nextSibling };
     col.appendChild(app);
@@ -251,6 +415,17 @@
       el.style.display = el.getAttribute('data-hk-display') || '';
     });
     hidden = [];
+    folded.forEach(function(el) {
+      el.setAttribute('style', el.getAttribute('data-hk-fold') || '');
+      el.removeAttribute('data-hk-fold');
+    });
+    folded = [];
+    if (movedMenu && movedMenu.parent) {
+      movedMenu.el.setAttribute('style', movedMenu.css);
+      if (movedMenu.next) { movedMenu.parent.insertBefore(movedMenu.el, movedMenu.next); }
+      else { movedMenu.parent.appendChild(movedMenu.el); }
+      movedMenu = null;
+    }
     if (moved && moved.parent) {
       if (moved.next) { moved.parent.insertBefore(moved.el, moved.next); }
       else { moved.parent.appendChild(moved.el); }
@@ -267,6 +442,7 @@
   }
 
   kintone.events.on('portal.show', function(event) {
+    started = Date.now();
     makeBoard();                              // 先に場所を作る
     var tries = 0;
     (function tick() {
