@@ -937,7 +937,7 @@ function calcMonthlyFull(dateFrom, dateTo) {
 
   // 5b. App75（5S巡回）減点を処理
   records75.forEach(function(r75) {
-    var area    = r75.area;    // 部門・エリア（「プレス」「組立」等）
+    var area    = r75.area;    // 担当部署（「プレス」「組立」等）
     var pt      = r75.pt;
     var pattern = r75.pattern; // 常にB
 
@@ -1366,7 +1366,7 @@ function fetchApp75Records(dateFrom, dateTo) {
   records.forEach(function(rec) {
     function fv(code) { return (rec[code] && rec[code]["value"]) ? rec[code]["value"] : ""; }
 
-    var area      = fv("ドロップダウン");    // 部門・エリア
+    var area      = fv("ドロップダウン");    // 担当部署
     var visitDate = fv("日付");                                         // 巡回日
     var radioVal  = fv("ラジオボタン");             // 指摘回数
     var is2ndPlus = radioVal === "2回以上";                        // 2回以上
@@ -1959,6 +1959,9 @@ function buildDeductMessage(memberName, deductItem, deductPt, pattern, occurDate
   return text;
 }
 
+// ※この関数はどこからも呼ばれていない（2026-12-17 確認）。
+// 参照している欄（エリア・記入者・備考）はApp75に無いため、呼んでも空になる。
+// 実際の5S通知は handle5SNotify。
 function build5SMessage(record) {
   var area     = record["エリア"]        ? record["エリア"]["value"]        : "";
   var writer   = record["記入者"]       ? record["記入者"]["value"]       : "";
@@ -1967,7 +1970,7 @@ function build5SMessage(record) {
   var remarks  = record["備考"]             ? record["備考"]["value"]             : "";
   if (!remarks) return null;
   var text = ":mag: *5S巡回チェック　指摘あり*\n";
-  text += ">*エリア：* " + area + "  *記入者：* " + writer + "\n";
+  text += ">*担当部署：* " + area + "  *記入者：* " + writer + "\n";
   text += ">*巡回日：* " + date;
   if (deadline) text += "  *対応期限：* " + deadline;
   text += "\n>*指摘内容：*\n";
@@ -2155,6 +2158,6 @@ function testMonthlyNoSlack() {
 
 function testMorningDigest() { morningDigest(); }
 function test5SRun() {
-  var text = ":mag: *5S巡回チェック　指摘あり*\n>エリア: プレス / 記入者: 杯山\n>巡回日: 2026-05-25  対応期限: 2026-05-28\n>指摘: 通路段ボール放置";
+  var text = ":mag: *5S巡回チェック　指摘あり*\n>担当部署: プレス / 記入者: 杯山\n>巡回日: 2026-05-25  対応期限: 2026-05-28\n>指摘: 通路段ボール放置";
   postToSlack(text, false);
 }
