@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.17-3 : ★<b>ブリーフィングで決めた担当が、レイアウトにすぐ出ない／前に入れた担当が消える、のを直した</b>（2026-12-17 社長報告「ブリーフィングの画面から担当を決めても再読み込みしなければ表示されません。また、品番検索からブリーフィング画面を開いて担当を決めてもレイアウトには表示されなく、先ほどの入力した担当は消えています」）。★<b>真因は、同じ工程なのに記録が2つの鍵に分かれていたこと</b>。担当の入口は2つあり、<b>レイアウトの名前</b>から入れると<code>配置表の品番</code>（例 18120-5YT）、<b>品番検索のブリーフィング</b>から入れると<code>品番検索の品番</code>（例 18120-5YT -0001）で <code>dantori/日付Briefing/</code> の下に別々に書かれていた。ブリーフィング画面は<b>自分の鍵しか読んでいなかった</b>ので、レイアウトで入れた担当は空で開き、そこに書くと<b>もう1つ記録ができて前のが見えなくなっていた</b>。→ (1)<b>開くときに、その日のぶんを丸ごと読んで鍵が違っても同じ工程の記録を拾う</b>（<code>brfFindKey</code>。頭から一致していれば同じものとみなす。<b>2件以上当たるときは取り違えるので拾わない</b>）。(2)<b>保存は、開いたときに見つけた鍵へ返す</b>ので記録が増えない。(3)レイアウトの名前から入れるときも<b>すでにある記録と同じ鍵へ返す</b>。★<b>保存したらレイアウトの📣✅📝をその場で出す</b>（<code>brfPushToLayout</code>）。これまで <code>FMAP_BRIEF</code> を読み直していなかったので、画面を開き直すまで古いままだった。★<b>残っている一件</b>＝配置表の品番が「63431/831-69T00P」のように<b>2つの品番をまとめて書いてある</b>ときは、どちらの記録を出すか決められないので印が出ない（測定・確認が品番ごとに違うため）。 -->
 <!-- H-Hub v2026.12.17-2 : ★<b>納期に年を持たせるようにした</b>（2026-12-17 社長「月日だけでなく年も書くようにした方が確実ではありませんか？」）。★<b>これまで</b>＝予定インポートでExcelの納期を読んだあと、<code>qcCellStr()</code> で<b>「月/日」の文字に直して年を捨てていた</b>。だから Firebase の作業票242件はすべて月日だけで、12月と翌1月の前後は<b>推測に頼るしかなかった</b>（v-1 の「6か月以上離れていたら翌年」）。→ 取り込みのときに <code>qcCellYMD()</code> で<b>年つきの日付（YYYY-MM-DD）を「納期日」として残す</b>ようにした。以後は推測ではなく<b>元の年そのもの</b>で並べ替え・納期超過を判定する。年が無い古い記録はこれまでどおり推測で補うので、<b>今すぐ表示が崩れることはない</b>。★<b>取り込み画面に「✓ 納期の年を取り込めました（◯件すべて）」と出す</b>ので、年が拾えているかその場で分かる（拾えなければ黄色で警告）。★<b>画面に出す納期は、年が今年と違うときだけ「2027/1/5」と年を付ける</b>（社長指示）。ふだんは「1/5」のまま短いので一覧が混まない。読み込んだところで <code>qcNormalizeSakuyo()</code> を通してそろえる。★<b>組立計画の負荷チャートの年の取り違えも直した</b>＝来年1月の納期を当年1月と見て「もう過ぎている」と判断し、<b>今日に積んでいた</b>（<code>apRenderLoadChart</code>）。 -->
 <!-- H-Hub v2026.12.17-1 : ★<b>納期の並び順で、来年の1月・2月が12月より前に出ていたのを直した</b>（2026-12-17 社長報告「実績入力の時に指示の古いものから並ぶはずが、来年の1月が頭に出てきてしまっています」）。★<b>真因</b>＝作業票の納期は<b>「1/5」のように年が書かれていない</b>のに、並べ替えでは<code>月×100＋日</code>という値に直して比べていた。12/17＝1217、1/5＝105 なので、<b>年をまたいだ納期がいちばん古い扱い</b>になっていた。→ 共通の <code>hhNoukiVal()</code> を作り、<b>今日の月から6か月以上離れている月は翌年（または前年）とみなして</b>年を補ってから比べるようにした。★直したのは4か所＝<b>実績入力の品番検索の候補</b>（<code>noukiNum</code>）・<b>一括振り分けの納期順</b>（<code>_noukiVal</code>）・<b>組立計画の納期順</b>（<code>_ndv</code>）・<b>納期超過の判定</b>（<code>apIsOverdue</code>）。納期超過も同じ理由で、来年1月の納期を<b>当年1月と見て「超過」にしていた</b>。★納期が書かれていないものはこれまでどおり最後に回す。 -->
 <!-- H-Hub v2026.12.15-2 : ★<b>日別一覧の日付の◀▶が出ないことがあったのを直した</b>（2026-12-15 社長報告「日別一覧の日付を選択するボタンがなくなってしまいました」）。★<b>仕組み</b>＝日付の◀▶と絞り込みは、<b>システム入力待ちを開いているあいだだけ隠している</b>（入力待ては日付で区切らず全部を出すため）。これまで出し直していたのは〔✕ 閉じる〕を押したときだけで、<b>閉じずに別のタブへ移って戻る・読み込み直して入力待ちが開いたまま復活する</b>と、隠れたままになっていた。→ <code>qcFilterRecords()</code>＝日別一覧を描くときに<b>必ず出し直す</b>ようにした（幅の<code>qc-wide</code>も外す）。★あわせて〔✕ 閉じる〕を<b>〔✕ 閉じる（日付で見る）〕</b>に改めた＝押せば日付で見られることが名前で分かる。 -->
@@ -5552,6 +5553,11 @@ function renderResult(part){
 //   保存先は dantori/{日付}Briefing/{品番}（dantori は既に書き込みが許可されているパス。
 //   {日付}Locks・{日付}Spot と同じ流儀なので、段取り計画 dantori/{日付} とはぶつからない）
 var BRF_DOCS = [], BRF_SEL = -1, BRF_TICK = null;
+/* ★いま開いている品番の記録が、Firebaseのどの鍵に入っているか（2026-12-17）。
+   レイアウトの名前から入れると<b>配置表の品番</b>、品番検索のブリーフィングから入れると
+   <b>品番検索の品番</b>で鍵が分かれ、同じ工程なのに記録が2つできていた。
+   開いたときに見つけた鍵をここに覚えて、保存もその鍵へ返す。 */
+var BRF_KEY = '';
 
 function brfEsc(t){ return String(t||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function brfFb(){ return (config.firebaseUrl || FIREBASE_URL).replace(/\/+$/, ''); }
@@ -5566,6 +5572,41 @@ function brfYmdPath(){
   return brfYmd().replace(/-/g, '');
 }
 function brfKey(pn){ return String(pn||'').replace(/[.#$\[\]\/]/g, '_').replace(/\s+/g, '_'); }
+
+/* その日のブリーフィングの中から、この品番の記録がどの鍵に入っているかを探す（2026-12-17）。
+   配置表の品番は品番検索の品番より短いことがある（18120-5YT と 18120-5YT -0001）ので、
+   頭から一致していれば同じものとみなす。
+   ★2件以上当たるときは取り違えるので拾わない（別の工程の担当を出さないため）。 */
+function brfFindKey(all, pn){
+  if(!all || !pn) return '';
+  var nz = function(v){ try{ return (typeof _pnNorm==='function') ? _pnNorm(v) : String(v||'').toUpperCase(); }catch(e){ return String(v||'').toUpperCase(); } };
+  var k = nz(pn); if(!k) return '';
+  var keys = Object.keys(all).filter(function(x){ return all[x] && typeof all[x] === 'object'; });
+  var exact = keys.filter(function(x){ return nz(all[x].part || x) === k; });
+  if(exact.length) return exact[0];
+  var pre = keys.filter(function(x){
+    var t = nz(all[x].part || x);
+    return t && (k.indexOf(t) === 0 || t.indexOf(k) === 0);
+  });
+  return pre.length === 1 ? pre[0] : '';
+}
+
+/* 保存したあと、レイアウトの📣✅📝の印をその場で出す（2026-12-17 社長報告
+   「ブリーフィングの画面から担当を決めても再読み込みしなければ表示されません」）。
+   これまでは FMAP_BRIEF を読み直していなかったので、画面を開き直すまで古いままだった。 */
+function brfPushToLayout(key, body){
+  try{
+    if(typeof FMAP_BRIEF === 'undefined' || FMAP_BRIEF === null) return;
+    var nz = function(v){ try{ return (typeof _pnNorm==='function') ? _pnNorm(v) : String(v||'').toUpperCase(); }catch(e){ return String(v||'').toUpperCase(); } };
+    var pk = nz(body && body.part);
+    Object.keys(FMAP_BRIEF).forEach(function(x){
+      var v = FMAP_BRIEF[x];
+      if(x !== key && v && v.part && nz(v.part) === pk) delete FMAP_BRIEF[x];
+    });
+    FMAP_BRIEF[key] = body;
+    if(typeof kanbanPage !== 'undefined' && kanbanPage === 'kp5' && typeof renderKanban === 'function') renderKanban();
+  }catch(e){}
+}
 
 function brfOpen(){
   const p = window.__lastPart;
@@ -6379,10 +6420,17 @@ window.brfTranslateDoc = async function(){
 
 async function brfLoad(){
   const pn = (window.__lastPart||{}).partNo;
+  BRF_KEY = '';
   if(!pn) return;
   try{
-    const r = await fetch(brfFb() + '/dantori/' + brfYmdPath() + 'Briefing/' + brfKey(pn) + '.json');
-    const v = await r.json();
+    /* ★その日のぶんを丸ごと読んで、鍵が違っても同じ工程の記録を拾う（2026-12-17）。
+       これまでは brfKey(品番) の1か所しか見ていなかったので、
+       レイアウトの名前から入れた担当が「消えた」ように見えていた。 */
+    const rAll = await fetch(brfFb() + '/dantori/' + brfYmdPath() + 'Briefing.json');
+    const all  = (await rAll.json()) || {};
+    const key  = brfFindKey(all, pn);
+    BRF_KEY = key || brfKey(pn);
+    const v = key ? all[key] : null;
     if(!v) return;
     const set = (id,val)=>{ const e=document.getElementById(id); if(e && !e.value) e.value = val || ''; };
     set('brf-shikai', v.shikai);
@@ -6400,11 +6448,15 @@ async function brfSave(){
   const body = { part:pn, shikai:g('brf-shikai'), qc:g('brf-qc'), qc2:g('brf-qc2'),
                  memo:g('brf-memo'), ts:Date.now() };
   const lbl = document.getElementById('brf-saved');
+  /* ★開いたときに見つけた鍵へ返す（2026-12-17）。記録が2つに分かれないようにするため */
+  const key = BRF_KEY || brfKey(pn);
   try{
-    const r = await fetch(brfFb() + '/dantori/' + brfYmdPath() + 'Briefing/' + brfKey(pn) + '.json',
+    const r = await fetch(brfFb() + '/dantori/' + brfYmdPath() + 'Briefing/' + key + '.json',
                 { method:'PUT', body: JSON.stringify(body) });
     /* ★Firebaseは断るときも例外を投げず401を返すので、ここを見ないと「保存しました」と嘘をつく */
     if(!r.ok) throw new Error(r.status);
+    BRF_KEY = key;
+    brfPushToLayout(key, body);   // ★レイアウトの印をその場で出す（2026-12-17）
     if(lbl){ lbl.textContent = brfT('saved'); lbl.style.color = '#16a34a'; }
   }catch(e){
     if(lbl){ lbl.textContent = brfT('save_ng') + '（' + (e.message||'') + '）'; lbl.style.color = '#dc2626'; }
@@ -13918,7 +13970,12 @@ function fmapWhoGrab(){
 async function fmapSetBrief(role){
   var w = FMAP_WHO; if(!w || !w.part) return;
   var pn  = w.part;
-  var cur = fmapBriefFor(pn) || {};
+  /* ★すでにある記録と同じ鍵へ返す（2026-12-17）。
+     これまでは記録を fmapBriefFor で拾いながら brfKey(配置表の品番) へ書いていたので、
+     品番検索のブリーフィングで入れたものとは別に、もう1つ記録ができていた。 */
+  var key = brfFindKey(FMAP_BRIEF || {}, pn);
+  var cur = (key && FMAP_BRIEF && FMAP_BRIEF[key]) ? FMAP_BRIEF[key] : {};
+  if(!key) key = brfKey(pn);
   var body = {part: (cur.part || pn), shikai: cur.shikai||'', qc: cur.qc||'',
               qc2: cur.qc2||'', memo: cur.memo||'', ts: Date.now()};
   body[role] = (String(body[role]||'').trim() === w.name) ? '' : w.name;
@@ -13926,7 +13983,7 @@ async function fmapSetBrief(role){
   try{ day = (typeof getDantoriDatePath==='function') ? getDantoriDatePath() : brfYmdPath(); }
   catch(e){ day = brfYmdPath(); }
   try{
-    var r = await fetch(brfFb() + '/dantori/' + day + 'Briefing/' + brfKey(pn) + '.json',
+    var r = await fetch(brfFb() + '/dantori/' + day + 'Briefing/' + key + '.json',
                        {method:'PUT', body: JSON.stringify(body)});
     /* ★Firebaseは断るときも例外を投げず401を返すので、ここを見ないと嘘をつく */
     if(!r.ok) throw new Error(r.status);
@@ -13934,13 +13991,7 @@ async function fmapSetBrief(role){
   if(!FMAP_BRIEF) FMAP_BRIEF = {};
   /* 同じ品番の古い覚えが別の鍵で残っていると、そちらが先に当たって
      画面が新しくならない。入れ替える前に落としておく。 */
-  var nz2 = function(v){ return (typeof _pnNorm==='function') ? _pnNorm(v) : String(v||'').toUpperCase(); };
-  Object.keys(FMAP_BRIEF).forEach(function(k){
-    var v = FMAP_BRIEF[k];
-    if(v && v.part && nz2(v.part) === nz2(pn)) delete FMAP_BRIEF[k];
-  });
-  FMAP_BRIEF[brfKey(pn)] = body;
-  renderKanban();
+  brfPushToLayout(key, body);
   fmapWhoOpen(w.name, w.line, w.id, w.kind, w.part);
 }
 function fmapWhoOpen(name, lineId, entryId, kind, part){
@@ -19197,7 +19248,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.17-2';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.17-3';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
