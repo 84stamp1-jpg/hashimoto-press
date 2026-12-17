@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.17-2 : ★<b>納期に年を持たせるようにした</b>（2026-12-17 社長「月日だけでなく年も書くようにした方が確実ではありませんか？」）。★<b>これまで</b>＝予定インポートでExcelの納期を読んだあと、<code>qcCellStr()</code> で<b>「月/日」の文字に直して年を捨てていた</b>。だから Firebase の作業票242件はすべて月日だけで、12月と翌1月の前後は<b>推測に頼るしかなかった</b>（v-1 の「6か月以上離れていたら翌年」）。→ 取り込みのときに <code>qcCellYMD()</code> で<b>年つきの日付（YYYY-MM-DD）を「納期日」として残す</b>ようにした。以後は推測ではなく<b>元の年そのもの</b>で並べ替え・納期超過を判定する。年が無い古い記録はこれまでどおり推測で補うので、<b>今すぐ表示が崩れることはない</b>。★<b>取り込み画面に「✓ 納期の年を取り込めました（◯件すべて）」と出す</b>ので、年が拾えているかその場で分かる（拾えなければ黄色で警告）。★<b>画面に出す納期は、年が今年と違うときだけ「2027/1/5」と年を付ける</b>（社長指示）。ふだんは「1/5」のまま短いので一覧が混まない。読み込んだところで <code>qcNormalizeSakuyo()</code> を通してそろえる。★<b>組立計画の負荷チャートの年の取り違えも直した</b>＝来年1月の納期を当年1月と見て「もう過ぎている」と判断し、<b>今日に積んでいた</b>（<code>apRenderLoadChart</code>）。 -->
 <!-- H-Hub v2026.12.17-1 : ★<b>納期の並び順で、来年の1月・2月が12月より前に出ていたのを直した</b>（2026-12-17 社長報告「実績入力の時に指示の古いものから並ぶはずが、来年の1月が頭に出てきてしまっています」）。★<b>真因</b>＝作業票の納期は<b>「1/5」のように年が書かれていない</b>のに、並べ替えでは<code>月×100＋日</code>という値に直して比べていた。12/17＝1217、1/5＝105 なので、<b>年をまたいだ納期がいちばん古い扱い</b>になっていた。→ 共通の <code>hhNoukiVal()</code> を作り、<b>今日の月から6か月以上離れている月は翌年（または前年）とみなして</b>年を補ってから比べるようにした。★直したのは4か所＝<b>実績入力の品番検索の候補</b>（<code>noukiNum</code>）・<b>一括振り分けの納期順</b>（<code>_noukiVal</code>）・<b>組立計画の納期順</b>（<code>_ndv</code>）・<b>納期超過の判定</b>（<code>apIsOverdue</code>）。納期超過も同じ理由で、来年1月の納期を<b>当年1月と見て「超過」にしていた</b>。★納期が書かれていないものはこれまでどおり最後に回す。 -->
 <!-- H-Hub v2026.12.15-2 : ★<b>日別一覧の日付の◀▶が出ないことがあったのを直した</b>（2026-12-15 社長報告「日別一覧の日付を選択するボタンがなくなってしまいました」）。★<b>仕組み</b>＝日付の◀▶と絞り込みは、<b>システム入力待ちを開いているあいだだけ隠している</b>（入力待ては日付で区切らず全部を出すため）。これまで出し直していたのは〔✕ 閉じる〕を押したときだけで、<b>閉じずに別のタブへ移って戻る・読み込み直して入力待ちが開いたまま復活する</b>と、隠れたままになっていた。→ <code>qcFilterRecords()</code>＝日別一覧を描くときに<b>必ず出し直す</b>ようにした（幅の<code>qc-wide</code>も外す）。★あわせて〔✕ 閉じる〕を<b>〔✕ 閉じる（日付で見る）〕</b>に改めた＝押せば日付で見られることが名前で分かる。 -->
 <!-- H-Hub v2026.12.15-1 : ★<b>品質チェックの一覧を、プレスと組立に分けて出すようにした</b>（2026-12-15 社長「実績の画面でプレスと組立のものを分けて表示できるように。履歴を探すのに品番も似ているし見にくい」）。★<b>日別一覧</b>と<b>システム入力待ち</b>の両方に<b>「すべて／プレス／組立」の切り替え</b>を置いた。選んだものは<b>次に開いたときも残る</b>（localStorage <code>hhubQcTeamFilter</code>）。「すべて」のときは<b>プレス／組立の見出しと件数</b>を間に挟んで並べる（並び順はこれまでどおり品番の若い順→工順順）。★<b>どちらのものかの決め方</b>＝確かな順に3つ（<code>qcGroupTeam()</code>）。①<b>作業票（i-PRO）の部門</b>＝いちばん確か。②<b>工程名</b>＝組立の工程一覧（<code>QC_KUMI_KOSEI</code>）に当たれば組立、「プレス」が入っていればプレス。③<b>記録した人のチーム</b>＝記録した人は流した人とは限らないので最後に回す。どれでも決まらないものは<b>「その他」</b>としてまとめて出す（消えない）。★組立の工程一覧に<b>「加工」は入れていない</b>＝『プレス加工』にも当たってしまうため（組立計画の <code>AP_KOSEI</code> とは別物。組立計画の動きは変えていない）。 -->
@@ -4273,7 +4274,17 @@ function hhNoukiVal(nouki, baseDate){
   return ymd ? (ymd.y*10000 + ymd.m*100 + ymd.d) : 99999999;
 }
 function hhNoukiYMD(nouki, baseDate){
-  var m = String(nouki==null?'':nouki).match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
+  var t = String(nouki==null?'':nouki).trim();
+  if(!t) return null;
+  // ① 年が書かれているとき（2027/1/5・2027-01-05・2027年1月5日）はそのまま使う＝いちばん確実
+  var f = t.match(/(\d{4})\s*[\/\-年]\s*(\d{1,2})\s*[\/\-月]\s*(\d{1,2})/);
+  if(f){
+    var fy=parseInt(f[1],10), fm=parseInt(f[2],10), fd=parseInt(f[3],10);
+    if(fy>=2000 && fy<=2099 && fm>=1 && fm<=12 && fd>=1 && fd<=31) return {y:fy, m:fm, d:fd};
+    return null;
+  }
+  // ② 月日しか無いとき（古い記録）は、今日の月から離れ具合で年を補う
+  var m = t.match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
   if(!m) return null;
   var mo = parseInt(m[1],10), d = parseInt(m[2],10);
   if(!(mo>=1 && mo<=12) || !(d>=1 && d<=31)) return null;
@@ -4284,8 +4295,48 @@ function hhNoukiYMD(nouki, baseDate){
   else if(diff > 6) y -= 1;    // 1月に見る「12月」は前年
   return {y:y, m:mo, d:d};
 }
+
+// 作業票の納期をそろえる（2026-12-17 社長指示「年も書くようにした方が確実」）
+// ・取り込みのときに拾った「納期日」（YYYY-MM-DD・年つき）があればそれを使う
+// ・無ければ月日から年を補う（Firebaseに残っている古い記録のため）
+// ・画面に出す「納期」は、年が今年と違うときだけ「2027/1/5」と年を付ける
+// 何度呼んでも同じ結果になる（年つきの文字はそのまま読み直せる）
+function qcNormalizeSakuyo(list){
+  if(!list || !list.length) return list;
+  var thisYear = new Date().getFullYear();
+  for(var i=0;i<list.length;i++){
+    var s = list[i];
+    if(!s) continue;
+    var ymd = s['納期日'] ? hhNoukiYMD(s['納期日']) : hhNoukiYMD(s['納期']);
+    if(!ymd){ s._nv = 99999999; continue; }
+    s._nv = ymd.y*10000 + ymd.m*100 + ymd.d;
+    s['納期'] = (ymd.y===thisYear ? '' : ymd.y+'/') + ymd.m + '/' + ymd.d;
+  }
+  return list;
+}
+
+// 作業票1件から並べ替え用の値を出す。取り込みで年を拾えていれば _nv（年つき・確実）を使う。
+// 文字を渡されたときは、これまでどおり月日から年を補う。
+function hhNoukiValOf(item, baseDate){
+  if(item && typeof item === 'object'){
+    if(typeof item._nv === 'number') return item._nv;
+    return hhNoukiVal(item['納期'], baseDate);
+  }
+  return hhNoukiVal(item, baseDate);
+}
+function hhNoukiYMDOf(item, baseDate){
+  if(item && typeof item === 'object'){
+    if(item['納期日']){ var z = hhNoukiYMD(item['納期日']); if(z) return z; }
+    return hhNoukiYMD(item['納期'], baseDate);
+  }
+  return hhNoukiYMD(item, baseDate);
+}
+
 window.hhNoukiVal = hhNoukiVal;
 window.hhNoukiYMD = hhNoukiYMD;
+window.hhNoukiValOf = hhNoukiValOf;
+window.hhNoukiYMDOf = hhNoukiYMDOf;
+window.qcNormalizeSakuyo = qcNormalizeSakuyo;
 
 // ===== 設定管理 =====
 const CFG_KEY = 'hk_navi_config';
@@ -16957,7 +17008,7 @@ window.qcOnTabActivated = function(){
     try{
       var _initCache = localStorage.getItem('qcSakuyoCache');
       if(_initCache){
-        QC_SAKUYO = JSON.parse(_initCache);
+        QC_SAKUYO = qcNormalizeSakuyo(JSON.parse(_initCache));
         QC_SAKUYO_FROM_FILE = true;
         _setSakuyoStatus('✓ '+QC_SAKUYO.length+'件（キャッシュ）— 最新データ確認中...','#15803d');
       } else {
@@ -16975,7 +17026,7 @@ window.qcOnTabActivated = function(){
             // ローカルキャッシュより新しければ更新
             var localDate = parseInt(localStorage.getItem('qcSakuyoFbUpdatedAt')||'0');
             if(!QC_SAKUYO || !QC_SAKUYO.length || fbData.updatedAt > localDate){
-              QC_SAKUYO = fbData.data;
+              QC_SAKUYO = qcNormalizeSakuyo(fbData.data);
               QC_SAKUYO_FROM_FILE = true;
               try{
                 localStorage.setItem('qcSakuyoCache', JSON.stringify(fbData.data));
@@ -17164,6 +17215,22 @@ function qcCellStr(v){
   return String(v).trim();
 }
 
+// ★セルから「YYYY-MM-DD」を取り出す（2026-12-17）。年が書かれていなければ空を返す。
+// これまで納期は qcCellStr で「月/日」の文字にしていて、年をここで捨てていた。
+function qcCellYMD(v){
+  if(v === null || v === undefined || v === '') return '';
+  var y, mo, d;
+  if(v instanceof Date){
+    y = v.getFullYear(); mo = v.getMonth()+1; d = v.getDate();
+  } else {
+    var m = String(v).trim().match(/(\d{4})\s*[\/\-年]\s*(\d{1,2})\s*[\/\-月]\s*(\d{1,2})/);
+    if(!m) return '';
+    y = parseInt(m[1],10); mo = parseInt(m[2],10); d = parseInt(m[3],10);
+  }
+  if(!(y>=2000 && y<=2099) || !(mo>=1 && mo<=12) || !(d>=1 && d<=31)) return '';
+  return y + '-' + ('0'+mo).slice(-2) + '-' + ('0'+d).slice(-2);
+}
+
 function qcProcessSheetData(data){
   if(!data || data.length < 2){
     alert('データが空か形式が不正です。'); return;
@@ -17181,6 +17248,11 @@ function qcProcessSheetData(data){
     ['hinmei','seizoNo','junjo','shiji','kosei','納期','bumon','kakoM','kadoH'].forEach(function(k){
       obj[k] = colMap[k] !== undefined ? qcCellStr(row[colMap[k]]) : '';
     });
+    // ★納期は年も残す（2026-12-17）。年が無いと12月と翌1月の前後が分からない
+    if(colMap['納期'] !== undefined){
+      var _ymd = qcCellYMD(row[colMap['納期']]);
+      if(_ymd) obj['納期日'] = _ymd;
+    }
     rows.push(obj);
   }
 
@@ -17204,15 +17276,28 @@ function qcProcessSheetData(data){
   var junjoWarn = colMap.junjo === undefined
     ? '<br><span style="color:#b45309;font-weight:bold;">⚠ 工順列が見つかりません。Excelの「工順」列の見出し名を確認してください（検出できる名前: 工順・工順番号・工程順序・順番 など）。工順なしで取り込まれます。</span>'
     : '';
+  // ★納期の年が拾えたかを出す（2026-12-17）
+  var withYear = rows.filter(function(r){ return r['納期日']; }).length;
+  var yearNote = '';
+  if(colMap['納期'] !== undefined){
+    yearNote = withYear === rows.length
+      ? '<br><span style="color:#15803d;">✓ 納期の年を取り込めました（' + withYear + '件すべて）</span>'
+      : (withYear > 0
+        ? '<br><span style="color:#b45309;">⚠ 納期の年を取り込めたのは ' + withYear + ' / ' + rows.length + '件です。残りは月日だけなので、12月と翌1月の前後は今日の月から推測します</span>'
+        : '<br><span style="color:#b45309;">⚠ 納期に年が入っていません（月日だけ）。12月と翌1月の前後は今日の月から推測します。Excelの納期の列が「日付」になっているか確認してください</span>');
+  }
   colmapEl.innerHTML = '<b>🔗 列マッピング：</b> ' + mapLines.join(' ／ ')
     + (unmapped.length ? '<br><span style="color:#E24B4A;">⚠ 未検出: ' + unmapped.join(', ') + '</span>' : '')
-    + junjoWarn;
+    + junjoWarn + yearNote;
 
   // プレビューテーブル
   var keys = ['hinban','hinmei','seizoNo','junjo','shiji','kosei','納期'];
   var labels = {hinban:'品番',hinmei:'品名',seizoNo:'製造番号',junjo:'順序',shiji:'指示数',kosei:'工程',納期:'納期'};
   var th = keys.map(function(k){ return '<th style="background:#163d61;color:#fff;padding:4px 8px;white-space:nowrap;">'+labels[k]+'</th>'; }).join('');
-  var tbody = rows.slice(0,5).map(function(r){
+  // ★見本の納期は、画面に出すのと同じ形（年が今年と違うときだけ年つき）で見せる（2026-12-17）
+  var preview5 = rows.slice(0,5).map(function(r){ return Object.assign({}, r); });
+  qcNormalizeSakuyo(preview5);
+  var tbody = preview5.map(function(r){
     var tds = keys.map(function(k){ return '<td style="padding:3px 8px;border-bottom:1px solid #eee;white-space:nowrap;">'+(r[k]||'—')+'</td>'; }).join('');
     return '<tr>'+tds+'</tr>';
   }).join('');
@@ -17233,8 +17318,8 @@ window.qcSendSakuyoToGas = function(){
   var filtered = qcFilterSakuyo(QC_UPLOAD_PARSED);
   var excluded = QC_UPLOAD_PARSED.length - filtered.length;
 
-  // QC_SAKUYO に即座に反映
-  QC_SAKUYO = filtered;
+  // QC_SAKUYO に即座に反映（Firebaseへ送るのは年つきの「納期日」を持った filtered そのもの）
+  QC_SAKUYO = qcNormalizeSakuyo(filtered);
   QC_SAKUYO_FROM_FILE = true;
 
   // localStorageにキャッシュ保存（このPC用）
@@ -17348,8 +17433,8 @@ function qcOnSakuyoInput(){
     if(isSS){ var key='_s_'+item.seizoNo+'_'+item.junjo; grouped[key]=[item]; groupOrder.push(key); }
     else{ if(!grouped[item.hinban]){ grouped[item.hinban]=[]; groupOrder.push(item.hinban); } grouped[item.hinban].push(item); }
   });
-  var noukiNum=function(n){ return hhNoukiVal(n); };  // ★年をまたぐので hhNoukiVal を使う（2026-12-17）
-  groupOrder.forEach(function(key){ grouped[key].sort(function(a,b){ var nd=noukiNum(a['納期'])-noukiNum(b['納期']); return nd!==0?nd:((parseInt(a.junjo)||0)-(parseInt(b.junjo)||0)); }); });
+  // ★納期は年つきで比べる（2026-12-17）。年が無い記録は月日から年を補う
+  groupOrder.forEach(function(key){ grouped[key].sort(function(a,b){ var nd=hhNoukiValOf(a)-hhNoukiValOf(b); return nd!==0?nd:((parseInt(a.junjo)||0)-(parseInt(b.junjo)||0)); }); });
   groupOrder.forEach(function(key){
     var items=grouped[key], first=items[0];
     var div=document.createElement('div'); div.className='qc-sk-item';
@@ -19112,7 +19197,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.17-1';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.17-2';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
@@ -21061,8 +21146,7 @@ window.qcShowAllocList = function(){
   var doneSeizoSet={};
   QC_ALL_RECORDS.forEach(function(r){ if(r[7]==='完納'||r[7]==='完了') doneSeizoSet[_qcNorm(r[13])+'_'+_qcNorm(r[14])]=true; });
   var list=QC_SAKUYO.filter(function(s){ if(s.hinban!==QC_BULK_HINBAN) return false; if(QC_BULK_JUNJO&&String(s.junjo)!==String(QC_BULK_JUNJO)) return false; return !doneSeizoSet[_qcNorm(s.seizoNo)+'_'+_qcNorm(s.junjo)]; });
-  function _noukiVal(s){ return hhNoukiVal(s); }  // ★年をまたぐので hhNoukiVal を使う（2026-12-17）
-  list.sort(function(a,b){ return _noukiVal(a['納期'])-_noukiVal(b['納期']); });
+  list.sort(function(a,b){ return hhNoukiValOf(a)-hhNoukiValOf(b); });  // ★納期は年つきで比べる（2026-12-17）
   if(!list.length){ alert('未完納の製造番号が見つかりません'); return; }
   list.forEach(function(s){ var done=QC_ALL_RECORDS.filter(function(r){ return _qcRecMatch(r,s.seizoNo,s.junjo)&&r[7]!=='中間実績'; }).reduce(function(sum,r){ return sum+(parseInt(r[5]||0)||0); },0); s._done=done; s._remain=Math.max(0,(parseInt(s.shiji)||0)-done); });
   var remain=prod;
@@ -26245,6 +26329,7 @@ function apGetJobs() {
     QC_SAKUYO = apFbSakuyo;
   }
   if (!QC_SAKUYO || !QC_SAKUYO.length) return [];
+  if (window.qcNormalizeSakuyo) window.qcNormalizeSakuyo(QC_SAKUYO);  // ★納期に年をそろえる（2026-12-17）
   // QCシステムが構築した実績マップをそのまま参照
   const statusMap = window.qcJobStatusMap || {};
   const AP_KOSEI = ['溶接','フート','油圧','検査','脱脂','組付','組立','ハンドワーク','タップ','旋盤','バフ','プレス　D','プレスD','仕上','洗浄','塗装','品検','めっき','焼入','組み付','組み立','加工'];
@@ -26414,7 +26499,7 @@ function apRenderPool() {
   const today = document.getElementById('ap-date')?.value || new Date().toISOString().slice(0,10);
   filtered.sort((a,b) => {
     // 納期早い順 → 品番昇順
-    const da = _ndv(a['納期']), db = _ndv(b['納期']);
+    const da = _ndv(a), db = _ndv(b);
     if (da !== db) return da - db;
     return (a.hinban||'').localeCompare(b.hinban||'', 'ja');
   });
@@ -26424,7 +26509,7 @@ function apRenderPool() {
     const worker = apJobWorker(s);
     const isPlanned = plannedKeys.has(s.seizoNo+'_'+s.junjo);
     const isPri = !noReg && (apAssignMap[s.hinban+'|'+(s.kosei||'')]||apAssignMap[s.hinban]||{}).priority;
-    const isOver = apIsOverdue(s['納期'], today);
+    const isOver = apIsOverdue(s, today);
     // 完納/分納判定
     const a = apGetAssign(s);
     const shiji = parseFloat(s.shiji) || 1;
@@ -26491,12 +26576,13 @@ function apRenderPool() {
 function apIsOverdue(nouki, today) {
   if (!nouki || !today) return false;
   // ★年をまたぐと「1/5」を当年の1月5日と見て納期超過にしていた（2026-12-17）
-  const ymd = hhNoukiYMD(nouki, today);
+  // 作業票1件をそのまま渡せば、取り込みで拾った年つきの納期日で判定する
+  const ymd = hhNoukiYMDOf(nouki, today);
   if (!ymd) return false;
   return new Date(`${ymd.y}/${ymd.m}/${ymd.d}`) < new Date(today);
 }
 
-const _ndv = s => hhNoukiVal(s);  // ★年をまたぐので hhNoukiVal を使う（2026-12-17）
+const _ndv = s => hhNoukiValOf(s);  // ★納期は年つきで比べる。文字でも作業票1件でも渡せる（2026-12-17）
 
 // ── ボード描画 ──────────────────────────────────────────────
 function apRenderBoard() {
@@ -26686,13 +26772,13 @@ function apAutoAssignCore() {
 
   // ソート: 納期超過 → 優先フラグ → 納期昇順（近い順）
   const sorted = [...jobs].sort((a,b) => {
-    const oa = apIsOverdue(a['納期'],today)?0:1;
-    const ob = apIsOverdue(b['納期'],today)?0:1;
+    const oa = apIsOverdue(a,today)?0:1;
+    const ob = apIsOverdue(b,today)?0:1;
     if(oa!==ob) return oa-ob;
     const pa = apAssignMap[a.hinban]?.priority?0:1;
     const pb = apAssignMap[b.hinban]?.priority?0:1;
     if(pa!==pb) return pa-pb;
-    return _ndv(a['納期']) - _ndv(b['納期']);
+    return _ndv(a) - _ndv(b);
   });
 
   // 自動割り振り前に手動配置した定型作業を退避
@@ -26884,7 +26970,7 @@ function apAutoAssignCore() {
   );
 
   unplacedJobs.forEach(unplaced => {
-    const unplacedNdv = _ndv(unplaced['納期']);
+    const unplacedNdv = _ndv(unplaced);
     const priorityList = apJobWorkerCandidates(unplaced);
 
     for (const targetW of priorityList) {
@@ -27195,10 +27281,10 @@ window.apRenderLoadChart = function() {
     if (!worker || !AP_WORKERS.includes(worker)) return;
     const mins = apJobMins(s);
     if (mins === null) return;
-    const nouki = s['納期'] || '';
-    const m = nouki.match(/(\d{1,2})\/(\d{1,2})/);
-    if (!m) return;
-    const dd = new Date(`${year}/${m[1]}/${m[2]}`);
+    // ★年をまたぐと来年1月の納期を当年1月と見て「今日」に積んでいた（2026-12-17）
+    const _y = hhNoukiYMDOf(s, baseStr);
+    if (!_y) return;
+    const dd = new Date(`${_y.y}/${_y.m}/${_y.d}`);
     if (dd < baseDate) dd.setTime(baseDate.getTime());
     while (dd.getDay() === 0 || dd.getDay() === 6) dd.setDate(dd.getDate() + 1);
     jobList.push({ worker, mins, hinban: s.hinban, shiji: s.shiji, dueDate: dd, dueDateStr: dd.toISOString().slice(0,10) });
@@ -27506,7 +27592,7 @@ window.apApplyGroup = function(worker, grpId, hinban) {
   const kosei0 = plannedJobs[0]?.kosei || '';
   const unplanned = apGetSakuyo()
     .filter(x => x.hinban === hinban && (x.kosei||'') === kosei0 && !plannedKeys.has(x.seizoNo+'_'+x.junjo))
-    .sort((a,b) => _ndv(a['納期']) - _ndv(b['納期']));
+    .sort((a,b) => _ndv(a) - _ndv(b));
 
   // 工数情報（最初のジョブのseizøNoから取得）
   const s0 = plannedJobs.length
@@ -28017,7 +28103,7 @@ window.apAddModalSearch = function() {
   if (!el) return;
   if (!jobs.length) { el.innerHTML='<div style="font-size:11px;color:#aaa;padding:6px;">該当なし</div>'; return; }
   el.innerHTML = jobs.slice(0,30).map(s => {
-    const isOver = apIsOverdue(s['納期'], today);
+    const isOver = apIsOverdue(s, today);
     return `<div style="display:flex;align-items:center;gap:8px;padding:5px 7px;border:1px solid #eee;border-radius:5px;margin-bottom:3px;background:#fff;">
       <div style="flex:1;min-width:0;">
         <div style="font-size:11px;font-weight:700;color:${isOver?'#c0392b':'#1a1a1a'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.hinban}</div>
