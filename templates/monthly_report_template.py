@@ -306,14 +306,14 @@ def read_data_from_xlsx(path):
 # ============================================================
 # PDF生成（reportlab）
 # ============================================================
-def make_styles():
+def make_styles(notice_size=7.3, notice_leading=11.0):
     s = {}
     s['title'] = ParagraphStyle('title', fontSize=13, fontName='HeiseiKakuGo-W5', textColor=colors.HexColor('#1a1a2e'), alignment=TA_CENTER, spaceAfter=2, leading=16)
     s['sec'] = ParagraphStyle('sec', fontSize=9, fontName='HeiseiKakuGo-W5', textColor=WHITE, backColor=NAVY, leftIndent=4, spaceBefore=4, spaceAfter=2, leading=13)
     s['sec2'] = ParagraphStyle('sec2', fontSize=9, fontName='HeiseiKakuGo-W5', textColor=WHITE, backColor=colors.HexColor('#7f1d1d'), leftIndent=4, spaceBefore=4, spaceAfter=2, leading=13)
     s['note'] = ParagraphStyle('note', fontSize=7, fontName='HeiseiKakuGo-W5', textColor=colors.HexColor('#c0392b'), leading=10, leftIndent=4)
     s['label'] = ParagraphStyle('label', fontSize=6.5, fontName='HeiseiKakuGo-W5', textColor=colors.HexColor('#555555'), alignment=TA_CENTER, leading=9)
-    s['notice'] = ParagraphStyle('notice', fontSize=7.3, fontName='HeiseiKakuGo-W5', textColor=colors.HexColor('#1a1a2e'), leading=11.0, leftIndent=4, rightIndent=4,
+    s['notice'] = ParagraphStyle('notice', fontSize=notice_size, fontName='HeiseiKakuGo-W5', textColor=colors.HexColor('#1a1a2e'), leading=notice_leading, leftIndent=4, rightIndent=4,
                                   backColor=colors.HexColor('#fef9e7'), borderColor=colors.HexColor('#e0c66b'), borderWidth=0.6, borderPadding=4, spaceAfter=4)
     s['cell'] = ParagraphStyle('cell', fontSize=6.6, fontName='HeiseiKakuGo-W5', textColor=colors.HexColor('#222222'), leading=8.2)
     s['cellc'] = ParagraphStyle('cellc', fontSize=6.8, fontName='HeiseiKakuGo-W5', textColor=colors.HexColor('#222222'), leading=8.2, alignment=TA_CENTER)
@@ -392,7 +392,17 @@ def chart_profit_trend(trend):
 
 
 def build_pdf(data, out_path):
-    S = make_styles()
+    # 重要事項の分量が多い月は1枚目がはみ出して空ページが出るため、
+    # 2ページに収まるまで重要事項の字詰めを少しずつ詰める。
+    for ns, nl in [(7.3, 11.0), (7.1, 10.5), (7.0, 10.2), (6.9, 10.0), (6.8, 9.8), (6.6, 9.5), (6.4, 9.2)]:
+        pages = _build_pdf_once(data, out_path, ns, nl)
+        if pages <= 2:
+            return
+    return
+
+
+def _build_pdf_once(data, out_path, notice_size, notice_leading):
+    S = make_styles(notice_size, notice_leading)
     doc = SimpleDocTemplate(out_path, pagesize=A4, leftMargin=10 * mm, rightMargin=10 * mm, topMargin=5 * mm, bottomMargin=3 * mm)
     story = []
     month = data['report_month']; page_label = data['page_label']
@@ -466,6 +476,7 @@ def build_pdf(data, out_path):
     story.append(Paragraph(f'橋本工業株式会社　{ki} 月次会資料　{page_label}　（2/2）', S['label']))
 
     doc.build(story)
+    return doc.page
     print('PDFを作成しました:', out_path)
 
 
