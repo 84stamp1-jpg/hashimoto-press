@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.21-1 : ★<b>「📅 技術の予定」のマスで休みが分かる</b>ようにした（2026-12-21 社長指示）。「🗓 勤怠登録」で<b>欠席</b>を入れてある人の、その日のマスを<b>ピンク色の「休み」</b>にする。遅刻・早退は時間のマスはそのままで、下の行に<b>「3件　遅刻 10:00」</b>のように出す。マスにマウスを乗せると備考も出る。★<b>日ごとの画面でも、名前の横に欠席／遅刻／早退の印</b>を付けた。見ているのは勤怠登録で入れた分（Firebase /attendance）そのままなので、入れ直しは要らない。 -->
 <!-- 技術ナビ v2026.12.09-7 : ★<b>「kintoneへ入れる分」で、入れたいものを選べる</b>ようにした（2026-12-09 社長指示「キントーンへの入力は個人でやると思うので、選択できた方がいい」）。これまでは金型ごとの〔kintoneへ送る〕で<b>そのまとまりを全部</b>送っていた。①上に<b>👤 作業員で絞る</b>を付けた（自分の分だけ出せる。選び方はその端末に覚える）。②<b>行ごとにチェック</b>を付けた。見出しのチェックでそのまとまりを全部入／切。ボタンは〔<b>チェックした分を送る</b>〕に変え、<b>チェックの付いた行だけ</b>を送る。チェックを外した行は何もせずそのまま残る。※送る前に中身を全部出して確かめるところ、入れたあと消せないところは今までどおり。 -->
 <!-- 技術ナビ v2026.12.09-6 :★<b>開いたときのホームを「技術の予定」にした</b>（社長指示）。これまでは改修計画表が先に出ていた。上のタブはそのままなので、改修計画表・新規日程表・実績入力チェックへは今までどおり押して移れる。 -->
 <!-- 技術ナビ v2026.12.09-5 :★「<b>この表に出ていない日にも予定があります</b>」に、<b>過ぎた日を出さない</b>ようにした（社長指示）。新規日程表の塗りは6月から残っているため、<b>6月〜10月の58日分・180件</b>が毎日ここに並んでいた。これからの日だけを出す。塗りそのものは日程表に残したまま（記録なので消さない）。 -->
@@ -874,6 +875,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 .pl-ok{background:#dcfce7;color:#166534}
 .pl-mid{background:#fef3c7;color:#92400e}
 .pl-over{background:#fee2e2;color:#991b1b}
+.pl-att-absent{background:#fce7f3;color:#9d174d;font-weight:700}   /* 休み（欠席） */
 .pl-sel{box-shadow:inset 0 -3px 0 var(--accent)}
 .pl-board th.pl-th-sel{box-shadow:inset 0 -3px 0 var(--accent)}
 .pl-board th.pl-th-today{background:#dbeafe;color:#1e40af}
@@ -7313,11 +7315,21 @@ function plRender(){
     days.forEach(ds=>{
       const rs=all[ds].filter(r=>(r.who||'')===k);
       const sum=rs.reduce((s,r)=>s+(+r.hours||0),0);
-      const cls=(sum<=0)?(rs.length?'pl-c0 pl-cnohr':'pl-c0')
-                        :(sum<=std?'pl-ok':(sum<=std+2?'pl-mid':'pl-over'));
-      h+='<td><button class="pl-cell '+cls+(ds===plSel?' pl-sel':'')+'" onclick="plPick(\''+ds+'\')">'
-        +(sum>0?plH(sum)+'h':(rs.length?'未':'—'))
-        +'<span class="pl-cnt">'+(rs.length?rs.length+'件':'&nbsp;')+'</span></button></td>';
+      let cls=(sum<=0)?(rs.length?'pl-c0 pl-cnohr':'pl-c0')
+                      :(sum<=std?'pl-ok':(sum<=std+2?'pl-mid':'pl-over'));
+      let main=(sum>0?plH(sum)+'h':(rs.length?'未':'—'));
+      let sub=(rs.length?rs.length+'件':'&nbsp;');
+      // ★勤怠が入っていれば、そのマスで休みが分かるようにする（2026-12-21 社長指示）
+      const att=k?((attendanceData[ds]||{})[k]||null):null;
+      let tip='';
+      if(att){
+        const lb=(att.type==='absent'?'欠席':att.type==='late'?'遅刻':'早退');
+        tip=' title="'+plEsc(lb+(att.time?' '+att.time:'')+(att.note?'　'+att.note:''))+'"';
+        if(att.type==='absent'){ cls='pl-att-absent'; main='休み'; }
+        else { sub=(rs.length?rs.length+'件　':'')+lb+(att.time?' '+att.time:''); }
+      }
+      h+='<td><button class="pl-cell '+cls+(ds===plSel?' pl-sel':'')+'"'+tip+' onclick="plPick(\''+ds+'\')">'
+        +main+'<span class="pl-cnt">'+sub+'</span></button></td>';
     });
     h+='</tr>';
   });
@@ -7365,6 +7377,7 @@ function plRenderDay(){
     else if(sum<=std+2){st=plH(sum)+'h　少し多い';sc='background:#fef3c7;color:#92400e';}
     else{st=plH(sum)+'h　入りすぎ';sc='background:#fee2e2;color:#991b1b';}
     h+='<div class="pl-person"><div class="pl-phead"><span style="color:'+plFg(k)+'">'+plEsc(plName(k))+'</span>'
+      +(k?getAttendanceBadgeHtml(k,ds):'')
       +'<span class="pl-sum" style="'+sc+'">'+st+'</span></div>';
     if(!rs.length)h+='<div class="pl-empty">'+(k?'まだ入っていません'
       :'新規日程表の担当者が、技術の人と結びつきませんでした')+'</div>';
