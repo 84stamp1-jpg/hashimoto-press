@@ -1377,7 +1377,17 @@ function fetchApp75Records(dateFrom, dateTo) {
   records.forEach(function(rec) {
     function fv(code) { return (rec[code] && rec[code]["value"]) ? rec[code]["value"] : ""; }
 
-    var area      = fv("ドロップダウン");    // 担当部署
+    // ★担当部署。2026-12-15に App75 の「部門・エリア」（コード ドロップダウン）を消して
+    //   「担当者」（コード ユーザー選択・USER_SELECT）に置き換えたため、そちらから取る。
+    //   入っているのは部署のアカウント（press=プレス／kumitate=組立／gijutsu=技術…）なので
+    //   name がそのまま部署名になる。古い欄が残っている場合のために予備で見る。
+    //   ここが空のままだと 5b. で「if (!area) return;」に落ち、5S減点が誰にも付かない（2026-12-21 修正）。
+    var area = "";
+    var us = rec["ユーザー選択"];
+    if (us && us["value"] && us["value"].length) {
+      area = us["value"][0]["name"] || us["value"][0]["code"] || "";
+    }
+    if (!area) area = fv("ドロップダウン");
     var visitDate = fv("日付");                                         // 巡回日
     var radioVal  = fv("ラジオボタン");             // 指摘回数
     var is2ndPlus = radioVal === "2回以上";                        // 2回以上
