@@ -112,6 +112,7 @@
 })();
 </script>
 <title>H-Hub｜橋本工業</title>
+<!-- H-Hub v2026.12.21-1 : ★<b>カードの右上に生産日を出すようにした</b>（2026-12-21 社長指示「過去の履歴を検索した時に、何年何月何日の分かが展開しないとわからない」）。製造番号で探すと、そのカードは<b>全日付の記録をまとめて出している</b>ので、明細を開くまで いつの分か が分からなかった。→ 時刻の上に<b>生産日を曜日つき</b>で出す。1日だけなら「2026/12/19（金）」、日をまたぐなら「2026/12/18（木）〜12/19（金）」。日別一覧・システム入力待ちのカードも同じ作りなので、そちらにも出る。 -->
 <!-- H-Hub v2026.12.17-4 : ★<b>配置表の品番が「63431/831-69T00P」のように2つをまとめて書いてある行にも、📣✅📝の印を出すようにした</b>（2026-12-17 社長判断「先頭の品番のものを出す」）。ブリーフィングの記録は <code>63431-69T00P</code> と <code>63831-69T00P</code> に<b>別々にあって中身も違う</b>（測定と確認が入れ替わっている）ため、v-3 までは<b>どちらを出すか決められず印が出ていなかった</b>。→ 当たらないときは「<b>/</b>」のうしろを落として<b>先頭の品番</b>で探し直す。<b>出すのは先頭のものだけ</b>なので、うしろの品番で測定・確認が違う日は、その行の印は先頭の品番のものだと思って見ること（くわしくはブリーフィングの画面で確認する）。★この探し方を使うのは<b>印を出すときだけ</b>で、担当を書き込むときは使わない（別の品番の記録を上書きしないため）。 -->
 <!-- H-Hub v2026.12.17-3 : ★<b>ブリーフィングで決めた担当が、レイアウトにすぐ出ない／前に入れた担当が消える、のを直した</b>（2026-12-17 社長報告「ブリーフィングの画面から担当を決めても再読み込みしなければ表示されません。また、品番検索からブリーフィング画面を開いて担当を決めてもレイアウトには表示されなく、先ほどの入力した担当は消えています」）。★<b>真因は、同じ工程なのに記録が2つの鍵に分かれていたこと</b>。担当の入口は2つあり、<b>レイアウトの名前</b>から入れると<code>配置表の品番</code>（例 18120-5YT）、<b>品番検索のブリーフィング</b>から入れると<code>品番検索の品番</code>（例 18120-5YT -0001）で <code>dantori/日付Briefing/</code> の下に別々に書かれていた。ブリーフィング画面は<b>自分の鍵しか読んでいなかった</b>ので、レイアウトで入れた担当は空で開き、そこに書くと<b>もう1つ記録ができて前のが見えなくなっていた</b>。→ (1)<b>開くときに、その日のぶんを丸ごと読んで鍵が違っても同じ工程の記録を拾う</b>（<code>brfFindKey</code>。頭から一致していれば同じものとみなす。<b>2件以上当たるときは取り違えるので拾わない</b>）。(2)<b>保存は、開いたときに見つけた鍵へ返す</b>ので記録が増えない。(3)レイアウトの名前から入れるときも<b>すでにある記録と同じ鍵へ返す</b>。★<b>保存したらレイアウトの📣✅📝をその場で出す</b>（<code>brfPushToLayout</code>）。これまで <code>FMAP_BRIEF</code> を読み直していなかったので、画面を開き直すまで古いままだった。★<b>残っている一件</b>＝配置表の品番が「63431/831-69T00P」のように<b>2つの品番をまとめて書いてある</b>ときは、どちらの記録を出すか決められないので印が出ない（測定・確認が品番ごとに違うため）。 -->
 <!-- H-Hub v2026.12.17-2 : ★<b>納期に年を持たせるようにした</b>（2026-12-17 社長「月日だけでなく年も書くようにした方が確実ではありませんか？」）。★<b>これまで</b>＝予定インポートでExcelの納期を読んだあと、<code>qcCellStr()</code> で<b>「月/日」の文字に直して年を捨てていた</b>。だから Firebase の作業票242件はすべて月日だけで、12月と翌1月の前後は<b>推測に頼るしかなかった</b>（v-1 の「6か月以上離れていたら翌年」）。→ 取り込みのときに <code>qcCellYMD()</code> で<b>年つきの日付（YYYY-MM-DD）を「納期日」として残す</b>ようにした。以後は推測ではなく<b>元の年そのもの</b>で並べ替え・納期超過を判定する。年が無い古い記録はこれまでどおり推測で補うので、<b>今すぐ表示が崩れることはない</b>。★<b>取り込み画面に「✓ 納期の年を取り込めました（◯件すべて）」と出す</b>ので、年が拾えているかその場で分かる（拾えなければ黄色で警告）。★<b>画面に出す納期は、年が今年と違うときだけ「2027/1/5」と年を付ける</b>（社長指示）。ふだんは「1/5」のまま短いので一覧が混まない。読み込んだところで <code>qcNormalizeSakuyo()</code> を通してそろえる。★<b>組立計画の負荷チャートの年の取り違えも直した</b>＝来年1月の納期を当年1月と見て「もう過ぎている」と判断し、<b>今日に積んでいた</b>（<code>apRenderLoadChart</code>）。 -->
@@ -1405,7 +1406,8 @@ html, body {
 .qc-rec.chukan{border-left-color:#888;background:#fafafa;}
 .qc-rec-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3px;}
 .qc-rec-no{font-size:13px;font-weight:700;color:#1F4E79;}
-.qc-rec-time{font-size:11px;color:#888;}
+.qc-rec-time{font-size:11px;color:#888;text-align:right;}
+.qc-rec-date{font-weight:700;color:#1F4E79;}   /* ★カードを開かなくても「いつの分か」が分かるように（2026-12-21） */
 .qc-rec-name{font-size:12px;color:#333;margin-bottom:4px;}
 .qc-rec-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
 .qc-tag{font-size:11px;padding:2px 7px;border-radius:20px;font-weight:600;}
@@ -18267,6 +18269,39 @@ function qcCopyChip(text, opts){
   return btn;
 }
 
+// ============================================================
+//  ★カードの見出しに「いつの分か」を出す（2026-12-21 社長指示）
+//  製造番号で過去を探したとき、明細を開かないと何年何月何日の分か
+//  分からなかった。生産日（記録の2列目）から作る。
+//  1日だけ → 2026/12/19（金）
+//  またぐ   → 2026/12/18（木）〜12/19（金）
+//  ※スマホの幅で折り返さないよう、日数は出さない（件数は明細で分かる）
+// ============================================================
+function qcSeizoDates(recs){
+  var ds=recs.map(function(r){ return String(r[1]||r[0]||'').replace(/-/g,'/').slice(0,10); })
+             .filter(function(x){ return /^\d{4}\/\d{1,2}\/\d{1,2}$/.test(x); });
+  ds=ds.filter(function(v,i,a){ return a.indexOf(v)===i; });
+  ds.sort(function(a,b){
+    var pa=a.split('/'), pb=b.split('/');
+    return (+pa[0]*10000+ +pa[1]*100+ +pa[2]) - (+pb[0]*10000+ +pb[1]*100+ +pb[2]);
+  });
+  return ds;
+}
+function qcYobi(ymd){
+  var p=ymd.split('/'); var dt=new Date(+p[0], +p[1]-1, +p[2]);
+  return isNaN(dt.getTime())?'':'日月火水木金土'.charAt(dt.getDay());
+}
+function qcSeizoDateLabel(recs){
+  var ds=qcSeizoDates(recs);
+  if(!ds.length) return '';
+  function full(x){ var p=x.split('/'); return p[0]+'/'+(+p[1])+'/'+(+p[2])+'（'+qcYobi(x)+'）'; }
+  function md(x){   var p=x.split('/'); return (+p[1])+'/'+(+p[2])+'（'+qcYobi(x)+'）'; }
+  if(ds.length===1) return full(ds[0]);
+  var a=ds[0], b=ds[ds.length-1];
+  var lbl=full(a)+'〜'+(a.slice(0,4)===b.slice(0,4)?md(b):full(b));
+  return lbl;
+}
+
 function qcMakeGroupCard(g){
   var recs=g.recs;
   var allRecs=QC_ALL_RECORDS.filter(function(r){ return r[13]===g.seizoNo; });
@@ -18323,7 +18358,16 @@ function qcMakeGroupCard(g){
   var no=document.createElement('div'); no.className='qc-rec-no';
   if(g.hinban) no.appendChild(qcCopyChip(g.hinban,{label:'部品番号'})); else no.textContent='（部品番号なし）';
   var times=recs.map(function(r){ return (r[0]||'').slice(11,16); }).filter(Boolean);
-  var tm=document.createElement('div'); tm.className='qc-rec-time'; tm.textContent=times.length>1?times[0]+'〜'+times[times.length-1]:(times[0]||'');
+  var tm=document.createElement('div'); tm.className='qc-rec-time';
+  var timeTxt=times.length>1?times[0]+'〜'+times[times.length-1]:(times[0]||'');
+  // ★生産日を先に出す（開かなくても いつの分か が分かるように・2026-12-21）
+  var dateTxt=qcSeizoDateLabel(allRecs);
+  if(dateTxt){
+    var dsp=document.createElement('div'); dsp.className='qc-rec-date'; dsp.textContent=dateTxt; tm.appendChild(dsp);
+    if(timeTxt){ var tsp=document.createElement('div'); tsp.textContent=timeTxt; tm.appendChild(tsp); }
+  }else{
+    tm.textContent=timeTxt;
+  }
   top.appendChild(no); top.appendChild(tm); div.appendChild(top);
   var ops=allRecs.map(function(r){ return r[4]||''; }).filter(Boolean).filter(function(v,i,a){ return a.indexOf(v)===i; });
   var nm=document.createElement('div'); nm.className='qc-rec-name'; nm.textContent=(g.hinmei||'')+'　';
@@ -19259,7 +19303,7 @@ else setTimeout(qcRestoreView, 0);
 //  ※LOGINUSER() はAPIトークンでは効かない（トークンに利用者がいない）ため、
 //    kintone側の「作業者が自分」ビューの条件は使わず、直近レコードを取って品番で突き合わせる。
 // ============================================================
-var QC_UI_VERSION = 'v2026.12.17-4';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
+var QC_UI_VERSION = 'v2026.12.21-1';   // ★版の番号はここと、先頭のコメントの2か所だけ（右下の表示はここから入れる）
 // ★右下の版表示はここで入れる（2026-11-11）。ページの終わりにも同じ処理があるが、
 //   そこは別のスクリプトで QC_UI_VERSION が見えず、try/catch に吸われて★ずっと空欄だった
 //   （社長から「バージョンはどこに出ていますか？」）。
