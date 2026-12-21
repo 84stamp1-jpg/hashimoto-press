@@ -221,6 +221,7 @@
 })();
 </script>
 <title>技術ナビ</title>
+<!-- 技術ナビ v2026.12.21-2 : ★勤怠登録に<b>「午前休み」「午後休み」</b>を足した（2026-12-21 社長指示「半日休みの時も1日やすみのときも休みになってしまいますか？」）。これまでは<b>欠席・遅刻・早退の3つ</b>しかなく、半休は遅刻か早退で入れるしかないので、予定のマスでは半休と見分けが付かなかった。★マスの出かたは、1日休み＝<b>ピンクの「休み」</b>、半休＝<b>薄いピンクの「午前休み」「午後休み」</b>、遅刻・早退はこれまでどおり時間のマスのまま下の行に出す。半休は時刻の入力が要らないので、欠席と同じく時刻の欄を隠す。★すでに入れてある欠席・遅刻・早退はそのまま使える。 -->
 <!-- 技術ナビ v2026.12.21-1 : ★<b>「📅 技術の予定」のマスで休みが分かる</b>ようにした（2026-12-21 社長指示）。「🗓 勤怠登録」で<b>欠席</b>を入れてある人の、その日のマスを<b>ピンク色の「休み」</b>にする。遅刻・早退は時間のマスはそのままで、下の行に<b>「3件　遅刻 10:00」</b>のように出す。マスにマウスを乗せると備考も出る。★<b>日ごとの画面でも、名前の横に欠席／遅刻／早退の印</b>を付けた。見ているのは勤怠登録で入れた分（Firebase /attendance）そのままなので、入れ直しは要らない。 -->
 <!-- 技術ナビ v2026.12.09-7 : ★<b>「kintoneへ入れる分」で、入れたいものを選べる</b>ようにした（2026-12-09 社長指示「キントーンへの入力は個人でやると思うので、選択できた方がいい」）。これまでは金型ごとの〔kintoneへ送る〕で<b>そのまとまりを全部</b>送っていた。①上に<b>👤 作業員で絞る</b>を付けた（自分の分だけ出せる。選び方はその端末に覚える）。②<b>行ごとにチェック</b>を付けた。見出しのチェックでそのまとまりを全部入／切。ボタンは〔<b>チェックした分を送る</b>〕に変え、<b>チェックの付いた行だけ</b>を送る。チェックを外した行は何もせずそのまま残る。※送る前に中身を全部出して確かめるところ、入れたあと消せないところは今までどおり。 -->
 <!-- 技術ナビ v2026.12.09-6 :★<b>開いたときのホームを「技術の予定」にした</b>（社長指示）。これまでは改修計画表が先に出ていた。上のタブはそのままなので、改修計画表・新規日程表・実績入力チェックへは今までどおり押して移れる。 -->
@@ -357,12 +358,14 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .att-chip-absent{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5}
 .att-chip-late{background:#fff7ed;color:#c2410c;border:1px solid #fdba74}
 .att-chip-early{background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd}
+.att-chip-half{background:#fdf2f8;color:#9d174d;border:1px solid #f9a8d4}
 .att-chip-date{font-size:9px;opacity:.8;margin-left:2px}
 /* ガントバッジ */
 .att-badge{display:inline-block;padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;line-height:1.4}
 .att-badge-absent{background:#fee2e2;color:#dc2626}
 .att-badge-late{background:#fff7ed;color:#c2410c}
 .att-badge-early{background:#eff6ff;color:#1d4ed8}
+.att-badge-half{background:#fdf2f8;color:#9d174d}
 @keyframes working-pulse{0%,100%{box-shadow:0 0 0 2px var(--danger)}50%{box-shadow:0 0 0 4px var(--danger),0 0 12px rgba(220,38,38,.4)}}
 .working-block{animation:working-pulse 1.8s ease-in-out infinite}
 /* HEADER */
@@ -876,6 +879,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 .pl-mid{background:#fef3c7;color:#92400e}
 .pl-over{background:#fee2e2;color:#991b1b}
 .pl-att-absent{background:#fce7f3;color:#9d174d;font-weight:700}   /* 休み（欠席） */
+.pl-att-half{background:#fdf2f8;color:#9d174d;font-weight:700;font-size:11px}  /* 午前休み・午後休み */
 .pl-sel{box-shadow:inset 0 -3px 0 var(--accent)}
 .pl-board th.pl-th-sel{box-shadow:inset 0 -3px 0 var(--accent)}
 .pl-board th.pl-th-today{background:#dbeafe;color:#1e40af}
@@ -936,7 +940,7 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
 </div>
 
 <header>
-  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.21-1</span></div>
+  <div class="logo"><span>技術</span>ナビ<span style="font-size:9px;color:#9aa3b2;font-weight:400;margin-left:6px">v2026.12.21-2</span></div>
   <div class="main-tab-bar">
     <button class="main-tab-btn" id="mainTabRepair" onclick="switchMainTab('repair')">🔧 改修計画表</button>
     <button class="main-tab-btn" id="mainTabNew" onclick="switchMainTab('newmold')">🏗️ 新規日程表</button>
@@ -1050,7 +1054,9 @@ table.pl-board{border-collapse:collapse;width:100%;font-size:12px}
         <div>
           <label style="font-size:11px;color:var(--text2);font-weight:600">区分</label>
           <select id="attInType" class="finput" style="width:100%" onchange="updateAttTimeFields()">
-            <option value="absent">欠席</option>
+            <option value="absent">欠席（1日）</option>
+            <option value="am">午前休み</option>
+            <option value="pm">午後休み</option>
             <option value="late">遅刻</option>
             <option value="early">早退</option>
           </select>
@@ -2037,8 +2043,8 @@ function getAttendanceForDate(dateStr){
 function getAttendanceBadgeHtml(assignee, dateStr){
   const rec = (attendanceData[dateStr]||{})[assignee];
   if(!rec) return '';
-  const labels = {absent:'欠席',late:'遅刻',early:'早退'};
-  const cls = {absent:'att-badge-absent',late:'att-badge-late',early:'att-badge-early'};
+  const labels = {absent:'欠席',am:'午前休み',pm:'午後休み',late:'遅刻',early:'早退'};
+  const cls = {absent:'att-badge-absent',am:'att-badge-half',pm:'att-badge-half',late:'att-badge-late',early:'att-badge-early'};
   const timeStr = rec.time ? ` ${rec.time}` : '';
   return `<span class="att-badge ${cls[rec.type]||''}">${labels[rec.type]||rec.type}${timeStr}</span>`;
 }
@@ -2055,8 +2061,8 @@ function renderAttendanceBanner(){
     const dayRec = attendanceData[d] || {};
     Object.entries(dayRec).forEach(([assignee, rec])=>{
       const nameMap = wNameMap();
-      const typeLabels = {absent:'欠席',late:'遅刻',early:'早退'};
-      const cls = {absent:'att-chip-absent',late:'att-chip-late',early:'att-chip-early'};
+      const typeLabels = {absent:'欠席',am:'午前休み',pm:'午後休み',late:'遅刻',early:'早退'};
+      const cls = {absent:'att-chip-absent',am:'att-chip-half',pm:'att-chip-half',late:'att-chip-late',early:'att-chip-early'};
       const timeStr = rec.time ? ` ${rec.time}` : '';
       const dateLabel = d===today ? '本日' : d.slice(5).replace('-','/');
       const noteStr = rec.note ? `（${rec.note}）` : '';
@@ -2091,7 +2097,7 @@ function updateAttTimeFields(){
   const type = document.getElementById('attInType').value;
   const lbl = document.getElementById('attTimeLabel');
   const area = document.getElementById('attTimeArea');
-  if(type==='absent'){
+  if(type==='absent'||type==='am'||type==='pm'){
     area.style.visibility='hidden';
   } else {
     area.style.visibility='visible';
@@ -2107,7 +2113,7 @@ function addAttendanceEntry(){
   const note = document.getElementById('attInNote').value.trim();
   if(!dateStr||!assignee){alert('日付と担当者を選択してください');return;}
   if(!attendanceData[dateStr]) attendanceData[dateStr]={};
-  attendanceData[dateStr][assignee]={type, time: type==='absent'?'':time, note};
+  attendanceData[dateStr][assignee]={type, time: (type==='late'||type==='early')?time:'', note};
   saveAttendanceToFb();
   renderAttList();
   renderAttendanceBanner();
@@ -2131,8 +2137,8 @@ function renderAttList(){
   const el = document.getElementById('attList');
   if(!el) return;
   const nameMap = wNameMap();
-  const typeLabels = {absent:'欠席',late:'遅刻',early:'早退'};
-  const cls = {absent:'att-badge-absent',late:'att-badge-late',early:'att-badge-early'};
+  const typeLabels = {absent:'欠席',am:'午前休み',pm:'午後休み',late:'遅刻',early:'早退'};
+  const cls = {absent:'att-badge-absent',am:'att-badge-half',pm:'att-badge-half',late:'att-badge-late',early:'att-badge-early'};
   const today = todayStr();
   // 日付順に並べる
   const entries = [];
@@ -7323,9 +7329,11 @@ function plRender(){
       const att=k?((attendanceData[ds]||{})[k]||null):null;
       let tip='';
       if(att){
-        const lb=(att.type==='absent'?'欠席':att.type==='late'?'遅刻':'早退');
+        const LB={absent:'欠席',am:'午前休み',pm:'午後休み',late:'遅刻',early:'早退'};
+        const lb=LB[att.type]||att.type;
         tip=' title="'+plEsc(lb+(att.time?' '+att.time:'')+(att.note?'　'+att.note:''))+'"';
         if(att.type==='absent'){ cls='pl-att-absent'; main='休み'; }
+        else if(att.type==='am'||att.type==='pm'){ cls='pl-att-half'; main=lb; }
         else { sub=(rs.length?rs.length+'件　':'')+lb+(att.time?' '+att.time:''); }
       }
       h+='<td><button class="pl-cell '+cls+(ds===plSel?' pl-sel':'')+'"'+tip+' onclick="plPick(\''+ds+'\')">'
