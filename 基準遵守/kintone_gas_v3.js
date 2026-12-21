@@ -1177,7 +1177,7 @@ function fetchAllMembers() {
   var props = PropertiesService.getScriptProperties();
   var token = props.getProperty("KINTONE_TOKEN_25") || props.getProperty("KINTONE_TOKEN") || "";
   var url   = "https://" + CONFIG.KINTONE_DOMAIN +
-    "/k/v1/records.json?app=" + CONFIG.APP_MEMBER + "&limit=100";
+    "/k/v1/records.json?app=" + CONFIG.APP_MEMBER + "&query=" + encodeURIComponent("limit 500");
   var res = UrlFetchApp.fetch(url, {
     method: "get", headers: { "X-Cybozu-API-Token": token }, muteHttpExceptions: true,
   });
@@ -1218,7 +1218,7 @@ function updateBasePtByDept(deptName, newBasePt) {
 
   // 対象部署のレコードを取得
   var url = "https://" + CONFIG.KINTONE_DOMAIN +
-    "/k/v1/records.json?app=" + CONFIG.APP_MEMBER + "&limit=100";
+    "/k/v1/records.json?app=" + CONFIG.APP_MEMBER + "&query=" + encodeURIComponent("limit 500");
   var res = UrlFetchApp.fetch(url, {
     method: "get", headers: { "X-Cybozu-API-Token": token }, muteHttpExceptions: true,
   });
@@ -1276,7 +1276,7 @@ function fetchDeductMaster() {
   var props = PropertiesService.getScriptProperties();
   var token = props.getProperty("KINTONE_TOKEN_73") || props.getProperty("KINTONE_TOKEN") || "";
   var url   = "https://" + CONFIG.KINTONE_DOMAIN +
-    "/k/v1/records.json?app=" + CONFIG.APP_MASTER + "&limit=100";
+    "/k/v1/records.json?app=" + CONFIG.APP_MASTER + "&query=" + encodeURIComponent("limit 500");
   var res = UrlFetchApp.fetch(url, {
     method: "get", headers: { "X-Cybozu-API-Token": token }, muteHttpExceptions: true,
   });
@@ -1316,24 +1316,46 @@ function fetchDeductMaster() {
 }
 
 // ================================================================
+// kintone: レコード全件取得（共通）
+// ★ limit / offset は URL の &limit= ではなく query の中に入れること。
+//   URLパラメータの limit は kintone に無視され、既定の100件（新しい順）
+//   しか返らない。11月分の減点が月次集計から落ちていた原因（2026-12-21 修正）
+// ================================================================
+function fetchKintoneRecords(appId, token, condition, orderBy) {
+  var all  = [];
+  var PAGE = 500;
+  var offset = 0;
+  for (var guard = 0; guard < 40; guard++) {
+    var q = (condition ? condition + " " : "")
+          + (orderBy   ? "order by " + orderBy + " " : "")
+          + "limit " + PAGE + " offset " + offset;
+    var url = "https://" + CONFIG.KINTONE_DOMAIN +
+      "/k/v1/records.json?app=" + appId + "&query=" + encodeURIComponent(q);
+    var res = UrlFetchApp.fetch(url, {
+      method: "get", headers: { "X-Cybozu-API-Token": token }, muteHttpExceptions: true,
+    });
+    if (res.getResponseCode() !== 200) {
+      Logger.log("fetchKintoneRecords エラー(app=" + appId + "): " + res.getContentText());
+      return all;
+    }
+    var recs = JSON.parse(res.getContentText()).records || [];
+    all = all.concat(recs);
+    if (recs.length < PAGE) break;
+    offset += PAGE;
+  }
+  return all;
+}
+
+// ================================================================
 // kintone: App74減点記録取得
 // ================================================================
 function fetchApp74Records(dateFrom, dateTo) {
   var props = PropertiesService.getScriptProperties();
   var token = props.getProperty("KT_TOKEN_74") || props.getProperty("KINTONE_TOKEN") || "";
-  var query = encodeURIComponent(
-    "日付_0 >= \"" + dateFrom + "\" and 日付_0 <= \"" + dateTo + "\""
-  );
-  var url = "https://" + CONFIG.KINTONE_DOMAIN +
-    "/k/v1/records.json?app=" + CONFIG.APP_WEEKLY + "&query=" + query + "&limit=500";
-  var res = UrlFetchApp.fetch(url, {
-    method: "get", headers: { "X-Cybozu-API-Token": token }, muteHttpExceptions: true,
-  });
-  if (res.getResponseCode() !== 200) {
-    Logger.log("fetchApp74Records エラー: " + res.getContentText());
-    return [];
-  }
-  return JSON.parse(res.getContentText()).records || [];
+  var cond  = "日付_0 >= \"" + dateFrom + "\" and 日付_0 <= \"" + dateTo + "\"";
+  var records = fetchKintoneRecords(CONFIG.APP_WEEKLY, token, cond, "日付_0 asc");
+  Logger.log("fetchApp74Records: " + records.length + "件 (" + dateFrom + "〜" + dateTo + ")");
+  return records;
 }
 
 
@@ -1346,20 +1368,9 @@ function fetchApp75Records(dateFrom, dateTo) {
   var today = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd");
 
   // 巡回日が集計期間内のレコードを取得
-  var query = encodeURIComponent(
-    "日付 >= \"" + dateFrom + "\" and 日付 <= \"" + dateTo + "\""
-  );
-  var url = "https://" + CONFIG.KINTONE_DOMAIN +
-    "/k/v1/records.json?app=" + CONFIG.APP_5S +
-    "&query=" + query + "&limit=500";
-  var res = UrlFetchApp.fetch(url, {
-    method: "get", headers: { "X-Cybozu-API-Token": token }, muteHttpExceptions: true,
-  });
-  if (res.getResponseCode() !== 200) {
-    Logger.log("fetchApp75Records エラー: " + res.getContentText());
-    return [];
-  }
-  var records = JSON.parse(res.getContentText()).records || [];
+  var cond = "日付 >= \"" + dateFrom + "\" and 日付 <= \"" + dateTo + "\"";
+  var records = fetchKintoneRecords(CONFIG.APP_5S, token, cond, "日付 asc");
+  Logger.log("fetchApp75Records: " + records.length + "件 (" + dateFrom + "〜" + dateTo + ")");
 
   // 減点対象レコードに変換
   var result = [];
@@ -1911,9 +1922,9 @@ function morningDigest() {
   try { notifiedIds = JSON.parse(props.getProperty(notifiedKey) || "[]"); }
   catch(e) { notifiedIds = []; }
 
-  var query = encodeURIComponent("日付_0 = \"" + yesterdayStr + "\"");
+  var query = encodeURIComponent("日付_0 = \"" + yesterdayStr + "\" limit 500");
   var url   = "https://" + CONFIG.KINTONE_DOMAIN +
-    "/k/v1/records.json?app=" + CONFIG.APP_WEEKLY + "&query=" + query + "&limit=100";
+    "/k/v1/records.json?app=" + CONFIG.APP_WEEKLY + "&query=" + query;
   var res = UrlFetchApp.fetch(url, {
     method: "get", headers: { "X-Cybozu-API-Token": token }, muteHttpExceptions: true,
   });
